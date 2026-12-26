@@ -47,7 +47,11 @@ const FX={
       if(t){t.classList.add('tile3dpress');const up=()=>{t.classList.remove('tile3dpress');removeEventListener('pointerup',up);};addEventListener('pointerup',up);}
       this.burst(e.clientX,e.clientY);
     },{passive:true});
-    const m=AURA.cfg().fx||'auto';this.mode(m==='auto'?null:m);
+    /* default FX: auto (seasonal) in dark theme, off in light theme / reduced-motion —
+       ambient particles look great on the dark showcase screens but clutter light lists */
+    const rm=(typeof matchMedia==='function')&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const want=AURA.cfg().fx||(rm?'off':(document.body.classList.contains('dark')?'auto':'off'));
+    this.mode(want==='auto'?null:want);
   },
   resize(){const d=devicePixelRatio||1;this.W=innerWidth;this.H=innerHeight;
     this.cv.width=this.W*d;this.cv.height=this.H*d;this.cx.setTransform(d,0,0,d,0,0);},

@@ -2,18 +2,20 @@
        watches what you do, spots when you're stuck, appears as a 3D anime guide and can drive the whole app ===== -->
 <style>
 /* ---------- 3D anime avatar ---------- */
-#auraAvatar{position:fixed;right:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:240;width:74px;height:88px;cursor:pointer;
-  transform-style:preserve-3d;perspective:500px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1)}
+#auraAvatar{position:fixed;right:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:240;width:62px;height:74px;cursor:pointer;
+  touch-action:none;transform-style:preserve-3d;perspective:500px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1)}
 #auraAvatar.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+#auraAvatar svg{width:100%;height:100%}
+#auraAvatar.drag{transition:none!important}
 #auraAvatar.pop{animation:auraPop .7s cubic-bezier(.34,1.56,.64,1)}
 @keyframes auraPop{0%{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.18) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 #auraAvatar .bob{animation:auraBob 3.2s ease-in-out infinite;transform-style:preserve-3d}
 @keyframes auraBob{0%,100%{transform:translateY(0) rotateY(-7deg)}50%{transform:translateY(-6px) rotateY(7deg)}}
-#auraAvatar .aura-glow{position:absolute;left:50%;top:54%;width:96px;height:96px;transform:translate(-50%,-50%);border-radius:50%;
+#auraAvatar .aura-glow{position:absolute;left:50%;top:54%;width:80px;height:80px;transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(closest-side,rgba(123,92,255,.5),rgba(12,218,213,.28) 55%,transparent 72%);
   filter:blur(6px);animation:auraGlow 2.6s ease-in-out infinite}
 @keyframes auraGlow{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.75}50%{transform:translate(-50%,-50%) scale(1.22);opacity:1}}
-#auraAvatar .aura-ring{position:absolute;left:50%;top:60%;width:84px;height:26px;transform:translate(-50%,-50%) rotateX(72deg);border-radius:50%;
+#auraAvatar .aura-ring{position:absolute;left:50%;top:60%;width:72px;height:24px;transform:translate(-50%,-50%) rotateX(72deg);border-radius:50%;
   border:2px solid rgba(12,218,213,.55);box-shadow:0 0 12px rgba(12,218,213,.6),inset 0 0 10px rgba(123,92,255,.5);animation:auraRing 3.2s ease-in-out infinite}
 @keyframes auraRing{0%,100%{transform:translate(-50%,-50%) rotateX(72deg) scale(1)}50%{transform:translate(-50%,-50%) rotateX(72deg) scale(1.15)}}
 #auraAvatar.alert .aura-glow{background:radial-gradient(closest-side,rgba(255,193,75,.6),rgba(255,107,157,.3) 55%,transparent 72%);animation-duration:1.1s}
@@ -25,9 +27,26 @@
 @keyframes auraTalk{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1.3)}}
 #auraAvatar .aura-badge{position:absolute;top:-4px;right:-6px;background:var(--grad-main);color:#fff;font-size:10px;font-weight:800;
   padding:3px 7px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.3);white-space:nowrap}
-#auraAvatar .aura-hint{position:absolute;right:80px;top:26px;background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 22px rgba(0,0,0,.22);
+#auraAvatar .aura-hint{position:absolute;right:0;top:-34px;background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 22px rgba(0,0,0,.22);
   border-radius:14px;padding:8px 12px;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;transform:translateX(8px);transition:.3s;pointer-events:none}
 #auraAvatar .aura-hint.on{opacity:1;transform:translateX(0)}
+/* compact mascot while any full screen / sheet / dialog is open — stays reachable,
+   never covers buttons or list rows (v4.5 sweep fix) */
+body.aura-compact #auraAvatar{width:44px;height:52px;right:10px;bottom:calc(var(--bsh,0px) + 12px)}
+body.aura-compact #auraAvatar svg{width:100%;height:100%}
+body.aura-compact #auraAvatar .aura-glow{width:54px;height:54px}
+body.aura-compact #auraAvatar .aura-ring{display:none}
+body.aura-compact #auraAvatar .aura-badge{font-size:8px;padding:2px 5px;top:-6px;right:-8px}
+body.aura-compact #auraAvatar .aura-hint{display:none}
+/* draggable edge-snap: user can park AURA on either side (v4.5) */
+body.aura-l #auraAvatar{left:10px;right:auto}
+body.aura-l #auraAvatar .aura-hint{right:auto;left:0;transform:translateX(-8px)}
+body.aura-l #auraAvatar .aura-hint.on{transform:translateX(0)}
+body.aura-compact.aura-l #auraAvatar{left:8px;right:auto;bottom:calc(var(--bsh,0px) + 12px)}
+/* Command Hub open → hide global overlays so nothing floats over the panel */
+body.hub-open #fxBtn,body.hub-open #auraAvatar{opacity:0!important;pointer-events:none!important}
+/* compact mode also calms the FX button so it never competes with content */
+body.aura-compact #fxBtn{opacity:.5;transform:scale(.8)}
 /* ---------- chat panel ---------- */
 #auraChat{position:fixed;right:8px;bottom:calc(var(--bsh,0px) + 10px);z-index:320;width:min(380px,calc(100vw - 16px));
   /* grow to 560px but always shrink to fit the space above an open bottom sheet —
@@ -146,7 +165,7 @@ const AURA={
   log:[], msgs:[], lastAct:Date.now(), stuckShownFor:null, errSeen:0, rec:null, vizStream:null,
   cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.5-flash';
     if(/^gemini-(1\.5|2\.0)/.test(d.model))d.model='gemini-2.5-flash'; /* old models retired → always latest */
-    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';d.wake=d.wake??0;return d;},
+    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'';d.wake=d.wake??0;return d;},
 
   /* ---------- boot ---------- */
   init(){
@@ -169,8 +188,31 @@ const AURA={
     $('auraSnapBtn').onclick=()=>this.askView();
     $('auraStopViz').onclick=()=>this.stopViz();
     $('auraSetBack').onclick=()=>{$('auraSetWrap').classList.remove('on');};
-    av.onclick=()=>{this.chat(true);SND.tick();};
+    av.onclick=()=>{if(this._dragged){this._dragged=false;return;}this.chat(true);SND.tick();};
     av.oncontextmenu=e=>{e.preventDefault();this.settings();};
+    /* drag-to-move with edge snap — AURA is a companion, not an obstacle (v4.5) */
+    document.body.classList.toggle('aura-l',(this.cfg().avSide||'r')==='l');
+    av.addEventListener('pointerdown',e=>{
+      if(e.button)return;
+      const r=av.getBoundingClientRect();const sx=e.clientX,sy=e.clientY;
+      let moved=false;
+      const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
+        if(!moved&&Math.hypot(dx,dy)>7){moved=true;av.classList.add('drag');}
+        if(!moved)return;
+        av.style.left=Math.max(4,Math.min(innerWidth-r.width-4,r.left+dx))+'px';
+        av.style.right='auto';
+        av.style.top=Math.max(4,Math.min(innerHeight-r.height-4,r.top+dy))+'px';
+        av.style.bottom='auto';};
+      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+        if(!moved)return;
+        av.classList.remove('drag');this._dragged=true;
+        const cur=parseFloat(av.style.left||r.left);
+        const side=cur+r.width/2<innerWidth/2?'l':'r';
+        av.style.left='';av.style.top='';av.style.right='';av.style.bottom='';
+        document.body.classList.toggle('aura-l',side==='l');
+        const c=this.cfg();c.avSide=side;saveDB();SND.tick();};
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);
+    });
     /* watchers: every click feeds the brain */
     document.addEventListener('click',e=>{
       this.lastAct=Date.now();this.stuckShownFor=null;
@@ -180,7 +222,18 @@ const AURA={
     window.addEventListener('error',e=>{this.push('error',(e.message||'').slice(0,60));this.errSeen++;
       if(this.errSeen<=2)this.hint('something hiccuped — tap me to fix it 🛠️');});
     setInterval(()=>this.watch(),6000);
-    setTimeout(()=>{this.show();this.hint('hi! I’m AURA 👋 tap me anytime');},1400);
+    /* compact mascot whenever a sub-screen, sheet, dialog or the browser is open (checked at 900ms) */
+    setInterval(()=>{try{const busy=!!(document.querySelector('.screen.show:not(#scr-search)')||
+      [...document.querySelectorAll('.sheet.up')].some(s=>s.id!=='sh-home')||
+      document.querySelector('.dlg.open')||document.querySelector('.browrap.on')||
+      document.querySelector('#hubWrap.on'));
+      document.body.classList.toggle('aura-compact',busy);}catch(e){}},900);
+    setTimeout(()=>{this.show();
+      /* greet only when the user is actually on the home dashboard — never over a screen/sheet */
+      const busy=!!(document.querySelector('.screen.show:not(#scr-search)')||
+        [...document.querySelectorAll('.sheet.up')].some(s=>s.id!=='sh-home')||
+        document.querySelector('.dlg.open')||document.querySelector('.browrap.on'));
+      if(!busy)this.hint('hi! I’m AURA 👋 tap me anytime');},1400);
     this.paintMsgs();
   },
   show(){$('auraAvatar').classList.add('on','pop');setTimeout(()=>$('auraAvatar').classList.remove('pop'),800);},

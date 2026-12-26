@@ -17,6 +17,19 @@
 .brotools button{flex:1;border:0;background:var(--surface2);border-radius:10px;padding:9px 4px;font-size:16px;cursor:pointer}
 .brohist{position:absolute;inset:0;background:var(--bg);z-index:5;display:none;flex-direction:column}
 .brohist.on{display:flex}
+/* start page (v4.5) */
+.brostart{position:absolute;inset:0;overflow-y:auto;background:var(--bg);padding:26px 18px calc(24px + var(--safeB,0px))}
+.brostart h2{font-size:22px;margin-bottom:4px}
+.brostart .sub{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+.brogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.brotile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:transform .12s}
+.brotile:active{transform:scale(.93)}
+.brotile .be{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+.brotile b{font-size:10px;font-weight:700;color:var(--text);text-align:center;line-height:1.1}
+.brorec{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.brorec .grow{flex:1;min-width:0}
+.brorec b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brorec p{margin:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <!-- ===== BROWSER ===== -->
@@ -74,9 +87,9 @@ const BROWSER={
   },
   close(){$('browWrap').classList.remove('on');},
   newTab(url){
-    this.tabs.push({url:url||'',title:'New tab',hist:[]});
+    this.tabs.push({url:url||'',title:url?url.replace(/^https?:\/\//,'').split('/')[0]:'Start',hist:[]});
     this.cur=this.tabs.length-1;
-    if(url)this.load(url);
+    if(url)this.load(url);else this.renderStart();
     this.renderTabs();
   },
   go(){
@@ -87,6 +100,7 @@ const BROWSER={
     this.load(v);
   },
   load(url){
+    if(!url){this.renderStart();this.renderTabs();return;}
     const tab=this.tabs[this.cur];if(!tab)return;
     tab.url=url;tab.title=url.replace(/^https?:\/\//,'').split('/')[0];
     tab.hist.push({u:url,t:Date.now()});
@@ -109,7 +123,7 @@ const BROWSER={
   },
   renderTabs(){
     $('broTabs').innerHTML=this.tabs.map((t,i)=>`
-      <span class="brotab ${i===this.cur?'on':''}" data-t="${i}">${esc(t.title.slice(0,22))}<b data-x="${i}" style="padding:0 2px;opacity:.6">✕</b></span>`).join('')
+      <span class="brotab ${i===this.cur?'on':''}" data-t="${i}">${esc((t.title||'Start').slice(0,22))}<b data-x="${i}" style="padding:0 2px;opacity:.6">✕</b></span>`).join('')
       +'<span class="brotab" id="broAddTab">＋</span>';
     $$('#broTabs .brotab[data-t]').forEach(t=>t.onclick=e=>{
       if(e.target.dataset.x!==undefined)return;
@@ -119,6 +133,36 @@ const BROWSER={
       if(!this.tabs.length)this.close();
       this.cur=Math.min(this.cur,this.tabs.length-1);this.renderTabs();});
     const add=$('broAddTab');if(add)add.onclick=()=>this.newTab();
+  },
+  /* start page — what a new tab shows instead of a blank frame (v4.5) */
+  START:[['📰','News','https://nepalitimes.com','#FF9F6B'],['📖','Wikipedia','https://en.m.wikipedia.org/wiki/Kathmandu','#8FB8FF'],
+    ['🔍','Search','https://www.google.com/search?q=','#FFD66B'],['🗺️','Maps','https://www.openstreetmap.org/#map=13/27.7172/85.3240','#9BE8C9'],
+    ['🎬','Movies','https://archive.org/details/feature_films','#C9B6FF'],['🎧','FM Radio','radio','#FFA3C2'],
+    ['🛍️','Bazaar','bazaar','#FFB86B'],['📺','YouTube','https://m.youtube.com','#FF6B6B'],
+    ['☁️','Weather','weather','#7BC8FF'],['🏛️','Sarkar','gov','#B9C4FF'],
+    ['🎓','Academy','academy','#FFD9A0'],['💬','KTM Live','ktmlive','#9BE8C9']],
+  renderStart(){
+    const frame=$('broFrame');
+    const rec=(DB.broHist||[]).slice(0,3);
+    frame.innerHTML=`<div class="brostart">
+      <h2>Browse Kathmandu &amp; beyond</h2>
+      <p class="sub">Tap a shortcut, or type an address above. Some sites block embedding — those offer an “open outside” button.</p>
+      <div class="brogrid">${this.START.map(s=>`
+        <div class="brotile" data-s="${esc(s[2])}"><div class="be" style="background:${s[3]}">${s[0]}</div><b>${s[1]}</b></div>`).join('')}</div>
+      ${rec.length?`<div class="sect" style="margin:18px 0 8px">🕘 Recent</div>${rec.map(h=>`
+        <div class="brorec" data-u="${esc(h.u)}"><div style="font-size:20px">🌐</div><div class="grow">
+        <b>${esc(h.u.replace(/^https?:\/\//,'').split('/')[0])}</b><p>${esc(new Date(h.t).toLocaleString())}</p></div></div>`).join('')}`:''}
+    </div>`;
+    $$('#broFrame .brotile').forEach(t=>t.onclick=()=>{
+      const v=t.dataset.s;
+      if(v==='radio'){this.close();try{FUN.open('radio')}catch(e){FUN.open()}}
+      else if(v==='bazaar'){this.close();try{BAZAAR.open()}catch(e){}}
+      else if(v==='weather'){this.close();try{CITYLIFE.open()}catch(e){}}
+      else if(v==='gov'){this.close();try{GOV.open()}catch(e){}}
+      else if(v==='academy'){this.close();try{ACADEMY.open()}catch(e){}}
+      else if(v==='ktmlive'){this.close();try{KTM_LIVE.open()}catch(e){}}
+      else this.load(v);});
+    $$('#broFrame .brorec').forEach(r=>r.onclick=()=>this.load(r.dataset.u));
   },
   suggest(){
     const frame=$('broFrame');

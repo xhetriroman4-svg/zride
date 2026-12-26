@@ -7,7 +7,7 @@
 B="agent-browser"
 J='String.fromCharCode(10)'
 
-cd /home/z/my-project/app
+cd "$(dirname "$0")/../app"
 $B close >/dev/null 2>&1; sleep 1   # fresh browser — old tabs keep running Zride and choke the renderer
 python3 -m http.server 8849 >/tmp/http8849.log 2>&1 &
 SRV=$!

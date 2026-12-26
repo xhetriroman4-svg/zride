@@ -12,3 +12,7 @@ app/build/
 app/android/assets/
 chat_extract.txt
 *.log
+
+# local screenshot sweeps (test artifacts)
+shots/
+shots_*/

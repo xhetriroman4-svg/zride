@@ -31,7 +31,7 @@ const STAY={
   open(){UI.show('scr-stay');this.load();},
   async load(){
     const [lat,lng,cityName]=this.CITYPOS[this.city];
-    $('stList').innerHTML=`<p class="tiny muted">🔎 Searching real ${cityName} ${this.cat}s…</p>`;
+    $('stList').innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div><p class="tiny muted" style="text-align:center">🔎 Searching '+cityName+' '+this.cat+'s — saved lists load offline…</p>';
     const parts=this.OSM[this.cat].split('|').map(x=>`nwr(around:8000,${lat},${lng})[${x}];`).join('');
     const q=`[out:json][timeout:20];(${parts});out center tags 40;`;
     let places=null;

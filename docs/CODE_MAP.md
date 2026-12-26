@@ -36,15 +36,18 @@ recovered/            ← raw JSON of both source chats + replay log (recovery e
 | `DASH` / `DRAWER` / `ASSIST` / `Boot` | dashboard, side nav, assistant bar, boot chain |
 | `HUB3` / `HUB4` / `HUB5` | wiring layers — each wraps DASH.tiles, DRAWER.render, ASSIST.send, Boot.init |
 | `BRAIN` (p60) | offline scripted AI — wraps `AURA.think`; intents + multi-turn ctx + wake mode |
+| `SH` (p63) | **Command Hub** — `SH.open('palette'|'ws'|'tl')`, `SH.actions()` shared action registry, `SH.data()` = DB.hub {ws, recent, fav, evt} |
 | `NAVFIX` (p61) | grip drag-to-close, home pill, Android back chain — wraps UI.openSheet/show/dialog + module opens |
 
 ## How to add a module (the p54–p59 pattern)
 1. Create `app/parts/pNN_name.html` with `const NAME={init(){},open(){},close(){}}`, a full-screen sheet `z-index:220`, class `on` toggling.
 2. Register in `scripts/build_app.py` `order` list (append before the hub that wires it).
-3. Add tiles/rows/intents in the latest hub part (now `p59_hub5.html` — follow its `dash()/drawer()/assist()` wraps).
+3. Add tiles/rows/intents in the latest hub part (now `p63_superhub.html` for the SH tile;
+   for plain tiles follow `p59_hub5.html`'s `dash()/drawer()/assist()` wraps). Also add your
+   module id to the `SYN` map in `SH.actions()` so it is searchable with synonyms.
 4. Wrap `Boot.init` ONLY in the hub part: `const _prev=Boot.init; Boot.init=async function(){loadDB(); NAME.init(); await _prev(); HUBN.init();}`.
 5. Bump `app/android/AndroidManifest.xml` versionCode/versionName, update drawer About string in the hub's `versionStrings()`.
-6. Extend the newest test suite (`test_v42.sh`), run: `python3 scripts/build_app.py && node syntax-check && bash scripts/test_v42.sh` and the two older suites (no regressions allowed).
+6. Extend the newest test suite (`test_v45.sh`), run: `python3 scripts/build_app.py && node syntax-check && bash scripts/test_v45.sh` and the older suites (no regressions allowed).
 7. Update `docs/FEATURES.md` (this is the rule the user set: every new feature MUST be added to the READMEs), `AI_README.md` state block, `PROJECT_STATUS.md`.
 
 ## z-index ladder

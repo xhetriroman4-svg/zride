@@ -90,7 +90,7 @@
     <div id="authStep1">
       <div class="field"><svg class="ic"><use href="#i-phone"/></svg><input id="authPhone" type="tel" inputmode="numeric" placeholder="Phone number" maxlength="12"></div>
       <button class="btn yellow" id="authSend">Continue</button>
-      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>We'll standard OTP verification.</p>
+      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>We'll send you a standard OTP verification code.</p>
     </div>
     <div id="authStep2" style="display:none">
       <p class="center small muted" style="margin-bottom:10px">Code sent to <b id="authPhoneEcho"></b></p>
@@ -117,6 +117,12 @@
       <button class="ibtn" id="themeBtn" style="background:var(--surface2)"><svg class="ic sm"><use href="#i-moon"/></svg></button>
     </div>
     <div class="area-chip" id="areaChip">📍 Kathmandu • all services active</div>
+    <div class="uni-search" id="hubSearch" role="button" tabindex="0">
+      <svg class="ic sm" style="color:var(--purple)"><use href="#i-search"/></svg>
+      <span class="grow">Search everything — rides, food, tools…</span>
+      <span class="uni-kbd">⌘K</span>
+    </div>
+    <div class="sec-label">All services</div>
     <div class="dash-grid" id="dashGrid"></div>
     <div class="row" style="justify-content:flex-end;margin-top:-2px"><button class="tiny link" id="dashEditBtn" style="color:var(--blue);background:none;border:0;font-weight:700">Customize tiles</button></div>
     <div id="dashNear"></div>

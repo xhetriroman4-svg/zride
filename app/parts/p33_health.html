@@ -52,7 +52,7 @@ const HEALTH={
   },
   async loadNear(){
     const t=this.TYPES.find(x=>x.id===this.htType);
-    $('htList').innerHTML='<p class="tiny muted">🔎 Searching OpenStreetMap…</p>';
+    $('htList').innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div><p class="tiny muted" style="text-align:center">🔎 Searching OpenStreetMap — saved lists load instantly offline…</p>';
     // reuse CITY Overpass machinery
     const parts=t.osm.split('|').map(x=>`nwr(around:5000,${S.userPos.lat.toFixed(5)},${S.userPos.lng.toFixed(5)})[${x}];`).join('');
     const q=`[out:json][timeout:20];(${parts});out center tags 25;`;

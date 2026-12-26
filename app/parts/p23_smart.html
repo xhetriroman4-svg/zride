@@ -93,9 +93,9 @@ const SMART={
     DRAWER.render=function(){_dr();
       const nav=$('drawerNav');
       if(nav&&!$$("[data-nav=airport]",nav).length){nav.insertAdjacentHTML('beforeend',`
-        <div class="lrow" data-nav="airport"><div class="lic yellow">✈️</div><div class="grow"><h4>Airport pickup</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>
-        <div class="lrow" data-nav="rentals"><div class="lic">🔑</div><div class="grow"><h4>Rentals &amp; hourly car</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>
-        <div class="lrow" data-nav="fuel"><div class="lic">⛽</div><div class="grow"><h4>Fuel prices &amp; pumps</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>`);}
+        <div class="lrow" data-nav="airport"><div class="lic yellow">✈️</div><div class="grow"><h4>Airport pickup</h4><p>TIA arrivals • hourly cars • fuel</p></div>${UI.ic('i-chev','sm muted')}</div>
+        <div class="lrow" data-nav="rentals"><div class="lic">🔑</div><div class="grow"><h4>Rentals &amp; hourly car</h4><p>hourly chauffeur • P2P owners</p></div>${UI.ic('i-chev','sm muted')}</div>
+        <div class="lrow" data-nav="fuel"><div class="lic">⛽</div><div class="grow"><h4>Fuel prices &amp; pumps</h4><p>valley prices • trip cost • pump finder</p></div>${UI.ic('i-chev','sm muted')}</div>`);}
       const go={airport:()=>AIRPORT.open(),rentals:()=>RENTALS.open(),fuel:()=>UI.openSheet('sh-fuel')};
       Object.keys(go).forEach(k=>{const el=$$(`#drawerNav [data-nav="${k}"]`)[0];if(el)el.onclick=()=>{UI.drawer(false);go[k]();};});
     };
@@ -111,7 +111,7 @@ const SMART={
     // services screen cards (static markup — inject once)
     const sv=$('scr-services')?.querySelector('.sbody');
     if(sv&&!$('ecAirport')){sv.insertAdjacentHTML('afterbegin',`
-      <div class="sect">New in v1.5.0</div>
+      <div class="sect">Travel &amp; city extras</div>
       <div class="card" id="ecAirport" style="cursor:pointer;border:1.5px solid rgba(46,144,250,.4);margin-bottom:8px">
         <h4 class="b">✈️ Airport Meet &amp; Greet </h4>
         <p class="tiny muted">Live arrivals board, flat TIA fares, 45 min free waiting</p></div>

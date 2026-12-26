@@ -7,6 +7,25 @@
 > (every feature by part), `docs/CODE_MAP.md` (file map + add-a-module recipe),
 > `docs/CONTINUE_PROMPT.md` (the copy-paste prompt for a brand-new chat).
 
+## v4.5.0 — Command Hub edition (2026-12-27)
+**User-visible:** ⚡ **Command Hub** (new tile 0 + drawer row + home search bar + Ctrl/Cmd+K):
+universal palette — fuzzy search with typo tolerance + roman-Nepali synonyms across every
+module, restaurants, shops, saved places, jobs and workspaces (favorites ★, recents,
+↑↓/↵/esc keyboard); **Workspaces** — typed plan items (task/note/link/product/budget/place),
+progress, budget total, JSON export, 4 Nepal-context templates; **Timeline** — unified
+history of rides/orders/bookings/jobs/money/bus/tours/palette-audit with day groups + 6
+filters. **AURA mascot is now draggable with edge snap** (side persisted), collapses to a
+44px badge whenever a screen/sheet/dialog/browser/hub is open, and greets only on home.
+**FX defaults are theme-aware** (dark → season auto, light → off, reduced-motion → off).
+Browser opens a start page (12 shortcut tiles + recents); Messages has an actionable empty
+state; Health/Stay show shimmer skeletons while OSM search runs; toasts sit below the header.
+**Bugs fixed:** Community `${''}` raw-text leak; Arcade momo HUD "undefined"; stale
+"new in v1.5.0" labels; OTP footer copy; **emergency tile now granted on role switch**
+(v4.4 regression — verified against a pristine checkout before fixing).
+**Parts:** 63 (`p63_superhub.html`). versionCode 15, versionName 4.5.0.
+New ids in build checks: `hubWrap`, `hubTabs`, `hubBody`, `hubSearch`.
+Test suite: `test_v45.sh` (18 checks) — all suites green, zero console errors.
+
 ## v4.4.0 — 3D icon edition (2026-12-26)
 **User-visible:** dashboard tiles & quick chips are glossy 3D squircle icons (22 hand-built SVG
 symbols `#ic3d-*` in p62; unknown tiles get an emoji-on-gradient fallback) · AURA chat panel

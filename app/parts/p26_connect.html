@@ -358,7 +358,19 @@ const CHAT={
         ${t.unread?'<span class="tag urgent">'+t.unread+' new</span>':''}</div>
         <p class="tiny muted">${esc((t.msgs[t.msgs.length-1]||{}).t||'…')}</p>
         <p class="tiny muted" style="opacity:.75">${(t.msgs||[]).length} messages • ${ago(t.last||t.ts)}</p></div>`).join('')
-      :'<div class="empty"><h3>No chats yet</h3><p class="small">Match on Connect or chat with a seller in Bazaar.</p></div>';
+      :`<div class="empty" style="padding:34px 18px">
+        <div style="font-size:52px;line-height:1">💬</div>
+        <h3 style="margin:10px 0 4px">No chats yet</h3>
+        <p class="small muted" style="margin:0 0 16px">Your ride, food and marketplace conversations live here.</p>
+        <div style="display:grid;gap:8px;max-width:330px;margin:0 auto;text-align:left">
+          <div class="brorec" data-goto="aura"><div style="font-size:20px">🤖</div><div class="grow"><b>Start with AURA</b><p>your AI guide — Nepali or English</p></div></div>
+          <div class="brorec" data-goto="connect"><div style="font-size:20px">💘</div><div class="grow"><b>Meet someone on Connect</b><p>companion finder with live radar</p></div></div>
+          <div class="brorec" data-goto="bazaar"><div style="font-size:20px">🛍️</div><div class="grow"><b>Chat with a Bazaar seller</b><p>ask about any listing</p></div></div>
+        </div></div>`;
+    /* empty-state quick actions */
+    $$('#msgThreads [data-goto]').forEach(r=>r.onclick=()=>{
+      UI.hide('scr-msgs');
+      ({aura:()=>AURA.toggle(),connect:()=>CONNECT.open(),bazaar:()=>BAZAAR.open()})[r.dataset.goto]();});
     /* open a chat (delete button clicks never reach here) */
     $$('#msgThreads .jobcard').forEach(c=>c.onclick=e=>{
       if(e.target.closest('.thr-del'))return;

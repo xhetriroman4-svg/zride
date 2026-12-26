@@ -4,7 +4,7 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v4.4.0 "3D icon edition"** (versionCode 14) · **62 parts** · 39 dashboard
+**Current version: v4.5.0 "Command Hub edition"** (versionCode 15) · **63 parts** · 40 dashboard
 tiles · 6 roles (Rider / Driver / Worker / Business / Responder / +AURA the AI guide)
 
 Free stack throughout: Leaflet/OSM maps, MQTT/PeerJS realtime, Web Speech, and AI via the
@@ -19,18 +19,19 @@ user's own free-tier keys (Gemini etc.) — no backend required.
 | SageX v4 | NPC chat engine (12 personas, zero API), Date swipe, Kathmandu Live public chat (20 AI locals), Social suite (feed/reels/watch/music), AI Studio (image/text/music/video + BYO-API + plans), SageX scroll site, role system with responder MDT console |
 | **Aura v4.2** | **AURA** — Gemini-powered AI guide that talks, listens, sees (camera/screen), senses when you're stuck and can drive the whole app · **FX** effects (snow, fire, lightning, magic) · **Arcade** (6 new games) · **Apps** (notes, calculator, pomodoro, voice memos, torch, converter) · **Discover** — Apple-style 3D scroll showcase |
 | **3D icon edition v4.4** | **Every dashboard tile & quick chip is now a glossy 3D squircle icon** (gradient body + gloss + bevel + press physics, built from the app's own glyph language) · **AURA chat box rebuilt**: visible header with clear minimize / clear-chat / close buttons, always fits the screen (clamped above open sheets), reliably scrollable · **Chats (Messages) can now be deleted**: ✕ per chat + tap-twice "clear all" · mobile responsive sweep (320/360/390/414 px, no horizontal scroll, 16px inputs = no keyboard zoom) · weather fetch self-destruct bug fixed |
+| **Command Hub v4.5** | ⚡ **Command Hub** — universal palette (fuzzy + Nepali synonyms, favorites, keyboard), **Workspaces** (typed plans with budget totals + templates), **unified Timeline** (rides/orders/jobs/money/audit) · draggable edge-snapping AURA mascot that never covers content · theme-aware ambient FX · browser start page · skeleton loaders · richer empty states
 | **Aura brain v4.3** | **BRAIN** — offline scripted AI (no API!): understands Nepali + English commands by text or voice and *does* them — "malai ride book gari dey" books the actual ride; always-listening wake mode; Gemini (2.5-flash) when online · full Android back navigation + swipe-down sheets |
 
 ## Structure
 
 ```
-app/parts/        61 HTML part files (p01_head … p61_navfix) — the source of truth
+app/parts/        63 HTML part files (p01_head … p63_superhub) — the source of truth
 app/index.html    merged build (~1.8 MB, one file, opens in any browser)
 app/vendor/       leaflet, mqtt, peerjs, qrcode-generator, jsQR
 app/android/      manifest (versionCode 12) + icons
 app/design/       AI design references (ref_home42, ref_aura42, ref_fx42, ref_discover42)
 scripts/          build_app.py (merge), build_apk.sh (APK), test suites, zride.keystore
-docs/             FEATURES.md (full inventory) · CODE_MAP.md (dev guide) · CONTINUE_PROMPT.md
+docs/             FEATURES.md + FEATURE_MATRIX (full inventory) · CODE_MAP.md (dev guide) · SUPER_APP_PLAN · CONTINUE_PROMPT.md
 AI_README.md      the complete AI handoff document — read this first
 PROJECT_STATUS.md current state + roadmap
 ```
@@ -38,8 +39,8 @@ PROJECT_STATUS.md current state + roadmap
 ## Build & test
 
 ```bash
-python3 scripts/build_app.py     # merge parts → app/index.html (prints OK + 125 key ids)
-bash scripts/test_v43.sh          # 39 headless checks (v4.3) — also test_v4.sh (44), test_v35.sh (31), test_v42.sh (33)
+python3 scripts/build_app.py     # merge parts → app/index.html (prints OK + 129 key ids)
+bash scripts/test_v45.sh          # 18 Command Hub checks — also test_v44.sh, test_v43.sh (39), test_v4.sh (44), test_v42.sh (33), test_v35.sh (31)
 bash scripts/build_apk.sh         # needs local android-sdk/ (gitignored — see setup_sdk.sh)
 ```
 

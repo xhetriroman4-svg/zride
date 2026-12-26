@@ -3,7 +3,10 @@
    Zride super app — Kathmandu edition (extra styles)
    ============================================================ */
 /* --- dashboard grid --- */
-.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
+.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;margin:10px 0 4px}
+/* loading skeletons (v4.5) — never leave a list looking dead while the network thinks */
+.skel{height:62px;border-radius:14px;background:linear-gradient(100deg,var(--surface2) 40%,var(--surface3) 50%,var(--surface2) 60%);background-size:200% 100%;animation:skelMove 1.2s linear infinite;margin-bottom:8px;border:1px solid var(--line)}
+@keyframes skelMove{to{background-position:-200% 0}}
 .dash-tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 9px;border-radius:14px;background:var(--surface2);border:1px solid rgba(0,0,0,.05);cursor:pointer;transition:transform .12s}
 .dash-tile:active{transform:scale(.94)}
 .dash-tile .dtic{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px}

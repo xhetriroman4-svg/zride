@@ -2,7 +2,9 @@
 """Assemble the single-file Zride app from parts + vendored libs (Leaflet, MQTT, PeerJS, QR)."""
 import pathlib, sys
 
-APP = pathlib.Path('/home/z/my-project/app')
+# Portable: resolve the app/ directory relative to THIS script's location
+# (works both at /home/z/my-project and in any clone of the repo).
+APP = pathlib.Path(__file__).resolve().parent.parent / 'app'
 P = APP / 'parts'
 V = APP / 'vendor'
 order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b_super.html','__LEAFLET__',
@@ -26,7 +28,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
          # v4.3.0
          'p60_brain.html','p61_navfix.html',
          # v4.4.0
-         'p62_icons3d.html']
+         'p62_icons3d.html',
+         # v4.5.0 — Command Hub (palette, workspaces, timeline)
+         'p63_superhub.html']
 
 def vendor(name):
     return (V/name).read_text()
@@ -90,7 +94,9 @@ checks=['scr-auth','sh-home','sh-plan','sh-trip','sh-rate','sh-receipt','sh-dhom
         'scr-stay','scr-academy','scr-sports','scr-market','scr-vault','scr-gov','quickrowExtras',
         # v4.0.0
         'scr-date','dtCard','dtYes','klWrap','klLog','klInput','socWrap','socTabs','socBody',
-        'aistWrap','aistTabs','aistBody','sxWrap','sxStrip']
+        'aistWrap','aistTabs','aistBody','sxWrap','sxStrip',
+        # v4.5.0
+        'hubWrap','hubTabs','hubBody','hubSearch']
 missing=[c for c in checks if f'id="{c}"' not in html]
 if missing: sys.exit('MISSING IDS: '+', '.join(missing))
 print(f'OK index.html {len(html)/1024:.0f} KB, all {len(checks)} key ids present')

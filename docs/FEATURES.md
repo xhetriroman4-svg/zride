@@ -1,6 +1,6 @@
-# Zride — complete feature inventory (v4.2.0 "Aura edition")
+# Zride — complete feature inventory (v4.5.0 "Command Hub edition")
 
-Every feature ever built, grouped by the part file that owns it. 59 parts build into one
+Every feature ever built, grouped by the part file that owns it. 63 parts build into one
 `app/index.html` (~1.8 MB, self-contained, offline-first). Update this file EVERY time you
 add/change a feature — it is the memory of the project.
 
@@ -91,8 +91,24 @@ add/change a feature — it is the memory of the project.
 | p60 | **BRAIN** — the offline scripted AI (no API needed): 40 intents in Nepali + English, romanized-Nepali normalizer, multi-turn slot filling that drives the real app ("malai ride book gari dey" → "kata jane?" → "thamel" → fare → "ha" → Rider.order() books the trip; "malai momo khana man chha" → real restaurant cart), live-data replies (weather via met.no, BS date, wallet balance), FX/theme/navigation by voice, persona chat opener, human-like randomized replies + offline chitchat fallback; **always-listening wake mode** (opt-in 🎧 toggle: mic stays on, command-gated, auto-restart); Gemini fallback for unmatched inputs (default gemini-2.5-flash; old models auto-upgrade; any model name typeable) |
 | p61 | **NavFix** — grip drag-to-close on every sheet (home sheet swipes/taps down to reveal the full map), floating "⌂ home" pill to reopen the dashboard, and the full **Android/system back chain** (module → live map → drawer → sheet → screen → home) with history-balanced push/consume |
 
+## 3D icon edition v4.4 (p62)
+| Part | Features |
+|---|---|
+| p62 | **ICONS3D** — every dashboard tile & quick chip rendered as a glossy 3D squircle icon (22 hand-built SVG symbols `#ic3d-*`; unknown tiles get an emoji-on-gradient fallback), press physics |
+
+## Command Hub edition v4.5 (p63) — NEW
+| Part | Features |
+|---|---|
+| p63 | **SH — Command Hub**: universal palette (fuzzy search with typo tolerance + roman-Nepali synonyms across all 40+ modules, restaurants, shops, saved places, jobs, workspaces; favorites ★, recents, keyboard ↑↓/↵/esc, Ctrl/Cmd+K anywhere); **Workspaces** (goal → plan: create/rename/delete, 6 typed item kinds — task/note/link/product/budget/place, progress bar, budget total, JSON export, delete confirmation, 4 Nepal-context templates: Gaming PC build / Kathmandu weekend / Laptop resale / College project); **unified Activity Timeline** (rides, orders, bookings, jobs, money, bus tickets, tours + palette audit trail; day grouping Today/Yesterday/date; 6 filter chips; tap-to-open source module); **wiring**: dashboard tile 0 (⚡), drawer row, home universal search bar (`hubSearch`), About → v4.5.0, BRAIN verbs ("command hub", "workspace"), NAVFIX back-chain registration, **role-switch emergency-tile grant fix** (responder tile now granted on switchRole, not just onboarding) |
+| p54 (v4.5 additions) | AURA mascot: draggable with edge snap (side persisted in `DB.aura.avSide`), auto-compact 44px badge on any screen/sheet/dialog/browser/hub, greeting hint only on home, hint bubble above avatar |
+| p55 (v4.5 additions) | FX default now theme-aware: dark → auto season, light → off, `prefers-reduced-motion` → off (user choice via ❄️ FAB still persists) |
+| p28 (v4.5 additions) | Browser start page: heading + 12 shortcut tiles (News/Wikipedia/Search/Maps/Movies/FM/Bazaar/YouTube/Weather/Sarkar/Academy/KTM Live — some deep-link into Zride modules) + recent history rows; empty tabs keep the start page |
+| p26 (v4.5 additions) | Messages rich empty state: illustration + 3 quick-action cards (AURA / Connect / Bazaar) |
+| p33, p35 (v4.5 additions) | Health & Stay skeleton shimmer loaders while OSM search runs (saved lists load offline) |
+| p01b, p02 (v4.5 additions) | `.skel` skeleton CSS; home universal search bar + "All services" section label + grid spacing; toasts moved below the app header |
+
 ## Cross-cutting
-- Android WebView APK pipeline (`scripts/build_apk.sh`, versionCode **12**, signed with `scripts/zride.keystore`)
-- Test suites: `test_v35.sh` (31), `test_v4.sh` (44), `test_v42.sh` (33), `test_v43.sh` (39) — all green, zero console errors on fresh boot
-- Design references: `app/design/ref_home42.png`, `ref_aura42.png`, `ref_fx42.png`, `ref_discover42.png`
+- Android WebView APK pipeline (`scripts/build_apk.sh`, versionCode **15 / 4.5.0**, signed with `scripts/zride.keystore`)
+- Test suites: `test_v35.sh` (31), `test_v4.sh` (44), `test_v42.sh` (33), `test_v43.sh` (39), `test_v44.sh` (responsive sweep), `test_v45.sh` (18 — Command Hub) — all green, zero console errors on fresh boot
+- Design references: `app/design/ref_home42.png`, `ref_aura42.png`, `ref_fx42.png`, `ref_discover42.png` (+ v4.5 AI reference set `ref_v45_*.png` when generated)
 - De-demo sweep (`scripts/dedemo_sweep.py`) keeps user-facing text product-grade

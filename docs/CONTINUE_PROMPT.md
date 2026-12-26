@@ -23,13 +23,13 @@ single-file `app/index.html` (~1.8 MB, all 125 key ids).
 It's "Zride" — a Kathmandu super-app (rides, food, jobs, dating, live city map, social, AI
 studio, games, tools, offline AI brain) built as a parts pipeline into ONE self-contained
 index.html, wrapped in an Android WebView APK. Pure JS modules (`const MOD={init,open,close}`),
-Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.4.0 (versionCode 13)**.
+Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.5.0 (versionCode 15)** — Command Hub (palette/workspaces/timeline) in p63.
 
 **3. Verify the checkpoint before touching anything:**
 ```
 cd /home/z/my-project && python3 scripts/build_app.py     # → "OK index.html …, all 125 key ids present"
-bash scripts/test_v43.sh 2>&1 | grep -E '^==|✗|SUITE'      # → 39 checks green
-# then bash scripts/test_v4.sh (44) and scripts/test_v35.sh (31) — must stay green too
+bash scripts/test_v45.sh 2>&1 | grep -E '^==|✗|SUITE'      # → 18 Command Hub checks green
+# then test_v44.sh, test_v43.sh (39), test_v4.sh (44), test_v42.sh (33), test_v35.sh (31) — all must stay green
 ```
 
 **4. The AI brain (read this before any AI-related work)**

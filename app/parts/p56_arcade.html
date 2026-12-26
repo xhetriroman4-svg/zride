@@ -74,7 +74,7 @@ const ARCADE={
   /* ---------- 1. Whack-a-Momo ---------- */
   momo:{up:-1,t:0,score:0,left:30,raf:0},
   rMomo(b){
-    b.innerHTML=`${this.hud('momo','⏱ 30s')}${''}<div class="arc-grid" id="momoGrid"></div>
+    b.innerHTML=`${this.hud('momo','⏱ 30s','best '+this.best0('momo'))}<div class="arc-grid" id="momoGrid"></div>
       <button class="arc-start" id="momoGo">start</button><p class="arc-best">tap 🥟 when it pops — avoid 🌶️</p>`;
     const g=$('momoGrid');
     for(let i=0;i<9;i++){const c=document.createElement('div');c.className='arc-cell';c.dataset.i=i;g.appendChild(c);}

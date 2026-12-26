@@ -4,7 +4,7 @@
 B="agent-browser"
 R(){ echo "== $1"; $B eval "$2" 2>&1 | head -3; }
 
-cd /home/z/my-project/app
+cd "$(dirname "$0")/../app"
 python3 -m http.server 8849 >/tmp/http8849.log 2>&1 &
 SRV=$!
 sleep 1

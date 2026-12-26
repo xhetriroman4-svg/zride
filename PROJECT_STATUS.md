@@ -113,3 +113,18 @@ order notifications (Supabase was deferred by design), AURA proactive role coach
   (signed with `scripts/zride.keystore`); the original APK binary is gone with the old sandbox.
 - GitHub remote is NOT set up in this sandbox. The previous chats never pushed (the user
   wanted to check first). To push: create a PAT and add the remote, or keep committing locally.
+
+## 6. v4.5.0 — Command Hub edition (this session, 2026-12-27)
+
+Verified the checkpoint first (build OK, 129 ids, all suites green on the incoming tree),
+then ran a full 39-tile screenshot audit (before/after sweeps + contact sheets in
+`shots_before/` / `shots_after/`, not committed) which surfaced the global mascot/toast/FX
+overlap issues, the Community template leak, the Arcade "undefined" chip and the stale
+v1.5.0 labels — all fixed. New: **p63_superhub.html** (Command Hub: palette, workspaces,
+timeline) + global UX sweep + Browser start page + richer empty states + skeleton loaders +
+portable build/test scripts + `test_v45.sh` (18 checks). Known v4.4 regression found and
+fixed: emergency tile grant on role switch. Docs added: FEATURE_MATRIX, SUPER_APP_PLAN,
+FEATURE_RESEARCH, INNOVATION_LAB, LOCAL_DATA_ARCHITECTURE, BACKEND_INTEGRATION_PLAN,
+AI_TOOL_REGISTRY, WORKFLOW_ENGINE, IMPLEMENTATION_STATUS (+ FEATURES/AI_README/README/
+CONTINUE_PROMPT updated). Limitation: AI reference-image generation (ref_v45_*.png) hit
+API rate limits all session; APK rebuild needs the Android SDK (manifest prepared at 15/4.5.0).
