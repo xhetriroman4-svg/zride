@@ -1,9 +1,9 @@
-# PROJECT STATUS — Zride v4.1.0 (restored)
+# PROJECT STATUS — Zride v4.2.0 (Aura edition)
 
-> Written 2026-12-26 after a full source recovery. Read `AI_README.md` first for architecture and
-> conventions (parts pipeline, module pattern, DB/UI/S/HUB idioms). This file records how the
-> current tree was recovered, exactly what state it is in, what was verified, and what was
-> requested next.
+> Written 2026-12-26. §1 records how this tree was originally recovered after the sandbox
+> recycle; §2–§3 were then extended the same day with the v4.2 build (p54–p59). Read `AI_README.md`
+> first for architecture and conventions (parts pipeline, module pattern, DB/UI/S/HUB idioms),
+> then `docs/FEATURES.md` + `docs/CODE_MAP.md`.
 
 ## 1. How this tree was produced (recovery pipeline)
 
@@ -29,7 +29,7 @@ fell back to this), `jsQR.js` 256885 (jsdelivr jsqr@1.4.0), `leaflet.*` from the
 
 ## 2. Current state (what is in this tree)
 
-**Zride v4.1.0 "role system" — versionCode 11, versionName 4.0.0, all 53 parts present:**
+**Zride v4.2.0 "Aura edition" — versionCode 12, versionName 4.2.0, all 59 parts present:**
 
 | Layer | Parts | Content |
 | --- | --- | --- |
@@ -38,53 +38,53 @@ fell back to this), `jsQR.js` 256885 (jsdelivr jsqr@1.4.0), `leaflet.*` from the
 | v4.0 | p42–p48 | NPC engine (12 personas, no API), Date swipe, Kathmandu Live group chat (20 AI locals), Social suite, AI Studio (4 generators + BYO-API + plans), SageX scroll site, hub4 |
 | v4.0.1 | p49 | beauty pass (tinted tiles, glass sheets, gradient CTAs/bubbles, dark-neon AI Studio) |
 | v4.1 | p50–p53 | role select at onboarding (rider/driver/worker/business/responder), responder MDT console, BIZ role entry, wiring (build order, DB defaults, emergency tile grant) |
+| **v4.2 (new)** | p54–p59 | **AURA** Gemini AI guide (voice, vision, stuck detection, app control, offline fallback), **FX** effects engine (snow/rain/fire/lightning/magic, 3D tilt, tap bursts), **Arcade** (6 new games + score board), **Apps** (notes/calc/pomodoro/memos/torch/converter), **Discover** (Apple-style 3D scroll showcase), hub5 wiring (39 tiles) |
 
-Key late fixes included: module z-index 220 (above sheets/screens, below dialogs),
-`pointer-events:none` on closed sheets, `CHAT.inbox()` showing `scr-msgs`,
-`Boot.switchRole` persisting `DB.role`, `WORKER.leave()` hiding `scr-worker`,
-`p51` spawn scope fix, `p47` rAF restart on reopen + `overflow:clip`.
+Key v4.1 fixes carried over: module z-index 220, `pointer-events:none` on closed sheets,
+`CHAT.inbox()` → `scr-msgs`, `Boot.switchRole` persisting `DB.role`, `WORKER.leave()`,
+`p51` spawn scope, `p47` rAF restart + `overflow:clip`. New design refs:
+`app/design/ref_{home,aura,fx,discover}42.png`.
 
-## 3. Verification performed this session (all green)
+## 3. Verification performed (all green)
 
-- `python3 scripts/build_app.py` → **OK, all 125 key ids present** (app/index.html ≈ 1.69 MB)
-- `node` syntax pass → **57/57 script blocks parse**
-- `bash scripts/test_v4.sh` → **44 checks pass** (NPC reply/jailbreak/abuse, dating swipe,
-  KTM live, social/music, AI studio generators, SageX reveal, roles 5/5, responder
-  duty→accept→resolve→history, role switching, rider regression)
-- `bash scripts/test_v35.sh` → **31 checks pass** (citylife, connect, fun, browser/wikipedia,
-  bazaar, khata, health/QR, stay, academy, sports, market, vault, gov, mqtt)
-- Fresh onboarding: auth → OTP (9801234567 / 1234) → role cards → rider lands with 35 tiles,
-  responder lands on MDT console with 36 tiles, **zero console errors**
+- `python3 scripts/build_app.py` → **OK, all 125 key ids present** (app/index.html ≈ 1.8 MB)
+- `node` syntax pass → **63/63 script blocks parse**
+- `bash scripts/test_v42.sh` → **33/33** (avatar, chat, settings + key save, offline brain, app
+  control via commands — theme/wallet/fx/open, tracking log, all FX modes + burst, all 6 arcade
+  boards, notes, calculator guard, pomodoro ring, converter, torch, discover sections/3D phone/
+  scroll/close, drawer rows, version string, v4 regression)
+- `bash scripts/test_v4.sh` → **44/44** (NPC, dating, KTM live, social, AI studio, SageX, roles,
+  responder cycle, role switching)
+- `bash scripts/test_v35.sh` → **31/31** (citylife, connect, fun, browser, bazaar, khata, health,
+  tools, stay, academy, sports, market, vault, gov, mqtt)
+- Fresh onboarding: auth → OTP (9801234567 / 1234) → role cards → rider lands with **39 tiles**,
+  AURA avatar live, **zero console errors**
 
-Note: test 44 (`emerg tile: false` for rider) is correct behaviour — the emergency tile is
-granted only to the responder role. The `Invalid LatLng (undefined, undefined)` entry that
-appears in suite output is the same transient the original sessions observed (accept→fly
-before GPS fix); it does not occur in a fresh session.
+Note: the `Invalid LatLng (undefined, undefined)` entry that appears in v4/v3.5 suite output is
+the same transient the original sessions observed (responder accept→fly before GPS fix); it does
+not occur in a fresh session.
 
-## 4. Pending work — the last request (never started)
+## 4. Pending work — the roadmap
 
-The final user request in the shared chat (2026-12-25, unanswered) is the roadmap:
+From the last unanswered request, the **AI agent "brain" is now built** (AURA p54: monitor,
+track, talk/listen/see, navigate & control, settings for the Gemini key). Still open from that
+request:
 
-> Scrape Google Maps, download pictures/links to make the map more realistic at every Kathmandu
-> location; scrape/research all odd jobs at every location (Baneshwor, Gausala, Chabel, Bauda,
-> everywhere) and add them on the map with job icon/title/details/contacts/call/WhatsApp;
-> search every shop (grocery, pharmacy, etc.) at every location with details and contact
-> numbers; create an AI agent inside the app as its main brain that can control, add, edit
-> and manage anything inside the app — "this app should be AI body and its brain".
+> Real Kathmandu map data: scrape OSM (Overpass — endpoints already vendored) for real shops,
+> jobs, photos and links at every Kathmandu location (Baneshwor, Gausala, Chabel, Baudha…);
+> show them on the map with job/shop icon, title, details, contacts, call & WhatsApp buttons.
 
-Suggested build order (matching existing conventions, p54+):
-1. **p54 — KTM POI dataset**: scraped OSM (Overpass, already vendored endpoints) real
-   shops/jobs per location → bundled data module (no live scraping at runtime; pre-bake via a
-   script under `scripts/`), then render as markers/cards with call/WhatsApp links
-   (`tel:`, `https://wa.me/977…`).
-2. **p55 — SAGE assistant (the "brain")**: command console using the existing NPC intent
-   engine + BYO-API settings from AI Studio; intents: open modules, add/edit shops, jobs,
-   toggle role, manage wallet, all through existing module APIs.
-3. Keep the parts pipeline + test scripts (`test_v4.sh`, `test_v35.sh`) green, bump
-   `versionCode`/`versionName`, update `AI_README.md` section 0 and this file.
+Suggested build order (see `docs/CODE_MAP.md` for the add-a-module recipe):
+1. **p60 — KTM POI dataset**: pre-baked OSM scrape (`scripts/scrape_ktm_pois.py` → bundled data
+   module, no runtime scraping) with real shops/jobs per location, rendered as markers/cards
+   with `tel:` and `https://wa.me/977…` actions.
+2. **p61 — AURA brain deepening**: teach `AURA.cmd()` more verbs (edit listings, post jobs,
+   schedule rides, khata entries), plus proactive suggestions per role.
+3. Keep all suites green, bump versionCode, update `docs/FEATURES.md` + `AI_README.md` + this file
+   after every change (this is a standing rule).
 
-Other ideas already floated in chat 2 but not built: real per-role login backend, driver
-payout wallet, business order notifications (Supabase was deferred by design).
+Other ideas floated but not built: real per-role login backend, driver payout wallet, business
+order notifications (Supabase was deferred by design), AURA proactive role coaching.
 
 ## 5. Known gaps in this restoration
 

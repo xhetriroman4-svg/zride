@@ -1,0 +1,403 @@
+<!-- ===== PART 54 — v4.2.0: AURA — the living AI brain: Gemini chat + voice talk/listen + camera/screen vision,
+       watches what you do, spots when you're stuck, appears as a 3D anime guide and can drive the whole app ===== -->
+<style>
+/* ---------- 3D anime avatar ---------- */
+#auraAvatar{position:fixed;right:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:240;width:74px;height:88px;cursor:pointer;
+  transform-style:preserve-3d;perspective:500px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1)}
+#auraAvatar.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+#auraAvatar.pop{animation:auraPop .7s cubic-bezier(.34,1.56,.64,1)}
+@keyframes auraPop{0%{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.18) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+#auraAvatar .bob{animation:auraBob 3.2s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes auraBob{0%,100%{transform:translateY(0) rotateY(-7deg)}50%{transform:translateY(-6px) rotateY(7deg)}}
+#auraAvatar .aura-glow{position:absolute;left:50%;top:54%;width:96px;height:96px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(123,92,255,.5),rgba(12,218,213,.28) 55%,transparent 72%);
+  filter:blur(6px);animation:auraGlow 2.6s ease-in-out infinite}
+@keyframes auraGlow{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.75}50%{transform:translate(-50%,-50%) scale(1.22);opacity:1}}
+#auraAvatar .aura-ring{position:absolute;left:50%;top:60%;width:84px;height:26px;transform:translate(-50%,-50%) rotateX(72deg);border-radius:50%;
+  border:2px solid rgba(12,218,213,.55);box-shadow:0 0 12px rgba(12,218,213,.6),inset 0 0 10px rgba(123,92,255,.5);animation:auraRing 3.2s ease-in-out infinite}
+@keyframes auraRing{0%,100%{transform:translate(-50%,-50%) rotateX(72deg) scale(1)}50%{transform:translate(-50%,-50%) rotateX(72deg) scale(1.15)}}
+#auraAvatar.alert .aura-glow{background:radial-gradient(closest-side,rgba(255,193,75,.6),rgba(255,107,157,.3) 55%,transparent 72%);animation-duration:1.1s}
+#auraAvatar.listening .aura-glow{background:radial-gradient(closest-side,rgba(12,218,213,.65),rgba(61,180,218,.3) 55%,transparent 72%);animation-duration:.9s}
+.aura-eye{animation:auraBlink 4.6s infinite}
+@keyframes auraBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.aura-mouth{transform-origin:center;transition:transform .12s}
+#auraAvatar.talking .aura-mouth{animation:auraTalk .28s infinite}
+@keyframes auraTalk{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1.3)}}
+#auraAvatar .aura-badge{position:absolute;top:-4px;right:-6px;background:var(--grad-main);color:#fff;font-size:10px;font-weight:800;
+  padding:3px 7px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.3);white-space:nowrap}
+#auraAvatar .aura-hint{position:absolute;right:80px;top:26px;background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 22px rgba(0,0,0,.22);
+  border-radius:14px;padding:8px 12px;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;transform:translateX(8px);transition:.3s;pointer-events:none}
+#auraAvatar .aura-hint.on{opacity:1;transform:translateX(0)}
+/* ---------- chat panel ---------- */
+#auraChat{position:fixed;right:12px;bottom:calc(var(--bsh,0px) + 12px);z-index:245;width:min(360px,calc(100vw - 24px));max-height:min(520px,68vh);
+  background:var(--surface);border:1px solid rgba(0,0,0,.08);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.32);
+  display:none;flex-direction:column;overflow:hidden}
+#auraChat.on{display:flex;animation:auraSheet .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes auraSheet{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.aurahead{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);color:#fff}
+.aurahead .grow h3{color:#fff;margin:0;font-size:15px}.aurahead .grow p{color:rgba(255,255,255,.85);margin:0;font-size:11px}
+#auraMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:44vh;background:var(--bg)}
+.a-msg{max-width:86%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.a-msg.me{align-self:flex-end;background:var(--grad-main);color:#fff;border-bottom-right-radius:5px}
+.a-msg.ai{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:5px}
+.a-msg.ai b{color:var(--violet2)}
+.a-cmd{font-size:11px;color:var(--teal);font-weight:700;margin-top:4px;display:flex;align-items:center;gap:6px}
+.aurain{display:flex;gap:8px;padding:10px;background:var(--surface);border-top:1px solid rgba(0,0,0,.06)}
+.aurain .field{flex:1;margin:0}
+#auraViz{display:none;padding:8px 12px;background:#0d1117}
+#auraViz.on{display:flex;gap:10px;align-items:center}
+#auraViz video{width:120px;height:80px;border-radius:10px;background:#000;object-fit:cover}
+#auraViz .col{display:flex;flex-direction:column;gap:6px}
+/* ---------- settings sheet ---------- */
+.auraset-sheet{position:fixed;inset:0;background:var(--bg);z-index:230;display:none;flex-direction:column}
+.auraset-sheet.on{display:flex}
+.aset-body{flex:1;overflow-y:auto;padding:14px 16px 40px}
+.asetcard{background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.togline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(0,0,0,.08)}
+.togline:last-child{border-bottom:0}
+.sw{position:relative;width:46px;height:26px;border-radius:14px;background:rgba(0,0,0,.18);cursor:pointer;transition:.2s;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.sw.on{background:var(--grad-main)}.sw.on::after{left:23px}
+.dark .asetcard{border-color:rgba(255,255,255,.09)}
+</style>
+
+<div class="auraset-sheet" id="auraSetWrap">
+  <div class="sochead">
+    <button class="ibtn" id="auraSetBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2>AURA settings</h2><p class="tiny muted">the AI brain — key, voice, eyes & helping hands</p></div>
+  </div>
+  <div class="aset-body" id="auraSetBody"></div>
+</div>
+
+<div id="auraChat">
+  <div class="aurahead">
+    <svg width="34" height="40" viewBox="0 0 60 72"><use href="#auraFaceUse"/></svg>
+    <div class="grow"><h3 id="auraTitle">AURA</h3><p id="auraSub">your Zride guide — I can see, hear & drive the app</p></div>
+    <button class="ibtn" id="auraVizBtn" title="camera / screen" style="background:rgba(255,255,255,.16);color:#fff">👁️</button>
+    <button class="ibtn" id="auraSetBtn" title="settings" style="background:rgba(255,255,255,.16);color:#fff">⚙️</button>
+    <button class="ibtn" id="auraX" style="background:rgba(255,255,255,.16);color:#fff">✕</button>
+  </div>
+  <div id="auraViz"><video id="auraVizVid" autoplay muted playsinline></video>
+    <div class="col">
+      <button class="btn sm yellow" id="auraCamBtn">📷 camera</button>
+      <button class="btn sm ghost" id="auraScrBtn" style="color:#fff;border-color:rgba(255,255,255,.4)">🖥️ share screen</button>
+      <button class="btn sm" id="auraSnapBtn" style="background:rgba(255,255,255,.14);color:#fff">🔍 ask about it</button>
+      <button class="btn sm ghost" id="auraStopViz" style="color:#fff;border-color:rgba(255,255,255,.4)">stop</button>
+    </div>
+  </div>
+  <div id="auraMsgs"></div>
+  <div class="aurain">
+    <button class="ibtn" id="auraMic" style="background:var(--surface2)">🎤</button>
+    <div class="field grow"><input id="auraInput" placeholder="ask anything, or say “open date”" autocomplete="off"></div>
+    <button class="btn yellow" id="auraSend" style="padding:10px 14px">➤</button>
+  </div>
+</div>
+
+<div id="auraAvatar" title="AURA — your AI guide">
+  <div class="bob">
+    <svg width="74" height="88" viewBox="0 0 60 72" style="filter:drop-shadow(0 10px 16px rgba(91,65,216,.4))">
+      <defs>
+        <linearGradient id="auraHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B5CFF"/><stop offset=".6" stop-color="#5B41D8"/><stop offset="1" stop-color="#0CDAD5"/></linearGradient>
+        <linearGradient id="auraSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE8D6"/><stop offset="1" stop-color="#FFD9BE"/></linearGradient>
+        <g id="auraFaceUse">
+          <ellipse cx="30" cy="46" rx="11" ry="13" fill="url(#auraSkin)"/>
+          <path d="M13 40 C10 16 24 8 30 8 C36 8 50 16 47 40 C45 32 44 26 38 24 C33 27 27 27 22 24 C16 26 15 32 13 40Z" fill="url(#auraHair)"/>
+          <path d="M20 14 C24 8 38 8 42 14 C40 9 34 5 30 5 C26 5 22 9 20 14Z" fill="#0CDAD5" opacity=".85"/>
+          <ellipse class="aura-eye" cx="24" cy="45" rx="3" ry="4.2" fill="#2A2140"/><circle cx="25" cy="43.6" r="1.1" fill="#fff"/>
+          <ellipse class="aura-eye" cx="36" cy="45" rx="3" ry="4.2" fill="#2A2140"/><circle cx="37" cy="43.6" r="1.1" fill="#fff"/>
+          <ellipse cx="20.5" cy="49.5" rx="2.4" ry="1.4" fill="#FF6B9D" opacity=".55"/><ellipse cx="39.5" cy="49.5" rx="2.4" ry="1.4" fill="#FF6B9D" opacity=".55"/>
+          <path class="aura-mouth" d="M27 52 Q30 55 33 52" stroke="#C2506B" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <rect x="8" y="34" width="6" height="14" rx="3" fill="#0CDAD5" opacity=".8"/><rect x="46" y="34" width="6" height="14" rx="3" fill="#0CDAD5" opacity=".8"/>
+        </g>
+      </defs>
+      <use href="#auraFaceUse"/>
+    </svg>
+  </div>
+  <div class="aura-glow"></div><div class="aura-ring"></div>
+  <div class="aura-badge">AI</div>
+  <div class="aura-hint" id="auraHint">stuck? tap me 💜</div>
+</div>
+
+<script>
+/* ================= AURA — the app's brain =================
+   Gemini (free API key, user's own) drives chat + vision; every feature has a
+   no-key fallback so AURA is always alive. AURA watches screens & clicks to
+   know what you're doing, senses "stuck", talks & listens, and can drive the
+   whole app through a tiny command protocol. */
+const AURA={
+  log:[], msgs:[], lastAct:Date.now(), stuckShownFor:null, errSeen:0, rec:null, vizStream:null,
+  cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.0-flash';
+    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';return d;},
+
+  /* ---------- boot ---------- */
+  init(){
+    this.cfg();
+    try{this.msgs=(DB.auraMsgs||[]).slice(-16);}catch(e){}
+    const av=$('auraAvatar');
+    $('auraInput').addEventListener('keydown',e=>{if(e.key==='Enter')this.send();});
+    $('auraSend').onclick=()=>this.send();
+    $('auraMic').onclick=()=>this.mic();
+    $('auraX').onclick=()=>this.chat(false);
+    $('auraSetBtn').onclick=()=>this.settings();
+    $('auraVizBtn').onclick=()=>{const v=$('auraViz');const on=v.classList.toggle('on');
+      if(on&&window.innerWidth<420){this.chat(true);}
+      $('auraSub').textContent=on?'eyes open — camera or screen':'your Zride guide — I can see, hear & drive the app';};
+    $('auraCamBtn').onclick=()=>this.viz('camera');
+    $('auraScrBtn').onclick=()=>this.viz('screen');
+    $('auraSnapBtn').onclick=()=>this.askView();
+    $('auraStopViz').onclick=()=>this.stopViz();
+    $('auraSetBack').onclick=()=>{$('auraSetWrap').classList.remove('on');};
+    av.onclick=()=>{this.chat(true);SND.tick();};
+    av.oncontextmenu=e=>{e.preventDefault();this.settings();};
+    /* watchers: every click feeds the brain */
+    document.addEventListener('click',e=>{
+      this.lastAct=Date.now();this.stuckShownFor=null;
+      const t=e.target.closest('[id]');
+      this.push('click',t?(t.id||t.className||'').toString().slice(0,26):'-');
+    },true);
+    window.addEventListener('error',e=>{this.push('error',(e.message||'').slice(0,60));this.errSeen++;
+      if(this.errSeen<=2)this.hint('something hiccuped — tap me to fix it 🛠️');});
+    setInterval(()=>this.watch(),6000);
+    setTimeout(()=>{this.show();this.hint('hi! I’m AURA 👋 tap me anytime');},1400);
+    this.paintMsgs();
+  },
+  show(){$('auraAvatar').classList.add('on','pop');setTimeout(()=>$('auraAvatar').classList.remove('pop'),800);},
+  push(what,detail){this.log.push({t:Date.now(),what,detail});if(this.log.length>48)this.log.shift();},
+  screen(){const s=document.querySelector('.screen.show');return s?s.id:(document.querySelector('.on[id]')?('sheet:'+document.querySelector('.on[id]').id):'home');},
+
+  /* ---------- stuck / proactive brain ---------- */
+  watch(){
+    const c=this.cfg();const av=$('auraAvatar');
+    const open=!!document.querySelector('.screen.show');
+    const idle=Date.now()-this.lastAct;
+    const scr=this.screen();
+    /* error spike → offer help */
+    /* no touch on an open screen for 45s while autoHelp on → guide */
+    if(open&&c.autoHelp&&idle>45000&&this.stuckShownFor!==scr){
+      this.stuckShownFor=scr;
+      const where=this.where(scr);
+      this.hint(`stuck on ${where}? tap me — I’ll guide you 💜`);
+      av.classList.add('alert');setTimeout(()=>av.classList.remove('alert'),6500);
+      if(c.voice&&!this.chatOpen())this.speak(`Looks like you paused on ${where}. Need a hand?`);
+    }
+  },
+  where(scr){return ({
+    'scr-search':'ride booking','scr-wallet':'wallet','scr-jobs':'jobs board','scr-food':'food','scr-shops':'shops',
+    'scr-services':'services','scr-connect':'connect','scr-citylife':'city life','scr-khata':'khata ledger',
+    'scr-health':'health','scr-academy':'academy'})[scr]||scr.replace('scr-','').replace(/-/g,' ');},
+  chatOpen(){return $('auraChat').classList.contains('on');},
+  hint(t){const h=$('auraHint');h.textContent=t;h.classList.add('on');setTimeout(()=>h.classList.remove('on'),4200);},
+
+  /* ---------- chat ---------- */
+  chat(on){$('auraChat').classList.toggle('on',!!on);if(on)this.paintMsgs();},
+  toggle(){this.chat(!this.chatOpen());},
+  paintMsgs(){
+    const b=$('auraMsgs');
+    if(!this.msgs.length){b.innerHTML=`<div class="a-msg ai">Namaste! I'm <b>AURA</b> — the brain of Zride. I can:
+• guide you anywhere ("how do I book a ride?")
+• <b>drive the app</b> for you ("open date", "top up 500", "dark mode")
+• look with <b>camera / screen</b> (👁️) and hear you (🎤)
+Add a free Gemini key in ⚙️ to unlock my full brain. No key? I still guide you offline.</div>`;return;}
+    b.innerHTML=this.msgs.map(m=>`<div class="a-msg ${m.r}">${m.r==='ai'?m.txt:esc(m.txt)}</div>`).join('');
+    b.scrollTop=b.scrollHeight;
+  },
+  addMsg(r,txt,cmdTxt){this.msgs.push({r,txt:cmdTxt?txt+'':txt});if(this.msgs.length>24)this.msgs.shift();
+    try{DB.auraMsgs=this.msgs;saveDB();}catch(e){}
+    this.paintMsgs();
+    if(cmdTxt){const b=$('auraMsgs');b.lastChild.insertAdjacentHTML('beforeend',`<div class="a-cmd">⚡ ${esc(cmdTxt)}</div>`);b.scrollTop=b.scrollHeight;}
+    if(r==='ai'&&this.cfg().voice)this.speak(txt.replace(/\[\[.*?\]\]/g,'').replace(/[*#`]/g,''));
+  },
+  send(){const inp=$('auraInput');const v=inp.value.trim();if(!v)return;inp.value='';
+    this.addMsg('me',v);this.think(v);},
+  think(v){return this.cfg().key?this.askGemini(v):Promise.resolve(this.askLocal(v));},
+
+  /* ---------- Gemini brain ---------- */
+  sys(){
+    const c=this.cfg();
+    const acts=this.log.slice(-10).map(l=>l.what+':'+l.detail).join(', ');
+    return `You are AURA, the friendly anime AI guide inside "Zride" — a Kathmandu super-app (rides, delivery, food, jobs, dating, chat, social, AI studio, games, tools).
+User: name ${esc(S.name||'friend')}, role ${(S.role||'rider')}, wallet Rs ${(DB.wallet&&DB.wallet.main)||0}.
+Currently on screen: ${this.screen()}. Recent activity: ${acts||'just opened'}.
+Reply in 1-3 short warm sentences, English with a little Nepali flavour (namaste, didi/dai, chha) ok.
+You can control the app by appending command tags: [[{"do":"open","mod":"date"}]] — use EXACTLY this JSON inside [[ ]].
+Commands available: open (mod one of: date,ktmlive,social,aistudio,sagex,discover,arcade,apps,fun,jobs,health,tools,browser,food,connect,citylife,wallet,profile,settings), back, drawer, theme, wallet {amount:number}, fx {mode:snow|fire|lightning|magic|off}, close.
+Guide with steps when asked "how". If the user seems stuck, offer the exact command. Never mention being an AI model; you are AURA.`;
+  },
+  async askGemini(v,inlineB64){
+    const c=this.cfg();const av=$('auraAvatar');
+    $('auraSub').textContent='thinking…';av.classList.add('alert');
+    try{
+      const parts=[{text:v}];
+      if(inlineB64)parts.push({inline_data:{mime_type:'image/jpeg',data:inlineB64}});
+      const hist=this.msgs.slice(-9).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'model',parts:[{text:m.txt.slice(0,700)}]}));
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+c.model+':generateContent?key='+encodeURIComponent(c.key),
+        {method:'POST',headers:{'Content-Type':'application/json'},
+         body:JSON.stringify({systemInstruction:{parts:[{text:this.sys()}]},contents:[...hist,{role:'user',parts}]})});
+      const j=await r.json();
+      let txt=j.candidates?.[0]?.content?.parts?.[0]?.text||null;
+      if(!txt){txt=(j.error&&j.error.message)?('⚠️ '+j.error.message):null;}
+      if(!txt)throw 0;
+      this.addMsg('ai',txt.replace(/\[\[.*?\]\]/g,'').trim());
+      this.runTags(txt);
+    }catch(e){this.addMsg('ai',"my Gemini link failed (wrong key? no internet?) — switching to offline guide mode 🙏");
+      this.askLocal(v);}
+    finally{$('auraSub').textContent='your Zride guide — I can see, hear & drive the app';av.classList.remove('alert');}
+  },
+  runTags(txt){const tags=txt.match(/\[\[.*?\]\]/g)||[];
+    for(const t of tags){try{const cmd=JSON.parse(t.slice(2,-2));const did=this.cmd(cmd);if(did)this.addMsg('ai','',did);}catch(e){}}
+    this.paintMsgs();},
+
+  /* ---------- offline brain (no key) ---------- */
+  askLocal(v){
+    const s=v.toLowerCase();
+    const map=[
+      [/open|kholo|khol|go to|jau/,[
+        [/date|girl|boy|lov|match/,{say:'opening Date 💘 — swipe right when you like someone',do:{do:'open',mod:'date'}}],
+        [/live|group|public/,{say:'opening Kathmandu Live 🏔️ — say hi to the city',do:{do:'open',mod:'ktmlive'}}],
+        [/social|reel|feed|instagram|music/,{say:'opening Social 📱',do:{do:'open',mod:'social'}}],
+        [/studio|generate|image|music gen|ai key/,{say:'opening AI Studio 🎨 — bring your own key in the Keys tab',do:{do:'open',mod:'aistudio'}}],
+        [/sagex|website/,{say:'opening the SageX story ✨',do:{do:'open',mod:'sagex'}}],
+        [/discover|showcase|3d/,{say:'opening Discover 🌌 — scroll slowly, the 3D magic needs it',do:{do:'open',mod:'discover'}}],
+        [/game|arcade|play/,{say:'opening the Arcade 🕹️',do:{do:'open',mod:'arcade'}}],
+        [/note|calc|pomodoro|app|tool/,{say:'opening Apps & tools 🧰',do:{do:'open',mod:'apps'}}],
+        [/job|kaam|work/,{say:'opening the jobs board 💼',do:{do:'open',mod:'jobs'}}],
+        [/ride|taxi|book|gadi/,{say:'here is ride booking — set pickup & destination, then Confirm 🚗',do:{do:'open',mod:'ride'}}],
+        [/wallet|paisa|money|top ?up|balance/,{say:'opening your wallet 💰',do:{do:'open',mod:'wallet'}}],
+        [/health|hospital|clinic/,{say:'opening Health 🏥',do:{do:'open',mod:'health'}}],
+        [/fun|game/,{say:'opening Fun hub 🎮',do:{do:'open',mod:'fun'}}]]],
+      [/dark|night|light mode/,{say:'switching theme 🌓',do:{do:'theme'}}],
+      [/wallet/,{say:'opening wallet 💰',do:{do:'open',mod:'wallet'}}],
+      [/how.*(ride|book)/,{say:'To book: 1) set pickup on the map 2) search destination 3) pick ride type 4) Confirm — driver details arrive in seconds. Want me to open it?',do:{do:'open',mod:'ride'}}],
+      [/how.*(wallet|top ?up)/,{say:'Wallet: open drawer → Wallet → Top up → choose eSewa/Khalti/amount. Or say "top up 500" and I’ll type it for you.',do:{do:'open',mod:'wallet'}}],
+      [/stuck|help|problem|help me|what.*do/,{say:`you're on ${this.where(this.screen())}. I can open things for you — try: “open date”, “open arcade”, “dark mode”, or tap any tile on the dashboard.`}],
+      [/who are you|your name|kau ho/,{say:'I’m AURA — Zride’s AI guide 💜 I live in this app, watch nothing beyond it, and my whole job is getting you where you want faster.'}],
+      [/namaste|hello|hi|hey/,{say:'Namaste! 🙏 I can guide you, drive the app, or just chat. Try “open discover” for the pretty 3D scroll!'}],
+    ];
+    for(const[re,next] of map){if(re.test(s)){
+      if(Array.isArray(next)){for(const[re2,act] of next){if(re2.test(s)){return this.localReply(act);}}continue;}
+      return this.localReply(next);}}
+    return this.localReply({say:'I’m in offline guide mode — add a free Gemini key in ⚙️ for full conversation. I CAN still: “open date / arcade / discover / studio / wallet”, “dark mode”, “how do I book a ride” 💜'});
+  },
+  localReply(act){this.addMsg('ai',act.say);if(act.do)this.cmd(act.do,true);},
+
+  /* ---------- command driver (the "hands") ---------- */
+  cmd(c,announce){
+    try{
+      const M={date:()=>DATE.open(),ktmlive:()=>KTM_LIVE.open(),social:()=>SOCIAL.open('feed'),
+        aistudio:()=>AISTUDIO.open('tools'),sagex:()=>SAGEX.open(),discover:()=>DISCOVER.open(),
+        arcade:()=>ARCADE.open(),apps:()=>APPS.open(),fun:()=>FUN.open(),jobs:()=>UI.show('scr-jobs'),
+        health:()=>UI.show('scr-health'),tools:()=>TOOLS.open(),browser:()=>BROWSER.open(),
+        food:()=>UI.show('scr-food'),connect:()=>CONNECT.open(),citylife:()=>CITYLIFE.open(),
+        wallet:()=>UI.show('scr-wallet'),profile:()=>UI.show('scr-profile'),settings:()=>this.settings(),
+        ride:()=>((typeof Rider!=='undefined'&&Rider.enter)?Rider.enter():UI.show('scr-search'))};
+      switch(c.do){
+        case 'open':{const f=M[c.mod];if(f){f();return 'opened '+(c.mod||'')}return 'hmm, no module “'+(c.mod||'')+'” — try date, arcade, discover, apps…';}
+        case 'back':UI.closeDialog&&UI.closeDialog();UI.closeSheets&&UI.closeSheets();return 'back';
+        case 'drawer':UI.drawer(true);return 'opened menu';
+        case 'theme':document.body.classList.toggle('dark');return 'theme switched';
+        case 'wallet':{const a=Math.min(5000,Math.max(50,+c.amount||200));DB.wallet=(DB.wallet||0)+a;
+          DB.tx=DB.tx||[];DB.tx.unshift({id:uid(),t:'AURA top-up',a,d:Date.now(),ic:'i-plus'});saveDB();
+          try{WALLET.render&&WALLET.render();}catch(e){}return 'topped up Rs '+a;}
+        case 'fx':if(typeof FX!=='undefined'){FX.mode(c.mode||'off');return 'fx: '+(c.mode||'off');}return 'fx unavailable';
+        case 'close':this.chat(false);return 'closed';
+      }
+    }catch(e){}
+    return null;
+  },
+
+  /* ---------- voice ---------- */
+  speak(t){
+    if(!this.cfg().voice||!window.speechSynthesis)return;
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,300));
+      const vs=speechSynthesis.getVoices();const v=vs.find(x=>/en-IN|en-GB|female/i.test(x.name+x.lang))||vs.find(x=>/^en/i.test(x.lang));
+      if(v)u.voice=v;u.rate=1.02;u.pitch=1.22;
+      const av=$('auraAvatar');u.onstart=()=>av.classList.add('talking');u.onend=()=>av.classList.remove('talking');
+      speechSynthesis.speak(u);}catch(e){}
+  },
+  mic(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){this.addMsg('ai','this browser can’t hear yet (Chrome/Android can) — type to me instead 👂');return;}
+    if(this.rec){this.rec.stop();return;}
+    const av=$('auraAvatar');av.classList.add('listening');
+    $('auraMic').textContent='⏹️';
+    this.rec=new SR();this.rec.lang='en-IN';this.rec.interimResults=false;
+    this.rec.onresult=e=>{const t=e.results[0][0].transcript;$('auraInput').value=t;this.send();};
+    this.rec.onend=()=>{this.rec=null;$('auraMic').textContent='🎤';av.classList.remove('listening');};
+    this.rec.onerror=()=>{this.rec=null;$('auraMic').textContent='🎤';av.classList.remove('listening');};
+    try{this.rec.start();$('auraSub').textContent='listening… say something!';}catch(e){}
+  },
+
+  /* ---------- eyes: camera & screen ---------- */
+  async viz(kind){
+    const c=this.cfg();
+    if(!c.vision){UI.toast('enable vision in AURA settings first','err');return;}
+    try{
+      this.stopViz();
+      this.vizStream=kind==='camera'
+        ?await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+        :await navigator.mediaDevices.getDisplayMedia({video:true});
+      $('auraVizVid').srcObject=this.vizStream;$('auraViz').classList.add('on');
+      $('auraSub').textContent=(kind==='camera'?'camera':'screen')+' live — tap “ask about it”';
+      if(kind==='camera')this.push('vision','camera on');
+    }catch(e){UI.toast('permission denied — vision stays private & off','err');}
+  },
+  stopViz(){if(this.vizStream){this.vizStream.getTracks().forEach(t=>t.stop());this.vizStream=null;}
+    $('auraViz').classList.remove('on');},
+  askView(){
+    const v=$('auraVizVid');
+    if(!this.vizStream||!v.videoWidth){UI.toast('open camera or screen first 👁️','err');return;}
+    const cv=document.createElement('canvas');cv.width=520;cv.height=Math.round(520*v.videoHeight/v.videoWidth);
+    cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+    const b64=cv.toDataURL('image/jpeg',0.7).split(',')[1];
+    if(!this.cfg().key){this.addMsg('ai','I can see it! 🔍 add a Gemini key in ⚙️ and I’ll describe anything my eyes see.');return;}
+    this.addMsg('me','👀 what do you see here?');
+    this.askGemini('Describe what you see briefly; if it relates to a Zride feature, suggest the command tag.',b64);
+  },
+
+  /* ---------- settings (visible) ---------- */
+  settings(){
+    const c=this.cfg();
+    $('auraSetBody').innerHTML=`
+      <div class="asetcard">
+        <h3>🔵 Gemini API key</h3>
+        <p class="tiny muted" style="margin:4px 0 8px">Free tier at aistudio.google.com → “Get API key”. Key stays on this device only. Without a key AURA still guides you offline.</p>
+        <div class="field"><input id="auraKeyIn" type="password" placeholder="paste Gemini API key" value="${esc(c.key||'')}"></div>
+        <div class="row" style="gap:8px;margin-top:8px">
+          <button class="btn yellow grow" id="auraKeySave">save key</button>
+          <select id="auraModelIn" class="field" style="margin:0;max-width:46%">
+            ${['gemini-2.0-flash','gemini-2.0-flash-lite','gemini-1.5-flash','gemini-1.5-flash-8b'].map(m=>`<option ${m===c.model?'selected':''}>${m}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="asetcard">
+        <h3>🤖 behaviour</h3>
+        <div class="togline"><div><b>Voice</b><p class="tiny muted">AURA speaks answers out loud</p></div><div class="sw ${c.voice?'on':''}" data-tog="voice"></div></div>
+        <div class="togline"><div><b>Auto-help when stuck</b><p class="tiny muted">appears if you pause too long or errors happen</p></div><div class="sw ${c.autoHelp?'on':''}" data-tog="autoHelp"></div></div>
+        <div class="togline"><div><b>Eyes (camera & screen)</b><p class="tiny muted">ask permission each time; frames stay on device</p></div><div class="sw ${c.vision?'on':''}" data-tog="vision"></div></div>
+      </div>
+      <div class="asetcard">
+        <h3>✨ ambient effects</h3>
+        <p class="tiny muted" style="margin:4px 0 8px">what floats over the app (FX engine)</p>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          ${['auto','snow','magic','fire','lightning','off'].map(m=>`<button class="btn sm ${c.fx===m?'yellow':'ghost'}" data-fx="${m}">${m}</button>`).join('')}
+        </div>
+      </div>
+      <div class="asetcard">
+        <h3>🔒 privacy</h3>
+        <p class="tiny muted">AURA sees: screens you open + your messages, only to help. Camera/screen frames are sent ONLY to your own Gemini key when you press “ask about it”. Everything else stays on this device.</p>
+        <button class="btn ghost sm" id="auraWipe" style="margin-top:8px">forget AURA memory</button>
+      </div>`;
+    $('auraSetWrap').classList.add('on');
+    $('auraKeySave').onclick=()=>{const k=$('auraKeyIn').value.trim();
+      c.key=k; c.model=$('auraModelIn').value;
+      saveDB();
+      UI.toast(k?'Gemini brain connected 🔵':'key cleared — offline guide mode');
+      if(k){this.addMsg('ai','full brain online! Ask me anything, or say “open discover” to see the 3D showcase.');}};
+    $$('#auraSetBody .sw').forEach(s=>s.onclick=()=>{const k=s.dataset.tog;c[k]=c[k]?0:1;s.classList.toggle('on',!!c[k]);saveDB();SND.tick();});
+    $$('#auraSetBody [data-fx]').forEach(b=>b.onclick=()=>{c.fx=b.dataset.fx;saveDB();
+      if(typeof FX!=='undefined')FX.mode(c.fx==='auto'?null:c.fx);
+      $$('#auraSetBody [data-fx]').forEach(x=>x.className='btn sm '+(x.dataset.fx===c.fx?'yellow':'ghost'));});
+    $('auraWipe').onclick=()=>{this.msgs=[];this.log=[];DB.auraMsgs=[];saveDB();this.paintMsgs();UI.toast('AURA memory cleared 🧽');};
+  }
+};
+</script>

@@ -1,0 +1,133 @@
+<!-- ===== PART 55 — v4.2.0: FX engine — ambient particle weather (snow / fire / lightning / magic / rain),
+       3D tilt on tiles, tap spark bursts. One shared canvas above the app, zero input blocking. ===== -->
+<style>
+/* 3D tilt: dash tiles + list rows lift on press with real perspective */
+#dashGrid,.dash-grid{perspective:900px}
+.dash-tile{will-change:transform}
+.dash-tile.tilt3d{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.tile3dpress{transform:scale(.9) rotateX(14deg) rotateY(-8deg)!important;box-shadow:0 22px 40px -18px rgba(91,65,216,.55)!important}
+.fxbtn{position:fixed;left:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:239;width:44px;height:44px;border-radius:50%;
+  background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 24px rgba(0,0,0,.22);display:flex;align-items:center;
+  justify-content:center;font-size:20px;cursor:pointer;transition:transform .2s}
+.fxbtn:active{transform:scale(.88)}
+.dark .fxbtn{border-color:rgba(255,255,255,.12)}
+#fxCanvas{position:fixed;inset:0;z-index:400;pointer-events:none}
+/* lightning flash */
+.fx-flash{position:fixed;inset:0;z-index:401;pointer-events:none;background:rgba(226,236,255,.92);opacity:0;mix-blend-mode:screen}
+.fx-flash.zap{animation:fxfzap .5s ease-out}
+@keyframes fxfzap{0%{opacity:0}8%{opacity:.85}16%{opacity:.1}28%{opacity:.55}100%{opacity:0}}
+</style>
+<canvas id="fxCanvas"></canvas>
+<div class="fx-flash" id="fxFlash"></div>
+<div class="fxbtn" id="fxBtn" title="effects">❄️</div>
+
+<script>
+/* ================= FX — the weather & sparkle engine =================
+   Modes: snow ❄ rain 🌧 fire 🔥 lightning ⚡ magic ✨ (particles on one canvas)
+   'auto' picks by season/date: winter snow, monsoon rain, festival fireworks
+   week, default magic. AURA's fx setting + the round FAB switch modes. */
+const FX={
+  mode_:null,raf:0,parts:[],cv:null,cx:null,W:0,H:0,tick:0,
+  season(){const m=new Date().getMonth()+1;
+    if(m===12||m<=2)return 'snow';
+    if(m>=6&&m<=8)return 'rain';
+    if(m===10||m===11)return 'fire'; /* Tihar / Dashain season — festive embers */
+    return 'magic';},
+
+  init(){
+    this.cv=$('fxCanvas');this.cx=this.cv.getContext('2d');
+    this.resize();addEventListener('resize',()=>this.resize());
+    document.addEventListener('visibilitychange',()=>{document.hidden?this.stop():this.run();});
+    $('fxBtn').onclick=()=>{const order=['auto','snow','magic','fire','lightning','rain','off'];
+      const cur=this.mode_||'auto';const nx=order[(order.indexOf(cur)+1)%order.length];
+      this.mode(nx===cur?'off':nx);UI.toast('effects: '+nx+' '+(nx==='snow'?'❄️':nx==='rain'?'🌧':nx==='fire'?'🔥':nx==='lightning'?'⚡':nx==='magic'?'✨':'🚫'));};
+    /* 3D press tilt on every dash tile (delegated) */
+    document.addEventListener('pointerdown',e=>{
+      const t=e.target.closest('.dash-tile');
+      if(t){t.classList.add('tile3dpress');const up=()=>{t.classList.remove('tile3dpress');removeEventListener('pointerup',up);};addEventListener('pointerup',up);}
+      this.burst(e.clientX,e.clientY);
+    },{passive:true});
+    const m=AURA.cfg().fx||'auto';this.mode(m==='auto'?null:m);
+  },
+  resize(){const d=devicePixelRatio||1;this.W=innerWidth;this.H=innerHeight;
+    this.cv.width=this.W*d;this.cv.height=this.H*d;this.cx.setTransform(d,0,0,d,0,0);},
+  mode(m){ /* null → auto (season) */
+    if(m===null||m==='auto')m=this.season();
+    this.mode_=m;
+    $('fxBtn').textContent={snow:'❄️',rain:'🌧',fire:'🔥',lightning:'⚡',magic:'✨',off:'🚫'}[m]||'❄️';
+    if(typeof AURA!=='undefined'){const c=AURA.cfg();c.fx=(m===this.season())?'auto':m;saveDB();}
+    this.parts=[];this.stop();
+    if(m==='off'){return;}
+    if(m==='lightning'){$('fxFlash').classList.remove('zap');}
+    this.spawn();this.run();
+  },
+  spawn(){const m=this.mode_;const n=m==='rain'?110:m==='snow'?70:54;
+    for(let i=0;i<n;i++)this.parts.push(this.mk(m,true));},
+  mk(m,pre){
+    const R=Math.random;
+    if(m==='snow')return{k:m,x:R()*this.W,y:pre?R()*this.H:-10,r:1.5+R()*3,v:.4+R()*.9,sw:R()*Math.PI*2,swv:.006+R()*.012,o:.5+R()*.5};
+    if(m==='rain')return{k:m,x:R()*this.W,y:pre?R()*this.H:-14,l:9+R()*10,v:9+R()*7,o:.25+R()*.35};
+    if(m==='fire')return{k:m,x:this.W*.5+(R()-.5)*this.W*.72,y:pre?R()*this.H:this.H+10,r:1.6+R()*3.4,
+      vy:-(0.6+R()*1.6),vx:(R()-.5)*.7,life:1,decay:.006+R()*.012,hue:18+R()*30};
+    if(m==='magic')return{k:m,x:R()*this.W,y:R()*this.H,r:.8+R()*2.4,vx:(R()-.5)*.4,vy:-(0.15+R()*.5),
+      life:1,decay:.004+R()*.008,hue:R()*360,tw:R()*Math.PI*2};
+    return{k:'spark',x:0,y:0,r:0,vx:0,vy:0,life:0,decay:1};
+  },
+  burst(x,y){ /* tap sparkle — tiny heart/star pop wherever you touch */
+    if(this.mode_==='off')return;
+    const want=this.parts.length<190;if(!want)return;
+    for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2,s=1.5+Math.random()*3.2;
+      this.parts.push({k:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.2,life:1,decay:.03+Math.random()*.03,
+        hue:[265,300,185,45][Math.floor(Math.random()*4)],r:1+Math.random()*2.2});}
+  },
+  run(){cancelAnimationFrame(this.raf);
+    const loop=()=>{this.draw();this.raf=requestAnimationFrame(loop);};loop();},
+  stop(){cancelAnimationFrame(this.raf);this.raf=0;if(this.cx)this.cx.clearRect(0,0,this.W,this.H);},
+
+  draw(){
+    const cx=this.cx,m=this.mode_;this.tick++;
+    cx.clearRect(0,0,this.W,this.H);
+    if(m==='lightning'){this.drawLightning();if(this.parts.length<40&&Math.random()<.12)
+      this.parts.push(this.mk('fire',true));}
+    /* particles */
+    for(let i=this.parts.length-1;i>=0;i--){const p=this.parts[i];
+      switch(p.k){
+        case 'snow':p.sw+=p.swv;p.x+=Math.sin(p.sw)*.5;p.y+=p.v;
+          cx.globalAlpha=p.o;cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();
+          if(p.y>this.H+12)this.parts[i]=this.mk('snow');break;
+        case 'rain':p.y+=p.v;p.x+=p.v*.18;
+          cx.globalAlpha=p.o;cx.strokeStyle='#9db8d8';cx.lineWidth=1.1;cx.beginPath();
+          cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.v*.14,p.y-p.l);cx.stroke();
+          if(p.y>this.H+16)this.parts[i]=this.mk('rain');break;
+        case 'fire':p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;
+          cx.globalAlpha=Math.max(p.life,0)*.85;cx.fillStyle=`hsl(${p.hue},95%,${45+p.life*30}%)`;
+          cx.beginPath();cx.arc(p.x,p.y,p.r*p.life,0,7);cx.fill();
+          if(p.life<=0)this.parts[i]=this.mk('fire');break;
+        case 'magic':p.x+=p.vx;p.y+=p.vy;p.tw+=.09;p.life-=p.decay;
+          if(p.life<=0||p.y<-8)this.parts[i]=this.mk('magic');
+          cx.globalAlpha=(.4+.6*Math.abs(Math.sin(p.tw)))*p.life;
+          cx.fillStyle=`hsl(${p.hue},90%,72%)`;
+          cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();
+          cx.strokeStyle=`hsla(${p.hue},90%,80%,${p.life*.5})`;cx.lineWidth=.7;
+          cx.beginPath();cx.moveTo(p.x-p.r*2.6,p.y);cx.lineTo(p.x+p.r*2.6,p.y);
+          cx.moveTo(p.x,p.y-p.r*2.6);cx.lineTo(p.x,p.y+p.r*2.6);cx.stroke();break;
+        case 'spark':p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.life-=p.decay;
+          if(p.life<=0){this.parts.splice(i,1);break;}
+          cx.globalAlpha=p.life;cx.fillStyle=`hsl(${p.hue},95%,70%)`;
+          cx.beginPath();cx.arc(p.x,p.y,p.r*p.life+0.4,0,7);cx.fill();break;
+      }
+    }
+    cx.globalAlpha=1;
+  },
+  drawLightning(){ /* 3–7 s: bolt + flash; then quiet. Embers fill the gaps. */
+    if(this.tick%210>7)return;
+    if(this.tick%210===1){$('fxFlash').classList.remove('zap');void $('fxFlash').offsetWidth;$('fxFlash').classList.add('zap');
+      if(navigator.vibrate)try{navigator.vibrate(24)}catch(e){}}
+    if(this.tick%210>=1&&this.tick%210<=6){
+      const cx=this.cx;cx.strokeStyle='rgba(190,215,255,.9)';cx.lineWidth=2.2;cx.shadowColor='#7fb2ff';cx.shadowBlur=14;
+      let x=this.W*(.2+Math.random()*.6),y=0;cx.beginPath();cx.moveTo(x,0);
+      while(y<this.H*.72){y+=18+Math.random()*34;x+=(Math.random()-.5)*54;cx.lineTo(x,y);}
+      cx.stroke();cx.shadowBlur=0;cx.lineWidth=1;}
+  }
+};
+</script>

@@ -3,7 +3,36 @@
 > **Read this file first.** It contains everything about this project: vision, architecture, every
 > feature built, how it's made, how to build/test it, conventions you MUST follow, and the full
 > roadmap of what is left. After reading it you should be able to continue development from the
-> exact checkpoint this document describes.
+> exact checkpoint this document describes. **Companion docs (read after this):** `docs/FEATURES.md`
+> (every feature by part), `docs/CODE_MAP.md` (file map + add-a-module recipe),
+> `docs/CONTINUE_PROMPT.md` (the copy-paste prompt for a brand-new chat).
+
+## v4.2.0 — Aura edition (2026-12-26)
+
+**New modules (6 parts, p54–p59):**
+- **AURA (p54)** — the app's living AI brain: Gemini chat (user's own free key; settings sheet with
+  key/model/voice/eyes/effects toggles — ⚙️ in chat or long-press the avatar), speaks answers,
+  listens (speech recognition), SEES via camera or screen-share (frame → Gemini vision), watches
+  screens & clicks to know what you're doing, senses stuck users (45 s idle or errors → proactive
+  popup + speech), and can DRIVE the whole app via a command protocol (open module / back / drawer /
+  theme / wallet top-up / fx mode). Full offline rule-based guide with no key. 3D anime avatar
+  (blink, talk, glow ring, aura bob, alert states).
+- **FX (p55)** — ambient effects on one canvas: snow, rain, fire embers, lightning (bolt + flash +
+  vibrate), magic sparkles; auto-season mode (winter snow, monsoon rain, Tihar embers); 3D
+  press-tilt on every tile; tap sparkle bursts; round FAB switcher.
+- **Arcade (p56)** — 6 NEW games: Whack-a-Momo, KTM Runner, Pong vs AI, Space Defense, Mini-Mines
+  (long-press flags), Word KTM — shared high-score board (DB.arcade).
+- **Apps (p57)** — Notes (search/pin), Calculator (expression-guarded), Pomodoro ring, Voice memos
+  (MediaRecorder, offline), Torch (+strobe), Converter (incl. tola/ana).
+- **Discover (p58)** — Apple-style scroll showcase: scroll-driven 3D phone, parallax orbs, sticky
+  horizontal 3D card strip, IO reveals, count-up stats, SVG stroke draw, starfield canvas.
+- **HUB5 (p59)** — wires AURA/Discover/Arcade/Apps tiles (dashboard = 39 tiles), drawer rows,
+  assistant intents, version strings.
+
+**Design refs:** `app/design/ref_{home,aura,fx,discover}42.png` (+copies in `download/`).
+**APK:** versionCode 12, versionName 4.2.0, signed, verified.
+**Tests:** `test_v42.sh` 33/33 green; `test_v4.sh` 44/44 + `test_v35.sh` 31/31 regressions clean;
+63 script blocks parse; zero console errors on fresh boot.
 
 ## v4.0.0 — SageX edition (2026-12-26)
 
@@ -22,22 +51,19 @@
 
 ## 0. NEW-CHAT QUICK START (read this, then continue)
 
-**State at handoff**: v4.1.0 (versionCode 11) — v3.5 "everything app" (live city map 236 actors,
-OSM Nearby, city life, connect, fun, browser, feed, bazaar, community, khata, health, tools,
-stay, academy, sports, market, vault, sarkar) PLUS v4.0 SageX edition (p42–p48: NPC engine with
-12 no-API personas, Date swipe, Kathmandu Live public chat with 20 AI locals, Social suite,
-AI Studio generators + BYO-API keys + Sage+ plans, SageX scroll site) PLUS v4.0.1 beauty pass
-(p49) PLUS the v4.1 role system (p50–p53: rider/driver/worker/business/responder role select at
-onboarding, responder MDT console with SOS dispatch, role switching, persistence). All 57 script
-blocks syntax-checked; v4 suite (44 checks) + v3.5 suite (31 checks) green, zero console errors
-in a fresh session. See `PROJECT_STATUS.md` for the full picture, including the pending roadmap
-(KTM POI scraping + in-app AI agent "brain").
+**State at handoff**: v4.2.0 (versionCode 12) — everything up to v4.1 (see below) PLUS the Aura
+edition (p54–p59): AURA the Gemini-powered AI guide (voice, vision, stuck detection, app control),
+FX effects engine (snow/rain/fire/lightning/magic + 3D tilt + tap bursts), Arcade (6 new games),
+Apps (notes/calc/focus/memos/torch/convert), Discover (Apple-style 3D scroll showcase), HUB5
+wiring. All 63 script blocks syntax-checked; `test_v42.sh` (33) + `test_v4.sh` (44) + `test_v35.sh`
+(31) green, zero console errors on fresh boot, dashboard = 39 tiles. See `PROJECT_STATUS.md` §4
+for the pending roadmap (KTM POI scraping, AURA brain deepening).
 
 **Verify in 60 seconds** (do this before touching anything):
 ```bash
-cd /home/z/my-project && python3 scripts/build_app.py   # → "OK index.html ~1.7 MB, all 125 key ids present"
-bash scripts/test_v4.sh 2>&1 | grep -E '^==|✗|SUITE'    # → all 44 checks, no ✗
-android-sdk/build-tools/34.0.0/aapt2 dump badging app/build/Zride.apk | grep ^package  # → versionCode='11' versionName='4.0.0'
+cd /home/z/my-project && python3 scripts/build_app.py   # → "OK index.html ~1.8 MB, all 125 key ids present"
+bash scripts/test_v42.sh 2>&1 | grep -E '^==|✗|SUITE'   # → all 33 checks, no ✗
+android-sdk/build-tools/34.0.0/aapt2 dump badging app/build/Zride.apk | grep ^package  # → versionCode='12' versionName='4.2.0'
 ```
 If all pass, the checkpoint is intact — build on it. If not, re-run `bash scripts/build_apk.sh`.
 

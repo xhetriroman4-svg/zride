@@ -20,7 +20,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
          # v3.5.0
          'p35_stay.html','p36_academy.html','p37_sports.html','p38_market.html','p39_vault.html','p40_gov.html','p41_hub3.html',
          # v4.0.0 — SageX edition
-         'p42_npc.html','p43_date.html','p44_ktmlive.html','p45_social.html','p46_aistudio.html','p47_sagex.html','p48_hub4.html','p49_beauty.html','p50_roles.html','p51_responder.html','p52_bizrole.html','p53_rolewire.html']
+         'p42_npc.html','p43_date.html','p44_ktmlive.html','p45_social.html','p46_aistudio.html','p47_sagex.html','p48_hub4.html','p49_beauty.html','p50_roles.html','p51_responder.html','p52_bizrole.html','p53_rolewire.html',
+         # v4.2.0 — AURA AI, FX, Arcade, Apps, Discover, Hub5
+         'p54_aura.html','p55_fx.html','p56_arcade.html','p57_apps.html','p58_discover.html','p59_hub5.html']
 
 def vendor(name):
     return (V/name).read_text()

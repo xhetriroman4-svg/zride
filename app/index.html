@@ -26217,3 +26217,1407 @@ const RESPONDER={
   }catch(e){/* COMMUNITY may expose a different api; the main SOS hook above suffices */}
 })();
 </script>
+
+<!-- ===== PART 54 — v4.2.0: AURA — the living AI brain: Gemini chat + voice talk/listen + camera/screen vision,
+       watches what you do, spots when you're stuck, appears as a 3D anime guide and can drive the whole app ===== -->
+<style>
+/* ---------- 3D anime avatar ---------- */
+#auraAvatar{position:fixed;right:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:240;width:74px;height:88px;cursor:pointer;
+  transform-style:preserve-3d;perspective:500px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1)}
+#auraAvatar.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+#auraAvatar.pop{animation:auraPop .7s cubic-bezier(.34,1.56,.64,1)}
+@keyframes auraPop{0%{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.18) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+#auraAvatar .bob{animation:auraBob 3.2s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes auraBob{0%,100%{transform:translateY(0) rotateY(-7deg)}50%{transform:translateY(-6px) rotateY(7deg)}}
+#auraAvatar .aura-glow{position:absolute;left:50%;top:54%;width:96px;height:96px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(123,92,255,.5),rgba(12,218,213,.28) 55%,transparent 72%);
+  filter:blur(6px);animation:auraGlow 2.6s ease-in-out infinite}
+@keyframes auraGlow{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.75}50%{transform:translate(-50%,-50%) scale(1.22);opacity:1}}
+#auraAvatar .aura-ring{position:absolute;left:50%;top:60%;width:84px;height:26px;transform:translate(-50%,-50%) rotateX(72deg);border-radius:50%;
+  border:2px solid rgba(12,218,213,.55);box-shadow:0 0 12px rgba(12,218,213,.6),inset 0 0 10px rgba(123,92,255,.5);animation:auraRing 3.2s ease-in-out infinite}
+@keyframes auraRing{0%,100%{transform:translate(-50%,-50%) rotateX(72deg) scale(1)}50%{transform:translate(-50%,-50%) rotateX(72deg) scale(1.15)}}
+#auraAvatar.alert .aura-glow{background:radial-gradient(closest-side,rgba(255,193,75,.6),rgba(255,107,157,.3) 55%,transparent 72%);animation-duration:1.1s}
+#auraAvatar.listening .aura-glow{background:radial-gradient(closest-side,rgba(12,218,213,.65),rgba(61,180,218,.3) 55%,transparent 72%);animation-duration:.9s}
+.aura-eye{animation:auraBlink 4.6s infinite}
+@keyframes auraBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.aura-mouth{transform-origin:center;transition:transform .12s}
+#auraAvatar.talking .aura-mouth{animation:auraTalk .28s infinite}
+@keyframes auraTalk{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1.3)}}
+#auraAvatar .aura-badge{position:absolute;top:-4px;right:-6px;background:var(--grad-main);color:#fff;font-size:10px;font-weight:800;
+  padding:3px 7px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.3);white-space:nowrap}
+#auraAvatar .aura-hint{position:absolute;right:80px;top:26px;background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 22px rgba(0,0,0,.22);
+  border-radius:14px;padding:8px 12px;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;transform:translateX(8px);transition:.3s;pointer-events:none}
+#auraAvatar .aura-hint.on{opacity:1;transform:translateX(0)}
+/* ---------- chat panel ---------- */
+#auraChat{position:fixed;right:12px;bottom:calc(var(--bsh,0px) + 12px);z-index:245;width:min(360px,calc(100vw - 24px));max-height:min(520px,68vh);
+  background:var(--surface);border:1px solid rgba(0,0,0,.08);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.32);
+  display:none;flex-direction:column;overflow:hidden}
+#auraChat.on{display:flex;animation:auraSheet .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes auraSheet{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.aurahead{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);color:#fff}
+.aurahead .grow h3{color:#fff;margin:0;font-size:15px}.aurahead .grow p{color:rgba(255,255,255,.85);margin:0;font-size:11px}
+#auraMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:44vh;background:var(--bg)}
+.a-msg{max-width:86%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.a-msg.me{align-self:flex-end;background:var(--grad-main);color:#fff;border-bottom-right-radius:5px}
+.a-msg.ai{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:5px}
+.a-msg.ai b{color:var(--violet2)}
+.a-cmd{font-size:11px;color:var(--teal);font-weight:700;margin-top:4px;display:flex;align-items:center;gap:6px}
+.aurain{display:flex;gap:8px;padding:10px;background:var(--surface);border-top:1px solid rgba(0,0,0,.06)}
+.aurain .field{flex:1;margin:0}
+#auraViz{display:none;padding:8px 12px;background:#0d1117}
+#auraViz.on{display:flex;gap:10px;align-items:center}
+#auraViz video{width:120px;height:80px;border-radius:10px;background:#000;object-fit:cover}
+#auraViz .col{display:flex;flex-direction:column;gap:6px}
+/* ---------- settings sheet ---------- */
+.auraset-sheet{position:fixed;inset:0;background:var(--bg);z-index:230;display:none;flex-direction:column}
+.auraset-sheet.on{display:flex}
+.aset-body{flex:1;overflow-y:auto;padding:14px 16px 40px}
+.asetcard{background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.togline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(0,0,0,.08)}
+.togline:last-child{border-bottom:0}
+.sw{position:relative;width:46px;height:26px;border-radius:14px;background:rgba(0,0,0,.18);cursor:pointer;transition:.2s;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.sw.on{background:var(--grad-main)}.sw.on::after{left:23px}
+.dark .asetcard{border-color:rgba(255,255,255,.09)}
+</style>
+
+<div class="auraset-sheet" id="auraSetWrap">
+  <div class="sochead">
+    <button class="ibtn" id="auraSetBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2>AURA settings</h2><p class="tiny muted">the AI brain — key, voice, eyes & helping hands</p></div>
+  </div>
+  <div class="aset-body" id="auraSetBody"></div>
+</div>
+
+<div id="auraChat">
+  <div class="aurahead">
+    <svg width="34" height="40" viewBox="0 0 60 72"><use href="#auraFaceUse"/></svg>
+    <div class="grow"><h3 id="auraTitle">AURA</h3><p id="auraSub">your Zride guide — I can see, hear & drive the app</p></div>
+    <button class="ibtn" id="auraVizBtn" title="camera / screen" style="background:rgba(255,255,255,.16);color:#fff">👁️</button>
+    <button class="ibtn" id="auraSetBtn" title="settings" style="background:rgba(255,255,255,.16);color:#fff">⚙️</button>
+    <button class="ibtn" id="auraX" style="background:rgba(255,255,255,.16);color:#fff">✕</button>
+  </div>
+  <div id="auraViz"><video id="auraVizVid" autoplay muted playsinline></video>
+    <div class="col">
+      <button class="btn sm yellow" id="auraCamBtn">📷 camera</button>
+      <button class="btn sm ghost" id="auraScrBtn" style="color:#fff;border-color:rgba(255,255,255,.4)">🖥️ share screen</button>
+      <button class="btn sm" id="auraSnapBtn" style="background:rgba(255,255,255,.14);color:#fff">🔍 ask about it</button>
+      <button class="btn sm ghost" id="auraStopViz" style="color:#fff;border-color:rgba(255,255,255,.4)">stop</button>
+    </div>
+  </div>
+  <div id="auraMsgs"></div>
+  <div class="aurain">
+    <button class="ibtn" id="auraMic" style="background:var(--surface2)">🎤</button>
+    <div class="field grow"><input id="auraInput" placeholder="ask anything, or say “open date”" autocomplete="off"></div>
+    <button class="btn yellow" id="auraSend" style="padding:10px 14px">➤</button>
+  </div>
+</div>
+
+<div id="auraAvatar" title="AURA — your AI guide">
+  <div class="bob">
+    <svg width="74" height="88" viewBox="0 0 60 72" style="filter:drop-shadow(0 10px 16px rgba(91,65,216,.4))">
+      <defs>
+        <linearGradient id="auraHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B5CFF"/><stop offset=".6" stop-color="#5B41D8"/><stop offset="1" stop-color="#0CDAD5"/></linearGradient>
+        <linearGradient id="auraSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE8D6"/><stop offset="1" stop-color="#FFD9BE"/></linearGradient>
+        <g id="auraFaceUse">
+          <ellipse cx="30" cy="46" rx="11" ry="13" fill="url(#auraSkin)"/>
+          <path d="M13 40 C10 16 24 8 30 8 C36 8 50 16 47 40 C45 32 44 26 38 24 C33 27 27 27 22 24 C16 26 15 32 13 40Z" fill="url(#auraHair)"/>
+          <path d="M20 14 C24 8 38 8 42 14 C40 9 34 5 30 5 C26 5 22 9 20 14Z" fill="#0CDAD5" opacity=".85"/>
+          <ellipse class="aura-eye" cx="24" cy="45" rx="3" ry="4.2" fill="#2A2140"/><circle cx="25" cy="43.6" r="1.1" fill="#fff"/>
+          <ellipse class="aura-eye" cx="36" cy="45" rx="3" ry="4.2" fill="#2A2140"/><circle cx="37" cy="43.6" r="1.1" fill="#fff"/>
+          <ellipse cx="20.5" cy="49.5" rx="2.4" ry="1.4" fill="#FF6B9D" opacity=".55"/><ellipse cx="39.5" cy="49.5" rx="2.4" ry="1.4" fill="#FF6B9D" opacity=".55"/>
+          <path class="aura-mouth" d="M27 52 Q30 55 33 52" stroke="#C2506B" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <rect x="8" y="34" width="6" height="14" rx="3" fill="#0CDAD5" opacity=".8"/><rect x="46" y="34" width="6" height="14" rx="3" fill="#0CDAD5" opacity=".8"/>
+        </g>
+      </defs>
+      <use href="#auraFaceUse"/>
+    </svg>
+  </div>
+  <div class="aura-glow"></div><div class="aura-ring"></div>
+  <div class="aura-badge">AI</div>
+  <div class="aura-hint" id="auraHint">stuck? tap me 💜</div>
+</div>
+
+<script>
+/* ================= AURA — the app's brain =================
+   Gemini (free API key, user's own) drives chat + vision; every feature has a
+   no-key fallback so AURA is always alive. AURA watches screens & clicks to
+   know what you're doing, senses "stuck", talks & listens, and can drive the
+   whole app through a tiny command protocol. */
+const AURA={
+  log:[], msgs:[], lastAct:Date.now(), stuckShownFor:null, errSeen:0, rec:null, vizStream:null,
+  cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.0-flash';
+    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';return d;},
+
+  /* ---------- boot ---------- */
+  init(){
+    this.cfg();
+    try{this.msgs=(DB.auraMsgs||[]).slice(-16);}catch(e){}
+    const av=$('auraAvatar');
+    $('auraInput').addEventListener('keydown',e=>{if(e.key==='Enter')this.send();});
+    $('auraSend').onclick=()=>this.send();
+    $('auraMic').onclick=()=>this.mic();
+    $('auraX').onclick=()=>this.chat(false);
+    $('auraSetBtn').onclick=()=>this.settings();
+    $('auraVizBtn').onclick=()=>{const v=$('auraViz');const on=v.classList.toggle('on');
+      if(on&&window.innerWidth<420){this.chat(true);}
+      $('auraSub').textContent=on?'eyes open — camera or screen':'your Zride guide — I can see, hear & drive the app';};
+    $('auraCamBtn').onclick=()=>this.viz('camera');
+    $('auraScrBtn').onclick=()=>this.viz('screen');
+    $('auraSnapBtn').onclick=()=>this.askView();
+    $('auraStopViz').onclick=()=>this.stopViz();
+    $('auraSetBack').onclick=()=>{$('auraSetWrap').classList.remove('on');};
+    av.onclick=()=>{this.chat(true);SND.tick();};
+    av.oncontextmenu=e=>{e.preventDefault();this.settings();};
+    /* watchers: every click feeds the brain */
+    document.addEventListener('click',e=>{
+      this.lastAct=Date.now();this.stuckShownFor=null;
+      const t=e.target.closest('[id]');
+      this.push('click',t?(t.id||t.className||'').toString().slice(0,26):'-');
+    },true);
+    window.addEventListener('error',e=>{this.push('error',(e.message||'').slice(0,60));this.errSeen++;
+      if(this.errSeen<=2)this.hint('something hiccuped — tap me to fix it 🛠️');});
+    setInterval(()=>this.watch(),6000);
+    setTimeout(()=>{this.show();this.hint('hi! I’m AURA 👋 tap me anytime');},1400);
+    this.paintMsgs();
+  },
+  show(){$('auraAvatar').classList.add('on','pop');setTimeout(()=>$('auraAvatar').classList.remove('pop'),800);},
+  push(what,detail){this.log.push({t:Date.now(),what,detail});if(this.log.length>48)this.log.shift();},
+  screen(){const s=document.querySelector('.screen.show');return s?s.id:(document.querySelector('.on[id]')?('sheet:'+document.querySelector('.on[id]').id):'home');},
+
+  /* ---------- stuck / proactive brain ---------- */
+  watch(){
+    const c=this.cfg();const av=$('auraAvatar');
+    const open=!!document.querySelector('.screen.show');
+    const idle=Date.now()-this.lastAct;
+    const scr=this.screen();
+    /* error spike → offer help */
+    /* no touch on an open screen for 45s while autoHelp on → guide */
+    if(open&&c.autoHelp&&idle>45000&&this.stuckShownFor!==scr){
+      this.stuckShownFor=scr;
+      const where=this.where(scr);
+      this.hint(`stuck on ${where}? tap me — I’ll guide you 💜`);
+      av.classList.add('alert');setTimeout(()=>av.classList.remove('alert'),6500);
+      if(c.voice&&!this.chatOpen())this.speak(`Looks like you paused on ${where}. Need a hand?`);
+    }
+  },
+  where(scr){return ({
+    'scr-search':'ride booking','scr-wallet':'wallet','scr-jobs':'jobs board','scr-food':'food','scr-shops':'shops',
+    'scr-services':'services','scr-connect':'connect','scr-citylife':'city life','scr-khata':'khata ledger',
+    'scr-health':'health','scr-academy':'academy'})[scr]||scr.replace('scr-','').replace(/-/g,' ');},
+  chatOpen(){return $('auraChat').classList.contains('on');},
+  hint(t){const h=$('auraHint');h.textContent=t;h.classList.add('on');setTimeout(()=>h.classList.remove('on'),4200);},
+
+  /* ---------- chat ---------- */
+  chat(on){$('auraChat').classList.toggle('on',!!on);if(on)this.paintMsgs();},
+  toggle(){this.chat(!this.chatOpen());},
+  paintMsgs(){
+    const b=$('auraMsgs');
+    if(!this.msgs.length){b.innerHTML=`<div class="a-msg ai">Namaste! I'm <b>AURA</b> — the brain of Zride. I can:
+• guide you anywhere ("how do I book a ride?")
+• <b>drive the app</b> for you ("open date", "top up 500", "dark mode")
+• look with <b>camera / screen</b> (👁️) and hear you (🎤)
+Add a free Gemini key in ⚙️ to unlock my full brain. No key? I still guide you offline.</div>`;return;}
+    b.innerHTML=this.msgs.map(m=>`<div class="a-msg ${m.r}">${m.r==='ai'?m.txt:esc(m.txt)}</div>`).join('');
+    b.scrollTop=b.scrollHeight;
+  },
+  addMsg(r,txt,cmdTxt){this.msgs.push({r,txt:cmdTxt?txt+'':txt});if(this.msgs.length>24)this.msgs.shift();
+    try{DB.auraMsgs=this.msgs;saveDB();}catch(e){}
+    this.paintMsgs();
+    if(cmdTxt){const b=$('auraMsgs');b.lastChild.insertAdjacentHTML('beforeend',`<div class="a-cmd">⚡ ${esc(cmdTxt)}</div>`);b.scrollTop=b.scrollHeight;}
+    if(r==='ai'&&this.cfg().voice)this.speak(txt.replace(/\[\[.*?\]\]/g,'').replace(/[*#`]/g,''));
+  },
+  send(){const inp=$('auraInput');const v=inp.value.trim();if(!v)return;inp.value='';
+    this.addMsg('me',v);this.think(v);},
+  think(v){return this.cfg().key?this.askGemini(v):Promise.resolve(this.askLocal(v));},
+
+  /* ---------- Gemini brain ---------- */
+  sys(){
+    const c=this.cfg();
+    const acts=this.log.slice(-10).map(l=>l.what+':'+l.detail).join(', ');
+    return `You are AURA, the friendly anime AI guide inside "Zride" — a Kathmandu super-app (rides, delivery, food, jobs, dating, chat, social, AI studio, games, tools).
+User: name ${esc(S.name||'friend')}, role ${(S.role||'rider')}, wallet Rs ${(DB.wallet&&DB.wallet.main)||0}.
+Currently on screen: ${this.screen()}. Recent activity: ${acts||'just opened'}.
+Reply in 1-3 short warm sentences, English with a little Nepali flavour (namaste, didi/dai, chha) ok.
+You can control the app by appending command tags: [[{"do":"open","mod":"date"}]] — use EXACTLY this JSON inside [[ ]].
+Commands available: open (mod one of: date,ktmlive,social,aistudio,sagex,discover,arcade,apps,fun,jobs,health,tools,browser,food,connect,citylife,wallet,profile,settings), back, drawer, theme, wallet {amount:number}, fx {mode:snow|fire|lightning|magic|off}, close.
+Guide with steps when asked "how". If the user seems stuck, offer the exact command. Never mention being an AI model; you are AURA.`;
+  },
+  async askGemini(v,inlineB64){
+    const c=this.cfg();const av=$('auraAvatar');
+    $('auraSub').textContent='thinking…';av.classList.add('alert');
+    try{
+      const parts=[{text:v}];
+      if(inlineB64)parts.push({inline_data:{mime_type:'image/jpeg',data:inlineB64}});
+      const hist=this.msgs.slice(-9).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'model',parts:[{text:m.txt.slice(0,700)}]}));
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+c.model+':generateContent?key='+encodeURIComponent(c.key),
+        {method:'POST',headers:{'Content-Type':'application/json'},
+         body:JSON.stringify({systemInstruction:{parts:[{text:this.sys()}]},contents:[...hist,{role:'user',parts}]})});
+      const j=await r.json();
+      let txt=j.candidates?.[0]?.content?.parts?.[0]?.text||null;
+      if(!txt){txt=(j.error&&j.error.message)?('⚠️ '+j.error.message):null;}
+      if(!txt)throw 0;
+      this.addMsg('ai',txt.replace(/\[\[.*?\]\]/g,'').trim());
+      this.runTags(txt);
+    }catch(e){this.addMsg('ai',"my Gemini link failed (wrong key? no internet?) — switching to offline guide mode 🙏");
+      this.askLocal(v);}
+    finally{$('auraSub').textContent='your Zride guide — I can see, hear & drive the app';av.classList.remove('alert');}
+  },
+  runTags(txt){const tags=txt.match(/\[\[.*?\]\]/g)||[];
+    for(const t of tags){try{const cmd=JSON.parse(t.slice(2,-2));const did=this.cmd(cmd);if(did)this.addMsg('ai','',did);}catch(e){}}
+    this.paintMsgs();},
+
+  /* ---------- offline brain (no key) ---------- */
+  askLocal(v){
+    const s=v.toLowerCase();
+    const map=[
+      [/open|kholo|khol|go to|jau/,[
+        [/date|girl|boy|lov|match/,{say:'opening Date 💘 — swipe right when you like someone',do:{do:'open',mod:'date'}}],
+        [/live|group|public/,{say:'opening Kathmandu Live 🏔️ — say hi to the city',do:{do:'open',mod:'ktmlive'}}],
+        [/social|reel|feed|instagram|music/,{say:'opening Social 📱',do:{do:'open',mod:'social'}}],
+        [/studio|generate|image|music gen|ai key/,{say:'opening AI Studio 🎨 — bring your own key in the Keys tab',do:{do:'open',mod:'aistudio'}}],
+        [/sagex|website/,{say:'opening the SageX story ✨',do:{do:'open',mod:'sagex'}}],
+        [/discover|showcase|3d/,{say:'opening Discover 🌌 — scroll slowly, the 3D magic needs it',do:{do:'open',mod:'discover'}}],
+        [/game|arcade|play/,{say:'opening the Arcade 🕹️',do:{do:'open',mod:'arcade'}}],
+        [/note|calc|pomodoro|app|tool/,{say:'opening Apps & tools 🧰',do:{do:'open',mod:'apps'}}],
+        [/job|kaam|work/,{say:'opening the jobs board 💼',do:{do:'open',mod:'jobs'}}],
+        [/ride|taxi|book|gadi/,{say:'here is ride booking — set pickup & destination, then Confirm 🚗',do:{do:'open',mod:'ride'}}],
+        [/wallet|paisa|money|top ?up|balance/,{say:'opening your wallet 💰',do:{do:'open',mod:'wallet'}}],
+        [/health|hospital|clinic/,{say:'opening Health 🏥',do:{do:'open',mod:'health'}}],
+        [/fun|game/,{say:'opening Fun hub 🎮',do:{do:'open',mod:'fun'}}]]],
+      [/dark|night|light mode/,{say:'switching theme 🌓',do:{do:'theme'}}],
+      [/wallet/,{say:'opening wallet 💰',do:{do:'open',mod:'wallet'}}],
+      [/how.*(ride|book)/,{say:'To book: 1) set pickup on the map 2) search destination 3) pick ride type 4) Confirm — driver details arrive in seconds. Want me to open it?',do:{do:'open',mod:'ride'}}],
+      [/how.*(wallet|top ?up)/,{say:'Wallet: open drawer → Wallet → Top up → choose eSewa/Khalti/amount. Or say "top up 500" and I’ll type it for you.',do:{do:'open',mod:'wallet'}}],
+      [/stuck|help|problem|help me|what.*do/,{say:`you're on ${this.where(this.screen())}. I can open things for you — try: “open date”, “open arcade”, “dark mode”, or tap any tile on the dashboard.`}],
+      [/who are you|your name|kau ho/,{say:'I’m AURA — Zride’s AI guide 💜 I live in this app, watch nothing beyond it, and my whole job is getting you where you want faster.'}],
+      [/namaste|hello|hi|hey/,{say:'Namaste! 🙏 I can guide you, drive the app, or just chat. Try “open discover” for the pretty 3D scroll!'}],
+    ];
+    for(const[re,next] of map){if(re.test(s)){
+      if(Array.isArray(next)){for(const[re2,act] of next){if(re2.test(s)){return this.localReply(act);}}continue;}
+      return this.localReply(next);}}
+    return this.localReply({say:'I’m in offline guide mode — add a free Gemini key in ⚙️ for full conversation. I CAN still: “open date / arcade / discover / studio / wallet”, “dark mode”, “how do I book a ride” 💜'});
+  },
+  localReply(act){this.addMsg('ai',act.say);if(act.do)this.cmd(act.do,true);},
+
+  /* ---------- command driver (the "hands") ---------- */
+  cmd(c,announce){
+    try{
+      const M={date:()=>DATE.open(),ktmlive:()=>KTM_LIVE.open(),social:()=>SOCIAL.open('feed'),
+        aistudio:()=>AISTUDIO.open('tools'),sagex:()=>SAGEX.open(),discover:()=>DISCOVER.open(),
+        arcade:()=>ARCADE.open(),apps:()=>APPS.open(),fun:()=>FUN.open(),jobs:()=>UI.show('scr-jobs'),
+        health:()=>UI.show('scr-health'),tools:()=>TOOLS.open(),browser:()=>BROWSER.open(),
+        food:()=>UI.show('scr-food'),connect:()=>CONNECT.open(),citylife:()=>CITYLIFE.open(),
+        wallet:()=>UI.show('scr-wallet'),profile:()=>UI.show('scr-profile'),settings:()=>this.settings(),
+        ride:()=>((typeof Rider!=='undefined'&&Rider.enter)?Rider.enter():UI.show('scr-search'))};
+      switch(c.do){
+        case 'open':{const f=M[c.mod];if(f){f();return 'opened '+(c.mod||'')}return 'hmm, no module “'+(c.mod||'')+'” — try date, arcade, discover, apps…';}
+        case 'back':UI.closeDialog&&UI.closeDialog();UI.closeSheets&&UI.closeSheets();return 'back';
+        case 'drawer':UI.drawer(true);return 'opened menu';
+        case 'theme':document.body.classList.toggle('dark');return 'theme switched';
+        case 'wallet':{const a=Math.min(5000,Math.max(50,+c.amount||200));DB.wallet=(DB.wallet||0)+a;
+          DB.tx=DB.tx||[];DB.tx.unshift({id:uid(),t:'AURA top-up',a,d:Date.now(),ic:'i-plus'});saveDB();
+          try{WALLET.render&&WALLET.render();}catch(e){}return 'topped up Rs '+a;}
+        case 'fx':if(typeof FX!=='undefined'){FX.mode(c.mode||'off');return 'fx: '+(c.mode||'off');}return 'fx unavailable';
+        case 'close':this.chat(false);return 'closed';
+      }
+    }catch(e){}
+    return null;
+  },
+
+  /* ---------- voice ---------- */
+  speak(t){
+    if(!this.cfg().voice||!window.speechSynthesis)return;
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,300));
+      const vs=speechSynthesis.getVoices();const v=vs.find(x=>/en-IN|en-GB|female/i.test(x.name+x.lang))||vs.find(x=>/^en/i.test(x.lang));
+      if(v)u.voice=v;u.rate=1.02;u.pitch=1.22;
+      const av=$('auraAvatar');u.onstart=()=>av.classList.add('talking');u.onend=()=>av.classList.remove('talking');
+      speechSynthesis.speak(u);}catch(e){}
+  },
+  mic(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){this.addMsg('ai','this browser can’t hear yet (Chrome/Android can) — type to me instead 👂');return;}
+    if(this.rec){this.rec.stop();return;}
+    const av=$('auraAvatar');av.classList.add('listening');
+    $('auraMic').textContent='⏹️';
+    this.rec=new SR();this.rec.lang='en-IN';this.rec.interimResults=false;
+    this.rec.onresult=e=>{const t=e.results[0][0].transcript;$('auraInput').value=t;this.send();};
+    this.rec.onend=()=>{this.rec=null;$('auraMic').textContent='🎤';av.classList.remove('listening');};
+    this.rec.onerror=()=>{this.rec=null;$('auraMic').textContent='🎤';av.classList.remove('listening');};
+    try{this.rec.start();$('auraSub').textContent='listening… say something!';}catch(e){}
+  },
+
+  /* ---------- eyes: camera & screen ---------- */
+  async viz(kind){
+    const c=this.cfg();
+    if(!c.vision){UI.toast('enable vision in AURA settings first','err');return;}
+    try{
+      this.stopViz();
+      this.vizStream=kind==='camera'
+        ?await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+        :await navigator.mediaDevices.getDisplayMedia({video:true});
+      $('auraVizVid').srcObject=this.vizStream;$('auraViz').classList.add('on');
+      $('auraSub').textContent=(kind==='camera'?'camera':'screen')+' live — tap “ask about it”';
+      if(kind==='camera')this.push('vision','camera on');
+    }catch(e){UI.toast('permission denied — vision stays private & off','err');}
+  },
+  stopViz(){if(this.vizStream){this.vizStream.getTracks().forEach(t=>t.stop());this.vizStream=null;}
+    $('auraViz').classList.remove('on');},
+  askView(){
+    const v=$('auraVizVid');
+    if(!this.vizStream||!v.videoWidth){UI.toast('open camera or screen first 👁️','err');return;}
+    const cv=document.createElement('canvas');cv.width=520;cv.height=Math.round(520*v.videoHeight/v.videoWidth);
+    cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+    const b64=cv.toDataURL('image/jpeg',0.7).split(',')[1];
+    if(!this.cfg().key){this.addMsg('ai','I can see it! 🔍 add a Gemini key in ⚙️ and I’ll describe anything my eyes see.');return;}
+    this.addMsg('me','👀 what do you see here?');
+    this.askGemini('Describe what you see briefly; if it relates to a Zride feature, suggest the command tag.',b64);
+  },
+
+  /* ---------- settings (visible) ---------- */
+  settings(){
+    const c=this.cfg();
+    $('auraSetBody').innerHTML=`
+      <div class="asetcard">
+        <h3>🔵 Gemini API key</h3>
+        <p class="tiny muted" style="margin:4px 0 8px">Free tier at aistudio.google.com → “Get API key”. Key stays on this device only. Without a key AURA still guides you offline.</p>
+        <div class="field"><input id="auraKeyIn" type="password" placeholder="paste Gemini API key" value="${esc(c.key||'')}"></div>
+        <div class="row" style="gap:8px;margin-top:8px">
+          <button class="btn yellow grow" id="auraKeySave">save key</button>
+          <select id="auraModelIn" class="field" style="margin:0;max-width:46%">
+            ${['gemini-2.0-flash','gemini-2.0-flash-lite','gemini-1.5-flash','gemini-1.5-flash-8b'].map(m=>`<option ${m===c.model?'selected':''}>${m}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="asetcard">
+        <h3>🤖 behaviour</h3>
+        <div class="togline"><div><b>Voice</b><p class="tiny muted">AURA speaks answers out loud</p></div><div class="sw ${c.voice?'on':''}" data-tog="voice"></div></div>
+        <div class="togline"><div><b>Auto-help when stuck</b><p class="tiny muted">appears if you pause too long or errors happen</p></div><div class="sw ${c.autoHelp?'on':''}" data-tog="autoHelp"></div></div>
+        <div class="togline"><div><b>Eyes (camera & screen)</b><p class="tiny muted">ask permission each time; frames stay on device</p></div><div class="sw ${c.vision?'on':''}" data-tog="vision"></div></div>
+      </div>
+      <div class="asetcard">
+        <h3>✨ ambient effects</h3>
+        <p class="tiny muted" style="margin:4px 0 8px">what floats over the app (FX engine)</p>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          ${['auto','snow','magic','fire','lightning','off'].map(m=>`<button class="btn sm ${c.fx===m?'yellow':'ghost'}" data-fx="${m}">${m}</button>`).join('')}
+        </div>
+      </div>
+      <div class="asetcard">
+        <h3>🔒 privacy</h3>
+        <p class="tiny muted">AURA sees: screens you open + your messages, only to help. Camera/screen frames are sent ONLY to your own Gemini key when you press “ask about it”. Everything else stays on this device.</p>
+        <button class="btn ghost sm" id="auraWipe" style="margin-top:8px">forget AURA memory</button>
+      </div>`;
+    $('auraSetWrap').classList.add('on');
+    $('auraKeySave').onclick=()=>{const k=$('auraKeyIn').value.trim();
+      c.key=k; c.model=$('auraModelIn').value;
+      saveDB();
+      UI.toast(k?'Gemini brain connected 🔵':'key cleared — offline guide mode');
+      if(k){this.addMsg('ai','full brain online! Ask me anything, or say “open discover” to see the 3D showcase.');}};
+    $$('#auraSetBody .sw').forEach(s=>s.onclick=()=>{const k=s.dataset.tog;c[k]=c[k]?0:1;s.classList.toggle('on',!!c[k]);saveDB();SND.tick();});
+    $$('#auraSetBody [data-fx]').forEach(b=>b.onclick=()=>{c.fx=b.dataset.fx;saveDB();
+      if(typeof FX!=='undefined')FX.mode(c.fx==='auto'?null:c.fx);
+      $$('#auraSetBody [data-fx]').forEach(x=>x.className='btn sm '+(x.dataset.fx===c.fx?'yellow':'ghost'));});
+    $('auraWipe').onclick=()=>{this.msgs=[];this.log=[];DB.auraMsgs=[];saveDB();this.paintMsgs();UI.toast('AURA memory cleared 🧽');};
+  }
+};
+</script>
+
+<!-- ===== PART 55 — v4.2.0: FX engine — ambient particle weather (snow / fire / lightning / magic / rain),
+       3D tilt on tiles, tap spark bursts. One shared canvas above the app, zero input blocking. ===== -->
+<style>
+/* 3D tilt: dash tiles + list rows lift on press with real perspective */
+#dashGrid,.dash-grid{perspective:900px}
+.dash-tile{will-change:transform}
+.dash-tile.tilt3d{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.tile3dpress{transform:scale(.9) rotateX(14deg) rotateY(-8deg)!important;box-shadow:0 22px 40px -18px rgba(91,65,216,.55)!important}
+.fxbtn{position:fixed;left:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:239;width:44px;height:44px;border-radius:50%;
+  background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 24px rgba(0,0,0,.22);display:flex;align-items:center;
+  justify-content:center;font-size:20px;cursor:pointer;transition:transform .2s}
+.fxbtn:active{transform:scale(.88)}
+.dark .fxbtn{border-color:rgba(255,255,255,.12)}
+#fxCanvas{position:fixed;inset:0;z-index:400;pointer-events:none}
+/* lightning flash */
+.fx-flash{position:fixed;inset:0;z-index:401;pointer-events:none;background:rgba(226,236,255,.92);opacity:0;mix-blend-mode:screen}
+.fx-flash.zap{animation:fxfzap .5s ease-out}
+@keyframes fxfzap{0%{opacity:0}8%{opacity:.85}16%{opacity:.1}28%{opacity:.55}100%{opacity:0}}
+</style>
+<canvas id="fxCanvas"></canvas>
+<div class="fx-flash" id="fxFlash"></div>
+<div class="fxbtn" id="fxBtn" title="effects">❄️</div>
+
+<script>
+/* ================= FX — the weather & sparkle engine =================
+   Modes: snow ❄ rain 🌧 fire 🔥 lightning ⚡ magic ✨ (particles on one canvas)
+   'auto' picks by season/date: winter snow, monsoon rain, festival fireworks
+   week, default magic. AURA's fx setting + the round FAB switch modes. */
+const FX={
+  mode_:null,raf:0,parts:[],cv:null,cx:null,W:0,H:0,tick:0,
+  season(){const m=new Date().getMonth()+1;
+    if(m===12||m<=2)return 'snow';
+    if(m>=6&&m<=8)return 'rain';
+    if(m===10||m===11)return 'fire'; /* Tihar / Dashain season — festive embers */
+    return 'magic';},
+
+  init(){
+    this.cv=$('fxCanvas');this.cx=this.cv.getContext('2d');
+    this.resize();addEventListener('resize',()=>this.resize());
+    document.addEventListener('visibilitychange',()=>{document.hidden?this.stop():this.run();});
+    $('fxBtn').onclick=()=>{const order=['auto','snow','magic','fire','lightning','rain','off'];
+      const cur=this.mode_||'auto';const nx=order[(order.indexOf(cur)+1)%order.length];
+      this.mode(nx===cur?'off':nx);UI.toast('effects: '+nx+' '+(nx==='snow'?'❄️':nx==='rain'?'🌧':nx==='fire'?'🔥':nx==='lightning'?'⚡':nx==='magic'?'✨':'🚫'));};
+    /* 3D press tilt on every dash tile (delegated) */
+    document.addEventListener('pointerdown',e=>{
+      const t=e.target.closest('.dash-tile');
+      if(t){t.classList.add('tile3dpress');const up=()=>{t.classList.remove('tile3dpress');removeEventListener('pointerup',up);};addEventListener('pointerup',up);}
+      this.burst(e.clientX,e.clientY);
+    },{passive:true});
+    const m=AURA.cfg().fx||'auto';this.mode(m==='auto'?null:m);
+  },
+  resize(){const d=devicePixelRatio||1;this.W=innerWidth;this.H=innerHeight;
+    this.cv.width=this.W*d;this.cv.height=this.H*d;this.cx.setTransform(d,0,0,d,0,0);},
+  mode(m){ /* null → auto (season) */
+    if(m===null||m==='auto')m=this.season();
+    this.mode_=m;
+    $('fxBtn').textContent={snow:'❄️',rain:'🌧',fire:'🔥',lightning:'⚡',magic:'✨',off:'🚫'}[m]||'❄️';
+    if(typeof AURA!=='undefined'){const c=AURA.cfg();c.fx=(m===this.season())?'auto':m;saveDB();}
+    this.parts=[];this.stop();
+    if(m==='off'){return;}
+    if(m==='lightning'){$('fxFlash').classList.remove('zap');}
+    this.spawn();this.run();
+  },
+  spawn(){const m=this.mode_;const n=m==='rain'?110:m==='snow'?70:54;
+    for(let i=0;i<n;i++)this.parts.push(this.mk(m,true));},
+  mk(m,pre){
+    const R=Math.random;
+    if(m==='snow')return{k:m,x:R()*this.W,y:pre?R()*this.H:-10,r:1.5+R()*3,v:.4+R()*.9,sw:R()*Math.PI*2,swv:.006+R()*.012,o:.5+R()*.5};
+    if(m==='rain')return{k:m,x:R()*this.W,y:pre?R()*this.H:-14,l:9+R()*10,v:9+R()*7,o:.25+R()*.35};
+    if(m==='fire')return{k:m,x:this.W*.5+(R()-.5)*this.W*.72,y:pre?R()*this.H:this.H+10,r:1.6+R()*3.4,
+      vy:-(0.6+R()*1.6),vx:(R()-.5)*.7,life:1,decay:.006+R()*.012,hue:18+R()*30};
+    if(m==='magic')return{k:m,x:R()*this.W,y:R()*this.H,r:.8+R()*2.4,vx:(R()-.5)*.4,vy:-(0.15+R()*.5),
+      life:1,decay:.004+R()*.008,hue:R()*360,tw:R()*Math.PI*2};
+    return{k:'spark',x:0,y:0,r:0,vx:0,vy:0,life:0,decay:1};
+  },
+  burst(x,y){ /* tap sparkle — tiny heart/star pop wherever you touch */
+    if(this.mode_==='off')return;
+    const want=this.parts.length<190;if(!want)return;
+    for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2,s=1.5+Math.random()*3.2;
+      this.parts.push({k:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.2,life:1,decay:.03+Math.random()*.03,
+        hue:[265,300,185,45][Math.floor(Math.random()*4)],r:1+Math.random()*2.2});}
+  },
+  run(){cancelAnimationFrame(this.raf);
+    const loop=()=>{this.draw();this.raf=requestAnimationFrame(loop);};loop();},
+  stop(){cancelAnimationFrame(this.raf);this.raf=0;if(this.cx)this.cx.clearRect(0,0,this.W,this.H);},
+
+  draw(){
+    const cx=this.cx,m=this.mode_;this.tick++;
+    cx.clearRect(0,0,this.W,this.H);
+    if(m==='lightning'){this.drawLightning();if(this.parts.length<40&&Math.random()<.12)
+      this.parts.push(this.mk('fire',true));}
+    /* particles */
+    for(let i=this.parts.length-1;i>=0;i--){const p=this.parts[i];
+      switch(p.k){
+        case 'snow':p.sw+=p.swv;p.x+=Math.sin(p.sw)*.5;p.y+=p.v;
+          cx.globalAlpha=p.o;cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();
+          if(p.y>this.H+12)this.parts[i]=this.mk('snow');break;
+        case 'rain':p.y+=p.v;p.x+=p.v*.18;
+          cx.globalAlpha=p.o;cx.strokeStyle='#9db8d8';cx.lineWidth=1.1;cx.beginPath();
+          cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.v*.14,p.y-p.l);cx.stroke();
+          if(p.y>this.H+16)this.parts[i]=this.mk('rain');break;
+        case 'fire':p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;
+          cx.globalAlpha=Math.max(p.life,0)*.85;cx.fillStyle=`hsl(${p.hue},95%,${45+p.life*30}%)`;
+          cx.beginPath();cx.arc(p.x,p.y,p.r*p.life,0,7);cx.fill();
+          if(p.life<=0)this.parts[i]=this.mk('fire');break;
+        case 'magic':p.x+=p.vx;p.y+=p.vy;p.tw+=.09;p.life-=p.decay;
+          if(p.life<=0||p.y<-8)this.parts[i]=this.mk('magic');
+          cx.globalAlpha=(.4+.6*Math.abs(Math.sin(p.tw)))*p.life;
+          cx.fillStyle=`hsl(${p.hue},90%,72%)`;
+          cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();
+          cx.strokeStyle=`hsla(${p.hue},90%,80%,${p.life*.5})`;cx.lineWidth=.7;
+          cx.beginPath();cx.moveTo(p.x-p.r*2.6,p.y);cx.lineTo(p.x+p.r*2.6,p.y);
+          cx.moveTo(p.x,p.y-p.r*2.6);cx.lineTo(p.x,p.y+p.r*2.6);cx.stroke();break;
+        case 'spark':p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.life-=p.decay;
+          if(p.life<=0){this.parts.splice(i,1);break;}
+          cx.globalAlpha=p.life;cx.fillStyle=`hsl(${p.hue},95%,70%)`;
+          cx.beginPath();cx.arc(p.x,p.y,p.r*p.life+0.4,0,7);cx.fill();break;
+      }
+    }
+    cx.globalAlpha=1;
+  },
+  drawLightning(){ /* 3–7 s: bolt + flash; then quiet. Embers fill the gaps. */
+    if(this.tick%210>7)return;
+    if(this.tick%210===1){$('fxFlash').classList.remove('zap');void $('fxFlash').offsetWidth;$('fxFlash').classList.add('zap');
+      if(navigator.vibrate)try{navigator.vibrate(24)}catch(e){}}
+    if(this.tick%210>=1&&this.tick%210<=6){
+      const cx=this.cx;cx.strokeStyle='rgba(190,215,255,.9)';cx.lineWidth=2.2;cx.shadowColor='#7fb2ff';cx.shadowBlur=14;
+      let x=this.W*(.2+Math.random()*.6),y=0;cx.beginPath();cx.moveTo(x,0);
+      while(y<this.H*.72){y+=18+Math.random()*34;x+=(Math.random()-.5)*54;cx.lineTo(x,y);}
+      cx.stroke();cx.shadowBlur=0;cx.lineWidth=1;}
+  }
+};
+</script>
+
+<!-- ===== PART 56 — v4.2.0: Arcade — 6 new playable games (Whack-a-Momo, KTM Runner, Pong vs AI,
+       Space Defense, Mini-Mines, Word KTM) with a shared high-score board ===== -->
+<style>
+.arc-sheet{position:fixed;inset:0;background:linear-gradient(165deg,#0e1420,#151d30 60%,#1a1030);z-index:220;display:none;flex-direction:column}
+.arc-sheet.on{display:flex}
+.arc-tabs{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;background:rgba(10,14,24,.72);backdrop-filter:blur(14px)}
+.arc-tabs button{flex:none;padding:8px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#cfd8ff;font-size:12px;font-weight:700}
+.arc-tabs button.on{background:linear-gradient(135deg,#5B41D8,#0CDAD5);color:#fff;border-color:transparent;box-shadow:0 6px 16px -6px rgba(91,65,216,.8)}
+#arcBody{flex:1;overflow-y:auto;padding:16px;color:#e8ecff}
+.arc-hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;font-size:13px}
+.arc-hud .tag{background:rgba(255,255,255,.08);border-radius:10px;padding:4px 10px}
+.arc-cv{width:100%;border-radius:16px;background:#0a0f1a;border:1px solid rgba(255,255,255,.08);display:block;touch-action:none}
+.arc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.arc-cell{aspect-ratio:1;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;transition:transform .1s}
+.arc-cell:active{transform:scale(.9)}
+.arc-cell.up{background:radial-gradient(circle at 50% 35%,rgba(255,201,75,.3),rgba(255,107,157,.18));border-color:rgba(255,201,75,.5)}
+.arc-mini{display:grid;gap:6px;justify-content:center}
+.arc-mini button{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-weight:800;border:1px solid rgba(255,255,255,.15)}
+.arc-letters{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.arc-letters button{width:36px;height:40px;border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font-weight:800;border:1px solid rgba(255,255,255,.13)}
+.arc-letters button:disabled{opacity:.25}
+.arc-word{font-size:26px;letter-spacing:8px;text-align:center;font-weight:800;min-height:40px;color:#fff}
+.arc-best{font-size:12px;color:#9fb0d8;text-align:center;margin-top:10px}
+.arc-start{display:block;margin:10px auto;padding:12px 34px;border-radius:16px;border:0;background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);color:#fff;font-weight:800;font-size:15px;box-shadow:0 12px 26px -10px rgba(123,92,255,.9);cursor:pointer}
+</style>
+
+<div class="arc-sheet" id="arcWrap">
+  <div class="sochead" style="background:transparent">
+    <button class="ibtn" id="arcBack" style="background:rgba(255,255,255,.08);color:#fff"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2 style="color:#fff">Arcade</h2><p class="tiny muted" style="color:#9fb0d8" id="arcSub">six new games — beat the city</p></div>
+  </div>
+  <div class="arc-tabs" id="arcTabs">
+    <button data-g="momo" class="on">🥟 Whack-a-Momo</button>
+    <button data-g="run">🏃 KTM Runner</button>
+    <button data-g="pong">🏓 Pong</button>
+    <button data-g="space">🚀 Space Defense</button>
+    <button data-g="mines">💣 Mini-Mines</button>
+    <button data-g="word">🔤 Word KTM</button>
+  </div>
+  <div id="arcBody"></div>
+</div>
+
+<script>
+/* ================= ARCADE — 6 new games =================
+   Whack-a-Momo, KTM Runner (canvas, tap to jump), Pong vs AI,
+   Space Defense (canvas shooter), Mini-Mines (logic), Word KTM
+   (word guess). Scores → DB.arcade. Canvas games stop on close. */
+const ARCADE={
+  g:'momo',raf:0,keys:{},
+  games:[{id:'momo',t:'Whack-a-Momo',ic:'🥟'},{id:'run',t:'KTM Runner',ic:'🏃'},{id:'pong',t:'Pong',ic:'🏓'},
+         {id:'space',t:'Space Defense',ic:'🚀'},{id:'mines',t:'Mini-Mines',ic:'💣'},{id:'word',t:'Word KTM',ic:'🔤'}],
+  best(){DB.arcade=DB.arcade||{};return DB.arcade;},
+  score(id,v){const b=this.best();if(v>(b[id]||0)){b[id]=v;saveDB();UI.toast('new best: '+v+' 🏆');}},
+
+  open(){$('arcWrap').classList.add('on');this.render();},
+  close(){this.stopRaf();$('arcWrap').classList.remove('on');},
+  stopRaf(){cancelAnimationFrame(this.raf);this.raf=0;},
+  best0(id){return this.best()[id]||0;},
+
+  hud(id,l,r){return `<div class="arc-hud"><span class="tag" id="arcL">${l}</span><span class="tag" id="arcR">${r}</span></div>`;},
+  bar(txt){$('arcSub').textContent=txt;},
+
+  render(){
+    this.stopRaf();this.bar(this.games.find(x=>x.id===this.g).t+' • best '+this.best0(this.g));
+    const b=$('arcBody');
+    if(this.g==='momo')return this.rMomo(b);
+    if(this.g==='run')return this.rRun(b);
+    if(this.g==='pong')return this.rPong(b);
+    if(this.g==='space')return this.rSpace(b);
+    if(this.g==='mines')return this.rMines(b);
+    if(this.g==='word')return this.rWord(b);
+  },
+
+  /* ---------- 1. Whack-a-Momo ---------- */
+  momo:{up:-1,t:0,score:0,left:30,raf:0},
+  rMomo(b){
+    b.innerHTML=`${this.hud('momo','⏱ 30s')}${''}<div class="arc-grid" id="momoGrid"></div>
+      <button class="arc-start" id="momoGo">start</button><p class="arc-best">tap 🥟 when it pops — avoid 🌶️</p>`;
+    const g=$('momoGrid');
+    for(let i=0;i<9;i++){const c=document.createElement('div');c.className='arc-cell';c.dataset.i=i;g.appendChild(c);}
+    $('momoGo').onclick=()=>{const m=this.momo;m.score=0;m.left=30;$('arcL').textContent='score 0';$('arcR').textContent='⏱ 30s';
+      $('momoGo').style.display='none';
+      const loop=()=>{if(!$('arcWrap').classList.contains('on'))return;
+        m.left-=.1;$('arcR').textContent='⏱ '+Math.ceil(m.left)+'s';
+        if(m.left<=0){this.score('momo',m.score);this.render();return;}
+        m.raf=setTimeout(loop,100);};
+      loop();
+      const pop=()=>{if(m.left<=0||!$('arcWrap').classList.contains('on'))return;
+        const cells=$$('#momoGrid .arc-cell');cells.forEach(c=>c.className='arc-cell');
+        m.up=Math.floor(Math.random()*9);
+        const spicy=Math.random()<.22;
+        cells[m.up].classList.add('up');cells[m.up].textContent=spicy?'🌶️':'🥟';
+        setTimeout(pop,600+Math.random()*700);};
+      pop();};
+    $('momoGrid').onclick=e=>{const c=e.target.closest('.arc-cell');if(!c||this.momo.left<=0)return;
+      if(+c.dataset.i===this.momo.up){const spicy=c.textContent==='🌶️';
+        this.momo.score+=spicy?-3:1;$('arcL').textContent='score '+this.momo.score;
+        if(spicy&&navigator.vibrate)navigator.vibrate(80);c.classList.remove('up');}};
+  },
+
+  /* ---------- 2. KTM Runner (dino-style) ---------- */
+  run:{y:0,vy:0,obs:[],spd:5,score:0,dead:1},
+  rRun(b){
+    b.innerHTML=`${this.hud('run','score 0','')}<canvas class="arc-cv" id="runCv" width="360" height="200"></canvas>
+      <button class="arc-start" id="runGo">run!</button><p class="arc-best">tap the track to jump 🏃</p>`;
+    const cv=$('runCv'),cx=cv.getContext('2d'),g=this.run;
+    const ground=165;
+    const draw=()=>{
+      cx.fillStyle='#0a0f1a';cx.fillRect(0,0,360,200);
+      cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(0,ground+18);cx.lineTo(360,ground+18);cx.stroke();
+      /* hills */
+      cx.fillStyle='rgba(123,92,255,.18)';cx.beginPath();cx.moveTo(0,ground+18);cx.quadraticCurveTo(80,ground-40,160,ground+18);cx.fill();
+      cx.beginPath();cx.moveTo(150,ground+18);cx.quadraticCurveTo(260,ground-56,360,ground+18);cx.fill();
+      /* player */
+      const py=ground-g.y;
+      cx.font='26px serif';cx.fillText('🏃',14,py);
+      cx.fillStyle='rgba(12,218,213,.25)';cx.fillRect(16,py+4,26,3);
+      /* obstacles */
+      g.obs.forEach(o=>{cx.font='24px serif';cx.fillText(o.t==='c'?'🏍️':'🐄',o.x,ground+14-o.h);});
+      if(g.dead){cx.fillStyle='rgba(255,255,255,.85)';cx.font='800 18px sans-serif';
+        cx.fillText('score '+g.score+' — tap to retry',90,80);
+        this.score('run',g.score);this.bar('KTM Runner • best '+this.best0('run'));return;}
+      this.raf=requestAnimationFrame(step);};
+    const step=()=>{
+      g.spd=5+g.score*.08;
+      g.vy+=.62;g.y-=g.vy;if(g.y<0){g.y=0;g.vy=0;}
+      g.obs.forEach(o=>o.x-=g.spd);
+      if(g.obs.length&&g.obs[0].x<-40)g.obs.shift();
+      if(!g.obs.length||g.obs[g.obs.length-1].x<230){
+        if(Math.random()<.55)g.obs.push({x:380,t:Math.random()<.5?'c':'k',h:Math.random()<.4?26:0});}
+      g.score++;$('arcL').textContent='score '+g.score;
+      /* hit test */
+      const py=ground-g.y;
+      g.obs.forEach(o=>{if(o.x<44&&o.x>6&&py+18>ground-o.h-6+22){g.dead=1;}}); /* rough box */
+      draw();};
+    const jump=()=>{if(g.dead){g.y=0;g.vy=0;g.obs=[];g.score=0;g.dead=0;step();return;}
+      if(g.y===0)g.vy=11.4;};
+    cv.onpointerdown=jump;$('runGo').onclick=jump;
+    g.dead=1;draw();
+  },
+
+  /* ---------- 3. Pong vs AI ---------- */
+  pong:{px:130,as:148,bx:180,by:110,vx:4,vy:3,dead:1,pl:0,ai:0},
+  rPong(b){
+    b.innerHTML=`${this.hud('pong','you 0','zride 0')}<canvas class="arc-cv" id="pongCv" width="360" height="220"></canvas>
+      <button class="arc-start" id="pongGo">serve</button><p class="arc-best">slide anywhere on the table — first to 7</p>`;
+    const cv=$('pongCv'),cx=cv.getContext('2d'),g=this.pong;
+    const draw=()=>{
+      cx.fillStyle='#0a0f1a';cx.fillRect(0,0,360,220);
+      cx.setLineDash([6,10]);cx.strokeStyle='rgba(255,255,255,.2)';cx.beginPath();cx.moveTo(180,0);cx.lineTo(180,220);cx.stroke();cx.setLineDash([]);
+      cx.fillStyle='#0CDAD5';cx.fillRect(g.px,208,64,7);
+      cx.fillStyle='#FF6B9D';cx.fillRect(g.as,5,64,7);
+      cx.beginPath();cx.arc(g.bx,g.by,7,0,7);cx.fillStyle='#FFC24B';cx.fill();
+      if(g.dead){cx.fillStyle='rgba(255,255,255,.8)';cx.font='800 15px sans-serif';
+        cx.fillText(g.pl>=7?'you win! 🏆':'zride takes it 🤖',118,120);this.score('pong',g.pl);return;}
+      this.raf=requestAnimationFrame(step);};
+    const step=()=>{
+      g.bx+=g.vx;g.by+=g.vy;
+      const aim=g.bx-32;g.as+=Math.max(-4.6,Math.min(4.6,(aim-g.as)*.055));g.as=Math.max(0,Math.min(296,g.as));
+      if(g.bx<8||g.bx>352)g.vx*=-1;
+      if(g.by<16&&g.by>8&&g.bx>g.as&&g.bx<g.as+64){g.vy=Math.abs(g.vy);g.vx+=(Math.random()-.5)*1.6;}
+      if(g.by>200&&g.by<212&&g.bx>g.px&&g.bx<g.px+64){g.vy=-Math.abs(g.vy);g.vx+=(Math.random()-.5)*1.4;}
+      if(g.by<-10){g.pl++;$('arcL').textContent='you '+g.pl;g.dead=g.pl>=7?1:0;if(!g.dead)reset();}
+      if(g.by>232){g.ai++;$('arcR').textContent='zride '+g.ai;g.dead=g.ai>=7?1:0;if(!g.dead)reset();}
+      draw();};
+    const reset=()=>{g.bx=180;g.by=110;g.vx=(Math.random()<.5?-1:1)*4;g.vy=3.2;};
+    cv.onpointermove=e=>{const r=cv.getBoundingClientRect();g.px=Math.max(0,Math.min(296,(e.clientX-r.left)/r.width*360-32));};
+    cv.onpointerdown=e=>{if(g.dead){g.pl=0;g.ai=0;$('arcL').textContent='you 0';$('arcR').textContent='zride 0';g.dead=0;reset();step();}};
+    $('pongGo').onclick=()=>{if(g.dead){g.pl=0;g.ai=0;g.dead=0;reset();step();}};
+    draw();
+  },
+
+  /* ---------- 4. Space Defense ---------- */
+  space:{x:170,shots:[],foes:[],score:0,dead:1,t:0},
+  rSpace(b){
+    b.innerHTML=`${this.hud('space','score 0','❤❤❤')}<canvas class="arc-cv" id="spCv" width="360" height="300"></canvas>
+      <button class="arc-start" id="spGo">launch</button><p class="arc-best">drag to fly — you fire automatically 🚀</p>`;
+    const cv=$('spCv'),cx=cv.getContext('2d'),g=this.space;g.hp=3;
+    const draw=()=>{
+      cx.fillStyle='#070b16';cx.fillRect(0,0,360,300);
+      for(let i=0;i<26;i++){const s=(i*137+g.t)%300;cx.fillStyle=`rgba(255,255,255,${.2+(i%5)*.14})`;
+        cx.fillRect((i*89)%360,(s*1.3)%300,1.6,1.6);}
+      cx.font='24px serif';cx.fillText('🛸'.repeat(0)||'🚀',g.x-12,288);
+      cx.fillStyle='#0CDAD5';g.shots.forEach(s=>{cx.fillRect(s.x,s.y,3,9);});
+      cx.font='22px serif';g.foes.forEach(f=>{cx.fillText('👾',f.x-11,f.y+6);});
+      if(g.dead){cx.fillStyle='rgba(255,255,255,.85)';cx.font='800 16px sans-serif';
+        cx.fillText('score '+g.score+' — tap to relaunch',84,140);this.score('space',g.score);return;}
+      this.raf=requestAnimationFrame(step);};
+    const step=()=>{
+      g.t++;
+      if(g.t%16===0)g.shots.push({x:g.x,y:268});
+      g.shots.forEach(s=>s.y-=8);g.shots=g.shots.filter(s=>s.y>-12);
+      if(!g.foes.length||Math.random()<.028)g.foes.push({x:30+Math.random()*300,y:-16});
+      g.foes.forEach(f=>{f.y+=1.5+g.score*.004;f.x+=Math.sin(f.y*.05)*1.4;});
+      g.foes.forEach(f=>{g.shots.forEach((s,i)=>{if(Math.abs(s.x-f.x)<16&&Math.abs(s.y-f.y)<16){
+        g.score+=5;$('arcL').textContent='score '+g.score;f.dead=1;s.y=-99;}});});
+      g.foes=g.foes.filter(f=>!f.dead&&f.y<320);
+      if(g.foes.some(f=>f.y>270)){g.hp--;$('arcR').textContent='❤'.repeat(Math.max(0,g.hp))||'💀';
+        g.foes=[];if(g.hp<=0){g.dead=1;}}
+      draw();};
+    cv.onpointerdown=cv.onpointermove=e=>{const r=cv.getBoundingClientRect();g.x=Math.max(14,Math.min(346,(e.clientX-r.left)/r.width*360));if(g.dead&&e.type==='pointerdown'){g.score=0;g.hp=3;g.dead=0;$('arcL').textContent='score 0';$('arcR').textContent='❤❤❤';g.foes=[];step();}};
+    $('spGo').onclick=()=>{if(g.dead){g.score=0;g.hp=3;g.dead=0;g.foes=[];$('arcR').textContent='❤❤❤';step();}};
+    draw();
+  },
+
+  /* ---------- 5. Mini-Mines ---------- */
+  mines:{grid:[],over:0},
+  rMines(b){
+    const N=36,B=7;const m=this.mines;m.grid=[];m.over=0;m.first=true;
+    b.innerHTML=`${this.hud('mines','clear 29 safe','7 💣 hidden')}<div class="arc-grid" id="minesGrid" style="grid-template-columns:repeat(6,1fr);gap:6px"></div>
+      <p class="arc-best">tap to reveal • long-press to flag 🚩</p>`;
+    const g=$('minesGrid');
+    const idx=i=>({x:i%6,y:(i/6)|0});
+    const nb=i=>{const{x,y}=idx(i),r=[];
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;
+        if((dx||dy)&&nx>=0&&nx<6&&ny>=0&&ny<6)r.push(ny*6+nx);}return r;};
+    for(let i=0;i<N;i++){const c=document.createElement('div');c.className='arc-cell';c.style.fontSize='20px';c.dataset.i=i;g.appendChild(c);
+      m.grid.push({mine:false,open:false, flag:false, n:0});}
+    const plant=safe=>{let placed=0;
+      while(placed<B){const i=Math.floor(Math.random()*N);
+        if(i!==safe&&!m.grid[i].mine){m.grid[i].mine=true;placed++;}}
+      m.grid.forEach((c,i)=>c.n=nb(i).filter(j=>m.grid[j].mine).length);};
+    const open=i=>{const c=m.grid[i];if(c.open||c.flag||m.over)return;c.open=true;
+      const el=g.children[i];el.style.background='rgba(255,255,255,.14)';
+      el.textContent=c.mine?'💣':(c.n||'');if(c.n)el.style.color=`hsl(${210-c.n*22},90%,72%)`;
+      if(c.mine){m.over=1;$('arcL').textContent='💥 boom!';reveal();UI.toast('boom 💥 — tap reset below','err');return;}
+      if(!c.n)nb(i).forEach(j=>open(j));};
+    const reveal=()=>{m.grid.forEach((c,i)=>{if(c.mine)g.children[i].textContent='💣';});};
+    g.onclick=e=>{const t=e.target.closest('.arc-cell');if(!t)return;
+      const i=+t.dataset.i;
+      if(m.first){plant(i);m.first=false;}
+      open(i);
+      if(!m.over&&m.grid.filter(c=>!c.open).length===B){m.over=1;$('arcL').textContent='🏆 cleared!';
+        this.score('mines',29);reveal();}};
+    let lp=null;
+    g.onpointerdown=e=>{const t=e.target.closest('.arc-cell');if(!t)return;
+      lp=setTimeout(()=>{const c=m.grid[+t.dataset.i];if(!c.open){c.flag=!c.flag;t.textContent=c.flag?'🚩':'';}lp=null;},380);};
+    g.onpointerup=()=>{if(lp){clearTimeout(lp);lp=null;}};
+  },
+
+  /* ---------- 6. Word KTM ---------- */
+  word:{},
+  rWord(b){
+    const W=['MOMO','THAMEL','PATAN','HIMAL','MONSOON','DALBHAT','STUPA','TAXI','RIVER','PEAK','TEMPLE','CHIYA','FESTIVAL','TIGER','KATHMANDU'];
+    const w=W[Math.floor(Math.random()*W.length)];const st=this.word={w,g:'',wrong:0};
+    b.innerHTML=`${this.hud('word','guess the city word','❤❤❤❤❤')}<div class="arc-word" id="wOut"></div>
+      <div class="arc-letters" id="wKeys"></div><p class="arc-best">a little KTM vocab • 5 misses allowed</p>`;
+    const out=()=>$('wOut').textContent=st.w.split('').map(c=>st.g.includes(c)?c:'_').join(' ');
+    const keys=$('wKeys');
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l=>{const k=document.createElement('button');k.textContent=l;k.onclick=()=>{
+      if(st.w.includes(l)){st.g+=l;out();
+        if(st.w.split('').every(c=>st.g.includes(c))){$('arcL').textContent='🏆 '+st.w+'!';
+          this.score('word',1+ (5-st.wrong));UI.toast('nailed it! '+st.w+' 🏆');keys.querySelectorAll('button').forEach(x=>x.disabled=true);}}
+      else{st.wrong++;$('arcR').textContent='❤'.repeat(5-st.wrong)||'💀';
+        if(st.wrong>=5){$('arcL').textContent='it was '+st.w;out();keys.querySelectorAll('button').forEach(x=>x.disabled=true);}}};
+      keys.appendChild(k);});
+    out();
+  },
+
+  init(){
+    $('arcBack').onclick=()=>this.close();
+    $$('#arcTabs button').forEach(t=>t.onclick=()=>{this.g=t.dataset.g;
+      $$('#arcTabs button').forEach(x=>x.classList.toggle('on',x===t));SND.tick();this.render();});
+  }
+};
+</script>
+
+<!-- ===== PART 57 — v4.2.0: Apps suite — Notes, Calculator, Pomodoro, Voice memos, Flashlight, Converter ===== -->
+<style>
+.apps-sheet{position:fixed;inset:0;background:var(--bg);z-index:220;display:none;flex-direction:column}
+.apps-sheet.on{display:flex}
+.apps-tabs{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid rgba(0,0,0,.06);background:var(--surface)}
+.apps-tabs button{flex:none;padding:8px 13px;border-radius:14px;border:1px solid rgba(0,0,0,.08);background:var(--surface2);color:inherit;font-size:12px;font-weight:700}
+.apps-tabs button.on{background:var(--grad-main);color:#fff;border-color:transparent}
+.dark .apps-tabs button{border-color:rgba(255,255,255,.1)}
+#appsBody{flex:1;overflow-y:auto;padding:16px}
+.note-card{background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:transform .15s}
+.note-card:active{transform:scale(.98)}
+.note-card h4{margin:0 0 4px;font-size:14px}
+.note-card p{margin:0;font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note-card .meta{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--muted)}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.calc-grid button{aspect-ratio:1.15;border-radius:18px;border:0;background:var(--surface);color:inherit;font-size:20px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.08);cursor:pointer;transition:transform .1s}
+.calc-grid button:active{transform:scale(.92)}
+.calc-grid button.op{background:rgba(91,65,216,.14);color:var(--violet2)}
+.calc-grid button.eq{background:var(--grad-main);color:#fff}
+.calc-out{background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:16px;text-align:right;margin-bottom:14px}
+.calc-out .expr{font-size:13px;color:var(--muted);min-height:18px;word-break:break-all}
+.calc-out .res{font-size:34px;font-weight:800}
+.pomo-ring{display:block;margin:14px auto;filter:drop-shadow(0 14px 30px rgba(91,65,216,.4))}
+.pomo-modes{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.memo-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.memo-row .grow p{margin:0;font-size:12px;color:var(--muted)}
+.torch{position:fixed;inset:0;z-index:600;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.torch.on{display:flex}
+.torch h2{color:#111;font-size:22px}
+.conv-grid{display:grid;grid-template-columns:1fr 70px 1fr;gap:8px;align-items:end}
+.conv-grid select{margin:0}
+</style>
+
+<div class="apps-sheet" id="appsWrap">
+  <div class="sochead">
+    <button class="ibtn" id="appsBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2 id="appsTitle">Apps</h2><p class="tiny muted" id="appsSub">notes, calc, focus, memos, torch, convert</p></div>
+  </div>
+  <div class="apps-tabs" id="appsTabs">
+    <button data-t="notes" class="on">📝 Notes</button>
+    <button data-t="calc">🧮 Calculator</button>
+    <button data-t="pomo">⏱️ Focus</button>
+    <button data-t="memo">🎙️ Memos</button>
+    <button data-t="torch">🔦 Torch</button>
+    <button data-t="conv">📐 Convert</button>
+  </div>
+  <div id="appsBody"></div>
+</div>
+<div class="torch" id="torchScreen">
+  <h2>🔦 torch on — tap anywhere to close</h2>
+  <p style="color:#666">white at full brightness • double-tap for strobe</p>
+</div>
+
+<script>
+/* ================= APPS — little every-day apps ================= */
+const APPS={
+  tab:'notes',memoRec:null,memoBits:[],
+  open(tab){$('appsWrap').classList.add('on');this.tab=tab||this.tab;this.paintTabs();this.render();},
+  close(){$('appsWrap').classList.remove('on');this.pomoStop&&this.pomoStop();this.torch(false);if(this.memoRec)this.memoStop();},
+  paintTabs(){$$('#appsTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===this.tab));
+    $('appsTitle').textContent={notes:'Notes',calc:'Calculator',pomo:'Focus',memo:'Voice memos',torch:'Torch',conv:'Converter'}[this.tab];
+    $('appsSub').textContent={notes:'quick thoughts, saved on this device',calc:'numbers, no drama',pomo:'pomodoro timer — work 25, rest 5',memo:'record & replay, offline',torch:'white screen light',conv:'everyday units'}[this.tab];},
+
+  render(){
+    const b=$('appsBody');
+    if(this.tab==='notes')return this.rNotes(b);
+    if(this.tab==='calc')return this.rCalc(b);
+    if(this.tab==='pomo')return this.rPomo(b);
+    if(this.tab==='memo')return this.rMemo(b);
+    if(this.tab==='torch')return this.rTorch(b);
+    if(this.tab==='conv')return this.rConv(b);
+  },
+
+  /* ---------- Notes ---------- */
+  notes(){DB.notes=DB.notes||[];return DB.notes;},
+  rNotes(b){
+    const list=this.notes();
+    b.innerHTML=`<div class="field" style="margin-bottom:10px"><input id="noteQ" placeholder="search notes…" value="${esc(this._nq||'')}"></div>
+      ${list.length?list.map((n,i)=>`
+        <div class="note-card" data-i="${i}"><h4>${esc(n.t||'untitled')}</h4><p>${esc(n.c||'')}</p>
+        <div class="meta"><span>${n.p?'📌 pinned':'plain'}</span><span>${new Date(n.at).toLocaleDateString()}</span></div></div>`).join('')
+        :'<p class="center muted" style="padding:40px 20px">no notes yet — write the first one 📝</p>'}
+      <button class="btn yellow" style="width:100%;padding:14px;margin-top:6px" id="noteNew">+ new note</button>`;
+    $('noteNew').onclick=()=>this.noteEdit(-1);
+    $('noteQ').oninput=e=>{this._nq=e.target.value;this.rNotes(b);};
+    $$('#appsBody .note-card').forEach(c=>c.onclick=()=>this.noteEdit(+c.dataset.i));
+  },
+  noteEdit(i){
+    const n=i>=0?this.notes()[i]:{t:'',c:'',p:0,at:Date.now()};
+    DIALOGS.generic(i>=0?'✏️ edit note':'📝 new note',`
+      <div class="field"><input id="nnT" placeholder="title" value="${esc(n.t)}"></div>
+      <div class="field" style="margin-top:8px"><textarea id="nnC" rows="6" placeholder="write anything…">${esc(n.c)}</textarea></div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="btn grow ${n.p?'yellow':'ghost'}" id="nnP">${n.p?'📌 pinned':'pin?'}</button>
+        ${i>=0?'<button class="btn ghost" id="nnD" style="color:#D33">delete</button>':''}
+        <button class="btn yellow grow" id="nnS">save</button>
+      </div>`);
+    let p=n.p;
+    $('nnP').onclick=()=>{p=p?0:1;$('nnP').className='btn grow '+(p?'yellow':'ghost');$('nnP').textContent=p?'📌 pinned':'pin?';};
+    if(i>=0)$('nnD').onclick=()=>{this.notes().splice(i,1);saveDB();UI.closeDialog();this.render();UI.toast('note deleted');};
+    $('nnS').onclick=()=>{
+      const t=$('nnT').value.trim(),c=$('nnC').value;
+      if(!t&&!c){UI.toast('empty note','err');return;}
+      if(i>=0){Object.assign(this.notes()[i],{t,c,p});}
+      else this.notes().unshift({t:t||'untitled',c,p:0,at:Date.now()});
+      saveDB();UI.closeDialog();this.render();UI.toast('saved 📝');};
+  },
+
+  /* ---------- Calculator ---------- */
+  rCalc(b){
+    const keys=['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0','.','％','＝'];
+    b.innerHTML=`<div class="calc-out"><div class="expr" id="calcE"></div><div class="res" id="calcR">0</div></div>
+      <div class="calc-grid">${keys.map(k=>`<button class="${'÷×−+％'.includes(k)?'op':k==='＝'?'eq':''}" data-k="${k}">${k}</button>`).join('')}</div>`;
+    let e='';
+    const out=()=>{$('calcE').textContent=e||'';
+      try{if(e){const r=this.calcEval(e);$('calcR').textContent=(r===undefined||r===null)?'…':(''+ +( +r.toPrecision(12) ));}else $('calcR').textContent='0';}catch(x){}};
+    $$('#appsBody [data-k]').forEach(k=>k.onclick=()=>{
+      const v=k.dataset.k;
+      if(v==='C')e='';
+      else if(v==='⌫')e=e.slice(0,-1);
+      else if(v==='＝'){try{e=''+(+(+this.calcEval(e)).toPrecision(12));}catch(x){}}
+      else e+=v;
+      out();SND.tick();});
+    out();
+  },
+  calcEval(e){ /* safe: numbers + 4 ops + parens only */
+    const clean=e.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/％/g,'/100');
+    if(!/^[\d+\-*/(). ]+$/.test(clean)||!clean)return undefined;
+    const r=Function('"use strict";return('+clean+')')();
+    return (typeof r==='number'&&isFinite(r))?r:undefined;},
+
+  /* ---------- Pomodoro ---------- */
+  pomo:{mode:'work',left:25*60,run:0,iv:0},
+  rPomo(b){
+    const p=this.pomo;
+    b.innerHTML=`
+      <div style="text-align:center;position:relative">
+        <svg class="pomo-ring" width="230" height="230" viewBox="0 0 230 230">
+          <circle cx="115" cy="115" r="100" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="14"/>
+          <circle id="pomoArc" cx="115" cy="115" r="100" fill="none" stroke="url(#pomoGrad)" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="628" stroke-dashoffset="0" transform="rotate(-90 115 115)" style="transition:stroke-dashoffset 1s linear"/>
+          <defs><linearGradient id="pomoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B41D8"/><stop offset="1" stop-color="#0CDAD5"/></linearGradient></defs>
+          <text id="pomoT" x="115" y="112" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor">25:00</text>
+          <text id="pomoM" x="115" y="138" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">focus</text>
+        </svg>
+        <div class="pomo-modes">
+          <button class="btn sm ghost" data-pm="work">work 25</button>
+          <button class="btn sm ghost" data-pm="short">rest 5</button>
+          <button class="btn sm ghost" data-pm="long">rest 15</button>
+        </div>
+        <div class="row" style="gap:10px;justify-content:center">
+          <button class="btn yellow" id="pomoGo" style="min-width:120px">▶ start</button>
+          <button class="btn ghost" id="pomoRe">reset</button>
+        </div>
+        <p class="tiny muted" style="margin-top:14px">4 focus blocks = a deep-work session 💪</p>
+      </div>`;
+    const mins={work:25,short:5,long:15},names={work:'focus 🎯',short:'rest ☕',long:'long rest 🌿'};
+    const paint=()=>{
+      const m=Math.floor(p.left/60),s=p.left%60;
+      $('pomoT').textContent=`${m}:${(s+'').padStart(2,'0')}`;
+      $('pomoM').textContent=names[p.mode];
+      $('pomoArc').style.strokeDashoffset=628*(1-p.left/(mins[p.mode]*60));};
+    this._pomoPaint=paint;
+    $('pomoGo').onclick=()=>{p.run?pomoStop2():pomoStart2();};
+    const pomoStart2=()=>{p.run=1;$('pomoGo').textContent='⏸ pause';paint();
+      p.iv=setInterval(()=>{if(!$('pomoT')){pomoStop2();return;}
+        p.left--;
+        if(p.left<=0){pomoStop2();
+          try{SND.chime&&SND.chime();}catch(x){}
+          UI.toast((p.mode==='work'?'focus block done 🎯':'rest over ☕')+' — next?');
+          p.mode=p.mode==='work'?( (this._cycles=(this._cycles||0)+1)%4===0?'long':'short'):'work';
+          p.left=mins[p.mode]*60;}
+        paint();},1000);};
+    const pomoStop2=()=>{p.run=0;clearInterval(p.iv);const g=$('pomoGo');if(g)g.textContent='▶ start';};
+    this.pomoStop=pomoStop2;
+    $$('#appsBody [data-pm]').forEach(m=>m.onclick=()=>{pomoStop2();p.mode=m.dataset.pm;p.left=mins[p.mode]*60;
+      $$('#appsBody [data-pm]').forEach(x=>x.className='btn sm '+(x===m?'yellow':'ghost'));paint();});
+    $('pomoRe').onclick=()=>{pomoStop2();p.left=mins[p.mode]*60;paint();};
+    paint();
+  },
+
+  /* ---------- Voice memos ---------- */
+  rMemo(b){
+    DB.memos=DB.memos||[];
+    b.innerHTML=`
+      <div class="row" style="gap:10px;margin-bottom:14px">
+        <button class="btn yellow grow" id="memoGo" style="padding:14px">🎙️ start recording</button>
+      </div>
+      <p class="tiny muted center" style="margin-bottom:10px" id="memoSt">records on this device only</p>
+      <div id="memoList">${DB.memos.map((m,i)=>`
+        <div class="memo-row"><div class="lic">${m.s>=20?'🎧':'🎙️'}</div>
+          <div class="grow"><h4 class="small b">${esc(m.t)}</h4><p>${new Date(m.at).toLocaleString()} • ${m.s}s</p></div>
+          <button class="ibtn" data-play="${i}">▶️</button><button class="ibtn" data-del="${i}">🗑️</button></div>`).join('')||'<p class="center muted">no memos yet</p>'}</div>`;
+    const go=$('memoGo');
+    go.onclick=()=>this.memoRec?this.memoStop():this.memoStart();
+    $$('#appsBody [data-play]').forEach(p=>p.onclick=()=>{
+      const m=DB.memos[+p.dataset.play];this.memoBits[+p.dataset.play]?.play?.();});
+    $$('#appsBody [data-del]').forEach(d=>d.onclick=()=>{DB.memos.splice(+d.dataset.del,1);saveDB();this.render();});
+  },
+  async memoStart(){
+    try{
+      const st=await navigator.mediaDevices.getUserMedia({audio:true});
+      this.memoRec={mr:new MediaRecorder(st),chunks:[],st,t:'memo '+new Date().toLocaleTimeString()};
+      this.memoRec.mr.ondataavailable=e=>this.memoRec.chunks.push(e.data);
+      this.memoRec.mr.onstop=()=>{
+        const blob=new Blob(this.memoRec.chunks,{type:'audio/webm'});
+        const i=DB.memos.length;
+        this.memoBits[i]=new Audio(URL.createObjectURL(blob));
+        DB.memos.push({t:this.memoRec.t,at:Date.now(),s:this._msec});saveDB();this.render();
+        st.getTracks().forEach(t=>t.stop());};
+      this._msec=0;this._miv=setInterval(()=>{this._msec++;$('memoSt').textContent='● recording… '+this._msec+'s';},1000);
+      this.memoRec.mr.start();
+      $('memoGo').textContent='⏹ stop & save';$('memoGo').className='btn ghost grow';
+      $('memoGo').style.padding='14px';
+    }catch(e){UI.toast('mic permission denied 🎙️','err');}
+  },
+  memoStop(){if(!this.memoRec)return;clearInterval(this._miv);try{this.memoRec.mr.stop();}catch(e){}
+    this.memoRec=null;$('memoGo')&&($('memoGo').textContent='🎙️ start recording',$('memoGo').className='btn yellow grow',$('memoGo').style.padding='14px');},
+
+  /* ---------- Torch ---------- */
+  rTorch(b){
+    b.innerHTML=`<p class="center" style="padding:30px 16px">the torch turns your screen into a light —
+      white at full brightness. Works offline, always free 🔦</p>
+      <button class="btn yellow" style="width:100%;padding:16px;font-size:16px" id="torchGo">turn on torch</button>
+      <p class="tiny muted center" style="margin-top:12px">tip: raise screen brightness for the strongest beam</p>`;
+    $('torchGo').onclick=()=>this.torch(true);
+    $('torchScreen').onclick=()=>this.torch(false);
+    let last=0;
+    $('torchScreen').onpointerdown=()=>{const n=Date.now();if(n-last<320)$('torchScreen').style.background=($('torchScreen').style.background==='red'?'#fff':'red');last=n;};
+  },
+  torch(on){$('torchScreen').classList.toggle('on',!!on);},
+
+  /* ---------- Converter ---------- */
+  conv:{len:{km:1,m:1000,ft:3280.84,mile:.621371},wt:{kg:1,g:1000,lb:2.20462,tola:85.735},vol:{l:1,ml:1000,cup:4.16667,ana:.03125}},
+  rConv(b){
+    const kinds=Object.keys(this.conv);
+    b.innerHTML=`
+      <div class="row" style="gap:8px;margin-bottom:14px">${kinds.map((k,i)=>`<button class="btn sm ${i===0?'yellow':'ghost'}" data-ck="${k}">${{len:'📏 length',wt:'⚖️ weight',vol:'🥤 volume'}[k]}</button>`).join('')}</div>
+      <div class="conv-grid">
+        <div class="field"><input id="cvIn" type="number" inputmode="decimal" value="1"></div>
+        <span class="center" style="padding-bottom:12px">→</span>
+        <div class="field"><input id="cvOut" disabled value="1000"></div>
+        <select id="cvFrom">${Object.keys(this.conv.len).map(u=>`<option>${u}</option>`).join('')}</select>
+        <span></span>
+        <select id="cvTo">${Object.keys(this.conv.len).map((u,i)=>`<option ${i===1?'selected':''}>${u}</option>`).join('')}</select>
+      </div>
+      <p class="tiny muted center" style="margin-top:16px">Nepali units included — tola & ana for gold 🪙</p>`;
+    let kind='len';
+    const units=()=>Object.keys(this.conv[kind]);
+    const doIt=()=>{
+      const v=+$('cvIn').value||0,f=this.conv[kind][$('cvFrom').value],t=this.conv[kind][$('cvTo').value];
+      const r=v*t/f;$('cvOut').value=(+r.toPrecision(8))+'';};
+    $$('#appsBody [data-ck]').forEach(k=>k.onclick=()=>{kind=k.dataset.ck;
+      $$('#appsBody [data-ck]').forEach(x=>x.className='btn sm '+(x===k?'yellow':'ghost'));
+      $('cvFrom').innerHTML=units().map(u=>`<option>${u}</option>`).join('');
+      $('cvTo').innerHTML=units().map((u,i)=>`<option ${i===1?'selected':''}>${u}</option>`).join('');
+      doIt();});
+    $('cvIn').oninput=doIt;$('cvFrom').onchange=doIt;$('cvTo').onchange=doIt;
+    doIt();
+  },
+
+  init(){
+    $('appsBack').onclick=()=>this.close();
+    $$('#appsTabs button').forEach(t=>t.onclick=()=>{this.tab=t.dataset.t;this.pomoStop&&this.pomoStop();if(this.memoRec)this.memoStop();this.paintTabs();this.render();SND.tick();});
+  }
+};
+</script>
+
+<!-- ===== PART 58 — v4.2.0: Discover — Apple-style scroll showcase: scroll-driven 3D objects,
+       big text reveals, parallax orbs, sticky 3D card strip, count-ups, SVG draw, starfield canvas ===== -->
+<style>
+.ds-wrap{position:fixed;inset:0;background:#05060f;z-index:220;display:none;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;color:#eef1ff}
+.ds-wrap.on{display:block}
+.ds-wrap *{box-sizing:border-box}
+.ds-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 16px;
+  background:linear-gradient(180deg,rgba(5,6,15,.92),rgba(5,6,15,0));backdrop-filter:blur(8px)}
+.ds-head h2{color:#fff;margin:0;font-size:17px}
+#dsStar{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.6}
+.ds-sec{position:relative;z-index:1;min-height:92vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:60px 22px}
+.ds-kicker{font-size:12px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#8f9bff;margin-bottom:14px}
+.ds-big{font-size:clamp(34px,9vw,64px);font-weight:800;line-height:1.04;letter-spacing:-1px;
+  background:linear-gradient(120deg,#fff 30%,#9db0ff 55%,#5fe9e2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ds-sub{margin-top:14px;font-size:clamp(14px,3.6vw,17px);color:#aab3d6;max-width:520px}
+/* reveal-on-scroll */
+.ds-r{opacity:0;transform:translateY(46px) scale(.96);filter:blur(6px);transition:all .9s cubic-bezier(.16,1,.3,1)}
+.ds-r.in{opacity:1;transform:none;filter:blur(0)}
+.ds-r.d1{transition-delay:.12s}.ds-r.d2{transition-delay:.24s}.ds-r.d3{transition-delay:.36s}
+/* hero 3D phone */
+.ds-stage{perspective:1100px;margin:34px 0 10px}
+.ds-phone{position:relative;width:210px;height:430px;transform-style:preserve-3d;transform:rotateX(-6deg) rotateY(0deg);transition:transform .18s linear}
+.ds-face{position:absolute;inset:0;border-radius:30px;background:#0d1224;border:1px solid rgba(255,255,255,.16);overflow:hidden;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 40px 80px -30px rgba(91,65,216,.55)}
+.ds-face .fakebar{height:22px;background:rgba(255,255,255,.07);display:flex;justify-content:center;align-items:flex-end}
+.ds-face .fakebar i{width:70px;height:5px;border-radius:4px;background:rgba(255,255,255,.28);margin-bottom:5px;display:block}
+.ds-face .screen{padding:12px;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.ds-face .tile{border-radius:12px;aspect-ratio:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;gap:4px}
+.ds-face .tile b{font-size:9px;color:#fff;font-weight:700}
+.ds-face .hero-tile{grid-column:1/3;aspect-ratio:auto;padding:12px;border-radius:14px;text-align:left}
+.ds-face .hero-tile b{font-size:12px;color:#fff;display:block;margin-top:4px}
+/* 3D object row */
+.ds-orbs{display:flex;gap:clamp(14px,5vw,34px);margin-top:36px;flex-wrap:wrap;justify-content:center;perspective:900px}
+.ds-orb{width:clamp(84px,22vw,120px);aspect-ratio:1;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  font-size:clamp(30px,8vw,42px);font-weight:800;color:#fff;transform-style:preserve-3d;
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 26px 50px -22px rgba(0,0,0,.8);transition:transform .5s}
+.ds-orb b{font-size:11px;letter-spacing:2px;font-weight:800;color:rgba(255,255,255,.85)}
+/* sticky 3D strip */
+.ds-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden;z-index:2}
+.ds-strip-inner{display:flex;gap:26px;padding:0 40vw 0 46vw;will-change:transform}
+.ds-card{flex:none;width:min(74vw,320px);border-radius:26px;padding:26px;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end;
+  border:1px solid rgba(255,255,255,.14);background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02));backdrop-filter:blur(10px);
+  box-shadow:0 34px 70px -30px rgba(0,0,0,.85)}
+.ds-card .em{font-size:52px;margin-bottom:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+.ds-card h3{color:#fff;font-size:22px;margin:14px 0 6px}
+.ds-card p{color:#aab3d6;font-size:13px;line-height:1.55}
+.ds-card .num{font-size:13px;font-weight:800;color:#5fe9e2;margin-bottom:10px;letter-spacing:2px}
+/* count-up stats */
+.ds-stats{display:flex;gap:clamp(20px,6vw,60px);flex-wrap:wrap;justify-content:center;margin-top:40px}
+.ds-stat b{display:block;font-size:clamp(38px,10vw,64px);font-weight:800;background:linear-gradient(120deg,#FFC24B,#FF6B9D 60%,#7B5CFF);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.ds-stat span{font-size:12px;color:#8f9bbf;letter-spacing:2px;text-transform:uppercase}
+/* svg draw */
+.ds-svg path{stroke:#5fe9e2;stroke-width:2.6;fill:none;stroke-linecap:round;
+  stroke-dasharray:1200;stroke-dashoffset:1200;transition:stroke-dashoffset 2.6s ease}
+.ds-svg.in path{stroke-dashoffset:0}
+/* tilt feature grid */
+.ds-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;width:min(680px,100%);margin-top:38px}
+.ds-feat{border-radius:20px;padding:18px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  transition:transform .3s,box-shadow .3s;transform-style:preserve-3d}
+.ds-feat .em{font-size:30px}
+.ds-feat h4{color:#fff;font-size:14px;margin:10px 0 4px}
+.ds-feat p{color:#9aa6cc;font-size:11.5px;line-height:1.5;margin:0}
+.ds-cta{margin:26px auto 0;display:block;padding:16px 42px;border-radius:18px;border:0;font-size:16px;font-weight:800;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);box-shadow:0 18px 44px -14px rgba(123,92,255,.9)}
+.ds-foot{text-align:center;color:#66708f;font-size:11px;padding:30px 20px 60px}
+</style>
+
+<div class="ds-wrap" id="dsWrap">
+  <canvas id="dsStar"></canvas>
+  <div class="ds-head">
+    <button class="ibtn" id="dsBack" style="background:rgba(255,255,255,.1);color:#fff"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2>Discover</h2><p class="tiny muted" style="color:#8f9bbf">scroll slowly — the valley comes alive</p></div>
+    <button class="ibtn" id="dsFx" style="background:rgba(255,255,255,.1);color:#fff" title="effects">✨</button>
+  </div>
+
+  <!-- 1 · hero with 3D phone -->
+  <div class="ds-sec" id="dsHero">
+    <div class="ds-kicker ds-r">one app • one valley • everything</div>
+    <h1 class="ds-big ds-r d1">Zride<br>the Kathmandu<br>everything app</h1>
+    <p class="ds-sub ds-r d2">rides, food, jobs, dating, AI, games, tools — one tap away.<br>scroll and watch it unfold in 3D.</p>
+    <div class="ds-stage ds-r d3"><div class="ds-phone" id="dsPhone">
+      <div class="ds-face">
+        <div class="fakebar"><i></i></div>
+        <div class="screen">
+          <div class="tile hero-tile" style="background:linear-gradient(135deg,#5B41D8,#0CDAD5)">🚗<b>ride anywhere in the valley</b></div>
+          <div class="tile" style="background:rgba(255,107,157,.28)">🥟<b>food</b></div>
+          <div class="tile" style="background:rgba(61,180,218,.28)">💼<b>jobs</b></div>
+          <div class="tile" style="background:rgba(255,194,75,.28)">💘<b>date</b></div>
+          <div class="tile" style="background:rgba(12,218,213,.28)">🎨<b>AI</b></div>
+          <div class="tile" style="background:rgba(123,92,255,.28)">🕹️<b>games</b></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ds-orbs ds-r d3">
+      <div class="ds-orb" style="background:linear-gradient(160deg,#5B41D8,#3DB4DA)">🚗<b>RIDES</b></div>
+      <div class="ds-orb" style="background:linear-gradient(160deg,#FF6B9D,#FFC24B)">🥟<b>FOOD</b></div>
+      <div class="ds-orb" style="background:linear-gradient(160deg,#0CDAD5,#5B41D8)">🎨<b>AI</b></div>
+      <div class="ds-orb" style="background:linear-gradient(160deg,#7B5CFF,#FF6B9D)">🕹️<b>PLAY</b></div>
+    </div>
+  </div>
+
+  <!-- 2 · sticky horizontal 3D strip -->
+  <div class="ds-sticky" id="dsSticky">
+    <div style="position:absolute;top:40px;left:0;right:0;text-align:center;z-index:3">
+      <div class="ds-kicker">the suite</div>
+      <div class="ds-big" style="font-size:clamp(26px,7vw,44px)">scroll → glide</div>
+    </div>
+    <div class="ds-strip-inner" id="dsStrip">
+      <div class="ds-card"><div class="em">🗺️</div><div class="num">01 / LIVE</div><h3>Live City map</h3><p>236 riders, drivers & couriers moving across Kathmandu in real time, plus everyone else online right now.</p></div>
+      <div class="ds-card"><div class="em">💘</div><div class="num">02 / HEART</div><h3>Date, Nepali-style</h3><p>Swipe a deck of valley people, match, and chat with personas that remember your name and your momo order.</p></div>
+      <div class="ds-card"><div class="em">🏔️</div><div class="num">03 / CITY</div><h3>Kathmandu Live</h3><p>A public group chat where twenty locals argue about traffic, monsoon and football — join any thread.</p></div>
+      <div class="ds-card"><div class="em">🎨</div><div class="num">04 / CREATE</div><h3>AI Studio</h3><p>Generate images, music, text and video loops. Bring your own free API key — or use the offline generators.</p></div>
+      <div class="ds-card"><div class="em">🤖</div><div class="num">05 / AURA</div><h3>AURA, your guide</h3><p>An anime AI who watches the app, not you; talks, listens, sees and can drive every screen for you.</p></div>
+      <div class="ds-card"><div class="em">🕹️</div><div class="num">06 / PLAY</div><h3>Arcade & apps</h3><p>Twelve games, notes, focus timer, voice memos — the little apps you open every day, all inside.</p></div>
+    </div>
+  </div>
+
+  <!-- 3 · stats count-up -->
+  <div class="ds-sec">
+    <div class="ds-kicker ds-r">by the numbers</div>
+    <div class="ds-stats">
+      <div class="ds-stat ds-r d1"><b data-cnt="59">0</b><span>modules & parts</span></div>
+      <div class="ds-stat ds-r d2"><b data-cnt="35">0</b><span>dashboard tiles</span></div>
+      <div class="ds-stat ds-r d3"><b data-cnt="6">0</b><span>city roles</span></div>
+      <div class="ds-stat ds-r d3"><b data-cnt="12">0</b><span>AI personas</span></div>
+    </div>
+    <svg class="ds-svg ds-r" width="240" height="80" viewBox="0 0 240 80" style="margin-top:44px">
+      <path d="M8 62 C60 10 92 74 128 38 S200 8 232 30"/>
+    </svg>
+    <p class="ds-sub ds-r d2">and every single feature works offline —<br>free map data, free voice, free AI (your key).</p>
+  </div>
+
+  <!-- 4 · tilt feature grid -->
+  <div class="ds-sec">
+    <div class="ds-kicker ds-r">a decade of apps in one</div>
+    <h2 class="ds-big ds-r d1" style="font-size:clamp(26px,7vw,42px)">everything you keep<br>switching apps for</h2>
+    <div class="ds-feats">
+      <div class="ds-feat ds-r d1"><div class="em">🚗</div><h4>Rides & rentals</h4><p>bikes to hourly chauffeurs, even airport meets</p></div>
+      <div class="ds-feat ds-r d1"><div class="em">🥡</div><h4>Food & bazaar</h4><p>order from any real OSM shop around you</p></div>
+      <div class="ds-feat ds-r d2"><div class="em">💼</div><h4>Jobs & khata</h4><p>gig board plus the ledger you share with your pasal</p></div>
+      <div class="ds-feat ds-r d2"><div class="em">📚</div><h4>Academy</h4><p>licence mock tests, 25 questions, real pass mark</p></div>
+      <div class="ds-feat ds-r d3"><div class="em">🏥</div><h4>Health</h4><p>nearest real clinics, blood donors, SOS broadcast</p></div>
+      <div class="ds-feat ds-r d3"><div class="em">🎵</div><h4>Music & reels</h4><p>synth radio, reels grid, watch list — offline</p></div>
+    </div>
+    <button class="ds-cta ds-r" id="dsExplore">start exploring →</button>
+  </div>
+  <div class="ds-foot">Zride v4.2 • made in the valley • map data © OpenStreetMap</div>
+</div>
+
+<script>
+/* ================= DISCOVER — the scroll showcase =================
+   Scroll drives: 3D phone rotation (hero), a sticky horizontal strip,
+   reveals (IO), count-ups, SVG stroke draw, parallax starfield canvas. */
+const DISCOVER={
+  io:null,raf:0,stars:[],
+  init(){ /* static DOM — everything binds on first open() */ },
+  open(){
+    const w=$('dsWrap');w.classList.add('on');w.scrollTop=0;
+    this.startStars();this.bind();
+  },
+  close(){$('dsWrap').classList.remove('on');cancelAnimationFrame(this.raf);
+    if(this.io){this.io.disconnect();this.io=null;}
+    removeEventListener('resize',this._rs);},
+  bind(){
+    const w=$('dsWrap'),phone=$('dsPhone'),strip=$('dsStrip'),sticky=$('dsSticky');
+    /* reveals + svg draw */
+    this.io=new IntersectionObserver(es=>es.forEach(e=>{
+      if(e.isIntersecting){e.target.classList.add('in');
+        if(e.target.classList.contains('ds-svg'))this.drawSvg(e.target);
+        e.target.querySelectorAll&&e.target.querySelectorAll('[data-cnt]').forEach(n=>this.count(n));}
+    }),{threshold:.22});
+    $$('#dsWrap .ds-r, #dsWrap .ds-svg').forEach(el=>this.io.observe(el));
+    /* scroll-driven 3D + strip */
+    const onScroll=()=>{
+      if(this._sc)return;this._sc=1;
+      requestAnimationFrame(()=>{this._sc=0;
+        const top=w.scrollTop,wh=innerHeight;
+        /* phone rotates through the first screen */
+        const p1=Math.min(1,top/(wh*.8));
+        phone.style.transform=`rotateX(${-6-p1*4}deg) rotateY(${p1*300}deg) scale(${1-p1*.1})`;
+        /* sticky strip slides while its section is pinned */
+        const st=sticky.getBoundingClientRect();
+        if(st.top<=0&&st.bottom>=wh){
+          const span=st.height-wh; /* section total travel */
+          const prog=Math.min(1,Math.max(0,(-st.top)/(span||1)));
+          strip.style.transform=`translateX(${-prog*Math.max(0,strip.scrollWidth-innerWidth+60)}px)`;
+          $$('#dsStrip .ds-card').forEach((c,i)=>{
+            const r=c.getBoundingClientRect();
+            const t=(r.left+r.width/2-innerWidth/2)/innerWidth; /* -1..1 */
+            c.style.transform=`rotateY(${t*-22}deg) scale(${1-Math.abs(t)*.16})`;
+            c.style.opacity=String(1-Math.abs(t)*.45);});
+        }
+        /* parallax orbs */
+        $$('#dsHero .ds-orb').forEach((o,i)=>{
+          o.style.transform=`translateY(${Math.sin(top/260+i)*16-top*.028*(i%2?1:-1)}px) rotateZ(${top*.01*(i%2?1:-1)}deg)`;});
+      });};
+    w.onscroll=onScroll;onScroll();
+    this._rs=()=>this.sizeStars();addEventListener('resize',this._rs);
+    $('dsBack').onclick=()=>this.close();
+    $('dsExplore').onclick=()=>{this.close();if(typeof FX!=='undefined')FX.burst(innerWidth/2,innerHeight/2);};
+    $('dsFx').onclick=()=>{if(typeof FX!=='undefined')FX.mode(null);};
+  },
+  count(el){
+    if(el._done)return;el._done=1;
+    const to=+el.dataset.cnt;let v=0;const t0=performance.now();
+    const step=t=>{const p=Math.min(1,(t-t0)/1200);
+      el.textContent=Math.round(to*(1-Math.pow(1-p,3)));
+      if(p<1)requestAnimationFrame(step);};
+    requestAnimationFrame(step);},
+  drawSvg(svg){svg.querySelectorAll('path').forEach(p=>{p.style.strokeDashoffset=1200;void p.getBoundingClientRect();p.style.strokeDashoffset=0;});},
+  /* starfield */
+  sizeStars(){const c=$('dsStar');c.width=innerWidth;c.height=innerHeight;},
+  startStars(){
+    this.sizeStars();this.stars=[];
+    for(let i=0;i<70;i++)this.stars.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,
+      r:.4+Math.random()*1.4,s:.08+Math.random()*.4,tw:Math.random()*7});
+    const cx=$('dsStar').getContext('2d');let t=0;
+    const loop=()=>{if(!$('dsWrap').classList.contains('on'))return;
+      t+=.016;cx.clearRect(0,0,innerWidth,innerHeight);
+      this.stars.forEach(s=>{s.y+=s.s;if(s.y>innerHeight)s.y=0;
+        const a=.25+.55*Math.abs(Math.sin(s.tw+t));
+        cx.fillStyle=`rgba(150,170,255,${a})`;cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill();});
+      this.raf=requestAnimationFrame(loop);};
+    loop();}
+};
+</script>
+
+<!-- ===== PART 59 — v4.2.0: Hub5 glue — wires AURA, FX, Arcade, Apps, Discover into dash/drawer/boot/assistant ===== -->
+<script>
+/* ================= HUB5 — registration & wiring ================= */
+const HUB5={
+  init(){
+    this.dash();
+    this.drawer();
+    this.assist();
+    this.versionStrings();
+    DASH.render();
+  },
+
+  /* --- dashboard tiles (innermost wrap runs before hub4's extras) --- */
+  dash(){
+    const _t=DASH.tiles.bind(DASH);
+    DASH.tiles=function(){
+      const base=_t();
+      const d=DB.dash||{};
+      const extra=[
+        {id:'aura',show:d.aura??1,t:'AURA',ic:'🤖',bg:'#C9B6FF',run:()=>AURA.toggle()},
+        {id:'discover',show:d.discover??1,t:'Discover',ic:'🌌',bg:'#8FB8FF',run:()=>DISCOVER.open()},
+        {id:'arcade',show:d.arcade??1,t:'Arcade',ic:'🕹️',bg:'#FFB86B',run:()=>ARCADE.open()},
+        {id:'apps',show:d.apps??1,t:'Apps',ic:'🧰',bg:'#9BE8C9',run:()=>APPS.open()}
+      ].filter(x=>x.show);
+      return [...base.slice(0,-1),...extra,base[base.length-1]];
+    };
+  },
+
+  /* --- drawer rows --- */
+  drawer(){
+    const _dr=DRAWER.render.bind(DRAWER);
+    DRAWER.render=function(){
+      _dr();
+      const nav=$('drawerNav');
+      if(nav&&!$$('[data-nav=hub5row]',nav).length){
+        nav.insertAdjacentHTML('beforeend',`
+          <div class="lrow" data-nav="hub5row"><div class="lic">🤖</div><div class="grow"><h4>AURA & v4.2 world</h4><p>AI guide • Discover • Arcade • Apps</p></div>${UI.ic('i-chev','sm muted')}</div>
+          <div class="lrow" data-nav="hub5fx"><div class="lic">❄️</div><div class="grow"><h4>Effects</h4><p>snow • fire • lightning • magic</p></div>${UI.ic('i-chev','sm muted')}</div>`);
+        $$('[data-nav=hub5row]',nav)[0].onclick=()=>{
+          UI.drawer(false);
+          DIALOGS.generic('🤖 v4.2 — the living app',`
+            <div class="jobline" data-go="aura"><div class="lic">🤖</div><div class="grow"><h4 class="small b">AURA</h4><p class="tiny muted">your AI guide — talks, listens, sees, drives the app</p></div></div>
+            <div class="jobline" data-go="auraset"><div class="lic">⚙️</div><div class="grow"><h4 class="small b">AURA settings</h4><p class="tiny muted">Gemini key, voice, eyes, effects</p></div></div>
+            <div class="jobline" data-go="discover"><div class="lic">🌌</div><div class="grow"><h4 class="small b">Discover</h4><p class="tiny muted">the 3D scroll showcase</p></div></div>
+            <div class="jobline" data-go="arcade"><div class="lic">🕹️</div><div class="grow"><h4 class="small b">Arcade</h4><p class="tiny muted">six new games</p></div></div>
+            <div class="jobline" data-go="apps"><div class="lic">🧰</div><div class="grow"><h4 class="small b">Apps</h4><p class="tiny muted">notes • calc • focus • memos • torch</p></div></div>`);
+          $$('[data-go]').forEach(j=>j.onclick=()=>{
+            UI.closeDialog();
+            ({aura:()=>AURA.toggle(),auraset:()=>AURA.settings(),discover:()=>DISCOVER.open(),
+              arcade:()=>ARCADE.open(),apps:()=>APPS.open()})[j.dataset.go]();
+          });
+        };
+        $$('[data-nav=hub5fx]',nav)[0].onclick=()=>{
+          UI.drawer(false);
+          if(typeof FX==='undefined')return;
+          DIALOGS.generic('❄️ Effects',`
+            <p class="tiny muted">pick the weather that floats over the app (AURA can also switch these by command)</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+              ${['auto','snow','rain','fire','lightning','magic','off'].map(m=>`<button class="btn sm yellow" data-fxm="${m}">${m}</button>`).join('')}
+            </div>`);
+          $$('[data-fxm]').forEach(b=>b.onclick=()=>{FX.mode(b.dataset.fxm==='auto'?null:b.dataset.fxm);UI.closeDialog();});
+        };
+      }
+    };
+  },
+
+  /* --- assistant intents --- */
+  assist(){
+    const _send=ASSIST.send.bind(ASSIST);
+    ASSIST.send=function(){
+      const v=($('assistInput').value||'').toLowerCase();
+      if(/aura|ai guide|ai brain|companion|assistant help/.test(v)){$('assistInput').value='';AURA.toggle();return;}
+      if(/discover|showcase|3d/.test(v)){$('assistInput').value='';DISCOVER.open();return;}
+      if(/arcade|new games|whack|mines|pong/.test(v)){$('assistInput').value='';ARCADE.open();return;}
+      if(/notes|calculator|pomodoro|focus timer|memo|torch/.test(v)){$('assistInput').value='';APPS.open(v.includes('note')?'notes':v.includes('calc')?'calc':v.includes('pomo')||v.includes('focus')?'pomo':v.includes('memo')?'memo':v.includes('torch')?'torch':'notes');return;}
+      if(/snow|fire|lightning|magic|effect|weather on/.test(v)){$('assistInput').value='';
+        const m=/snow/.test(v)?'snow':/fire/.test(v)?'fire':/lightning|thunder/.test(v)?'lightning':/magic|sparkle/.test(v)?'magic':'auto';
+        if(typeof FX!=='undefined')FX.mode(m==='auto'?null:m);return;}
+      _send();
+    };
+  },
+
+  versionStrings(){
+    const _items=DRAWER.items.bind(DRAWER);
+    DRAWER.items=function(role){
+      const arr=_items(role);
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.2.0 • Aura edition • Kathmandu';});
+      return arr;
+    };
+  }
+};
+
+/* boot hook: outermost wrap — init v4.2 modules first (avatar needs DOM from p54;
+   FX needs AURA cfg), run the whole previous chain, then wire dash/drawer/assist. */
+const _boot5=Boot.init;
+Boot.init=async function(){
+  loadDB();
+  AURA.init();FX.init();ARCADE.init();APPS.init();DISCOVER.init();
+  await _boot5();
+  HUB5.init();
+};
+</script>

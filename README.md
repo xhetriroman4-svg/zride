@@ -1,50 +1,58 @@
 # Zride 🛺 — Kathmandu Super App
 
-> **झोला गाडी (Zride)** — one self-contained HTML "super app" for Kathmandu, Nepal + a hand-built
-> Android WebView APK. Rides, delivery, food, shops, errands, odd jobs, tours, airport Meet & Greet,
-> vehicle rentals, fuel tracker, voice booking — all in one file.
+> **Zride** — one self-contained HTML "super app" for Kathmandu, Nepal + a hand-built Android
+> WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
+> studio, games, tools — everything in one offline-first file.
 
-**Current version: v1.5.0** (versionCode 6) · 21 screens · 3 roles (Rider / Driver / Worker)
+**Current version: v4.2.0 "Aura edition"** (versionCode 12) · **59 parts** · 39 dashboard
+tiles · 6 roles (Rider / Driver / Worker / Business / Responder / +AURA the AI guide)
 
-⚠️ **Demo project** — everything (drivers, couriers, restaurants, payments) is simulated on-device
-with seeded demo data and clearly labelled `DEMO`. There is no backend, no server, no real payments.
+Free stack throughout: Leaflet/OSM maps, MQTT/PeerJS realtime, Web Speech, and AI via the
+user's own free-tier keys (Gemini etc.) — no backend required.
 
-## What's inside
+## What's inside (short list — full inventory in `docs/FEATURES.md`)
 
-| Module | What it does |
+| World | Highlights |
 |---|---|
-| Rides | Ride-hailing with live map (Leaflet + OSM), classes, surge, scheduled rides, intercity |
-| Delivery | Cycle-courier parcel delivery, batch errands (2–3 stops, nearest-first) |
-| Commerce | Food ordering, local shops, merchant self-onboarding |
-| Work | Errands + odd-jobs marketplace (post/accept/negotiate), unified worker hub |
-| Airport ✈️ | TIA arrivals board, fixed flat fare zones, Meet & Greet with 45 min free waiting |
-| Rentals 🔑 | Hourly chauffeur packages + P2P vehicle marketplace with escrow deposits |
-| Smart ⛽ | Fuel price cards, trip fuel-cost calculator, pump finder on map |
-| Voice 🎙️ | Voice booking (Web Speech API + typed fallback) |
-| Trust | Women-first matching, SOS chips, live trip-share, cross-role reputation, gamification |
+| Ride & city | ride-hailing with live map, delivery, food, shops, errands, jobs board, haggle pool, intercity bus, tours, airport Meet & Greet, hourly chauffeur, P2P rentals, fuel tracker, voice booking |
+| Everything v2–v3.5 | live city map (236 actors + real users), city life (BS calendar, bills, AQI), connect (companion finder + WebRTC video), fun hub, in-app browser, feed, bazaar, community blood donors, khata ledger, health, QR tools, stay, academy, sports, market watch, vault, Sarkar services |
+| SageX v4 | NPC chat engine (12 personas, zero API), Date swipe, Kathmandu Live public chat (20 AI locals), Social suite (feed/reels/watch/music), AI Studio (image/text/music/video + BYO-API + plans), SageX scroll site, role system with responder MDT console |
+| **Aura v4.2** | **AURA** — Gemini-powered AI guide that talks, listens, sees (camera/screen), senses when you're stuck and can drive the whole app · **FX** effects (snow, fire, lightning, magic) · **Arcade** (6 new games) · **Apps** (notes, calculator, pomodoro, voice memos, torch, converter) · **Discover** — Apple-style 3D scroll showcase |
 
 ## Structure
 
 ```
-app/parts/        23 HTML part files (p01_head … p23_smart) — the source of truth
-app/index.html    merged build (~600 KB, one file, opens in any browser)
-app/android/      AndroidManifest + icons
-scripts/          build_app.py (merge), build_apk.sh (APK), zride.keystore (demo signing)
-download/         Zride.apk, Zride-full-project.zip, AI_README.md (complete AI handoff)
-AI_README.md      everything an AI/human needs to continue development
+app/parts/        59 HTML part files (p01_head … p59_hub5) — the source of truth
+app/index.html    merged build (~1.8 MB, one file, opens in any browser)
+app/vendor/       leaflet, mqtt, peerjs, qrcode-generator, jsQR
+app/android/      manifest (versionCode 12) + icons
+app/design/       AI design references (ref_home42, ref_aura42, ref_fx42, ref_discover42)
+scripts/          build_app.py (merge), build_apk.sh (APK), test suites, zride.keystore
+docs/             FEATURES.md (full inventory) · CODE_MAP.md (dev guide) · CONTINUE_PROMPT.md
+AI_README.md      the complete AI handoff document — read this first
+PROJECT_STATUS.md current state + roadmap
 ```
 
-## Build
+## Build & test
 
 ```bash
-python3 scripts/build_app.py    # merge parts → app/index.html (prints OK + id count)
-bash scripts/build_apk.sh       # needs local android-sdk/ build tools (not in repo)
+python3 scripts/build_app.py     # merge parts → app/index.html (prints OK + 125 key ids)
+bash scripts/test_v42.sh          # 33 headless checks (v4.2) — also test_v4.sh (44), test_v35.sh (31)
+bash scripts/build_apk.sh         # needs local android-sdk/ (gitignored — see setup_sdk.sh)
 ```
 
 The web app itself has zero dependencies: open `app/index.html` in a browser and it runs.
-The APK pipeline expects `android-sdk/` build tools (gitignored — fetch per `scripts/setup_sdk.sh`).
+AURA's full brain needs a free Gemini key (aistudio.google.com) — paste it in AURA ⚙️ settings;
+everything else works offline.
+
+## Continue development in a new chat
+
+Use the copy-paste prompt in **[docs/CONTINUE_PROMPT.md](docs/CONTINUE_PROMPT.md)** — it clones
+this repo, points the session at the three docs it must read, and includes the 60-second
+verification steps. Full conventions + gotchas in [AI_README.md](AI_README.md);
+feature list in [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Roadmap
 
-Corporate accounts → family accounts → rental handover photos → Nepali voice commands →
-scheduled airport pickups. Full details + known gotchas in [AI_README.md](AI_README.md).
+Real Kathmandu POI data on the map (OSM scrape: shops/jobs with call & WhatsApp buttons) →
+AURA brain deepening (more app-control verbs, proactive coaching) → see PROJECT_STATUS.md §4.

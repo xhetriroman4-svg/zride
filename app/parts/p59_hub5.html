@@ -1,0 +1,102 @@
+<!-- ===== PART 59 — v4.2.0: Hub5 glue — wires AURA, FX, Arcade, Apps, Discover into dash/drawer/boot/assistant ===== -->
+<script>
+/* ================= HUB5 — registration & wiring ================= */
+const HUB5={
+  init(){
+    this.dash();
+    this.drawer();
+    this.assist();
+    this.versionStrings();
+    DASH.render();
+  },
+
+  /* --- dashboard tiles (innermost wrap runs before hub4's extras) --- */
+  dash(){
+    const _t=DASH.tiles.bind(DASH);
+    DASH.tiles=function(){
+      const base=_t();
+      const d=DB.dash||{};
+      const extra=[
+        {id:'aura',show:d.aura??1,t:'AURA',ic:'🤖',bg:'#C9B6FF',run:()=>AURA.toggle()},
+        {id:'discover',show:d.discover??1,t:'Discover',ic:'🌌',bg:'#8FB8FF',run:()=>DISCOVER.open()},
+        {id:'arcade',show:d.arcade??1,t:'Arcade',ic:'🕹️',bg:'#FFB86B',run:()=>ARCADE.open()},
+        {id:'apps',show:d.apps??1,t:'Apps',ic:'🧰',bg:'#9BE8C9',run:()=>APPS.open()}
+      ].filter(x=>x.show);
+      return [...base.slice(0,-1),...extra,base[base.length-1]];
+    };
+  },
+
+  /* --- drawer rows --- */
+  drawer(){
+    const _dr=DRAWER.render.bind(DRAWER);
+    DRAWER.render=function(){
+      _dr();
+      const nav=$('drawerNav');
+      if(nav&&!$$('[data-nav=hub5row]',nav).length){
+        nav.insertAdjacentHTML('beforeend',`
+          <div class="lrow" data-nav="hub5row"><div class="lic">🤖</div><div class="grow"><h4>AURA & v4.2 world</h4><p>AI guide • Discover • Arcade • Apps</p></div>${UI.ic('i-chev','sm muted')}</div>
+          <div class="lrow" data-nav="hub5fx"><div class="lic">❄️</div><div class="grow"><h4>Effects</h4><p>snow • fire • lightning • magic</p></div>${UI.ic('i-chev','sm muted')}</div>`);
+        $$('[data-nav=hub5row]',nav)[0].onclick=()=>{
+          UI.drawer(false);
+          DIALOGS.generic('🤖 v4.2 — the living app',`
+            <div class="jobline" data-go="aura"><div class="lic">🤖</div><div class="grow"><h4 class="small b">AURA</h4><p class="tiny muted">your AI guide — talks, listens, sees, drives the app</p></div></div>
+            <div class="jobline" data-go="auraset"><div class="lic">⚙️</div><div class="grow"><h4 class="small b">AURA settings</h4><p class="tiny muted">Gemini key, voice, eyes, effects</p></div></div>
+            <div class="jobline" data-go="discover"><div class="lic">🌌</div><div class="grow"><h4 class="small b">Discover</h4><p class="tiny muted">the 3D scroll showcase</p></div></div>
+            <div class="jobline" data-go="arcade"><div class="lic">🕹️</div><div class="grow"><h4 class="small b">Arcade</h4><p class="tiny muted">six new games</p></div></div>
+            <div class="jobline" data-go="apps"><div class="lic">🧰</div><div class="grow"><h4 class="small b">Apps</h4><p class="tiny muted">notes • calc • focus • memos • torch</p></div></div>`);
+          $$('[data-go]').forEach(j=>j.onclick=()=>{
+            UI.closeDialog();
+            ({aura:()=>AURA.toggle(),auraset:()=>AURA.settings(),discover:()=>DISCOVER.open(),
+              arcade:()=>ARCADE.open(),apps:()=>APPS.open()})[j.dataset.go]();
+          });
+        };
+        $$('[data-nav=hub5fx]',nav)[0].onclick=()=>{
+          UI.drawer(false);
+          if(typeof FX==='undefined')return;
+          DIALOGS.generic('❄️ Effects',`
+            <p class="tiny muted">pick the weather that floats over the app (AURA can also switch these by command)</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+              ${['auto','snow','rain','fire','lightning','magic','off'].map(m=>`<button class="btn sm yellow" data-fxm="${m}">${m}</button>`).join('')}
+            </div>`);
+          $$('[data-fxm]').forEach(b=>b.onclick=()=>{FX.mode(b.dataset.fxm==='auto'?null:b.dataset.fxm);UI.closeDialog();});
+        };
+      }
+    };
+  },
+
+  /* --- assistant intents --- */
+  assist(){
+    const _send=ASSIST.send.bind(ASSIST);
+    ASSIST.send=function(){
+      const v=($('assistInput').value||'').toLowerCase();
+      if(/aura|ai guide|ai brain|companion|assistant help/.test(v)){$('assistInput').value='';AURA.toggle();return;}
+      if(/discover|showcase|3d/.test(v)){$('assistInput').value='';DISCOVER.open();return;}
+      if(/arcade|new games|whack|mines|pong/.test(v)){$('assistInput').value='';ARCADE.open();return;}
+      if(/notes|calculator|pomodoro|focus timer|memo|torch/.test(v)){$('assistInput').value='';APPS.open(v.includes('note')?'notes':v.includes('calc')?'calc':v.includes('pomo')||v.includes('focus')?'pomo':v.includes('memo')?'memo':v.includes('torch')?'torch':'notes');return;}
+      if(/snow|fire|lightning|magic|effect|weather on/.test(v)){$('assistInput').value='';
+        const m=/snow/.test(v)?'snow':/fire/.test(v)?'fire':/lightning|thunder/.test(v)?'lightning':/magic|sparkle/.test(v)?'magic':'auto';
+        if(typeof FX!=='undefined')FX.mode(m==='auto'?null:m);return;}
+      _send();
+    };
+  },
+
+  versionStrings(){
+    const _items=DRAWER.items.bind(DRAWER);
+    DRAWER.items=function(role){
+      const arr=_items(role);
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.2.0 • Aura edition • Kathmandu';});
+      return arr;
+    };
+  }
+};
+
+/* boot hook: outermost wrap — init v4.2 modules first (avatar needs DOM from p54;
+   FX needs AURA cfg), run the whole previous chain, then wire dash/drawer/assist. */
+const _boot5=Boot.init;
+Boot.init=async function(){
+  loadDB();
+  AURA.init();FX.init();ARCADE.init();APPS.init();DISCOVER.init();
+  await _boot5();
+  HUB5.init();
+};
+</script>

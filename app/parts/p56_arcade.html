@@ -1,0 +1,266 @@
+<!-- ===== PART 56 — v4.2.0: Arcade — 6 new playable games (Whack-a-Momo, KTM Runner, Pong vs AI,
+       Space Defense, Mini-Mines, Word KTM) with a shared high-score board ===== -->
+<style>
+.arc-sheet{position:fixed;inset:0;background:linear-gradient(165deg,#0e1420,#151d30 60%,#1a1030);z-index:220;display:none;flex-direction:column}
+.arc-sheet.on{display:flex}
+.arc-tabs{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;background:rgba(10,14,24,.72);backdrop-filter:blur(14px)}
+.arc-tabs button{flex:none;padding:8px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#cfd8ff;font-size:12px;font-weight:700}
+.arc-tabs button.on{background:linear-gradient(135deg,#5B41D8,#0CDAD5);color:#fff;border-color:transparent;box-shadow:0 6px 16px -6px rgba(91,65,216,.8)}
+#arcBody{flex:1;overflow-y:auto;padding:16px;color:#e8ecff}
+.arc-hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;font-size:13px}
+.arc-hud .tag{background:rgba(255,255,255,.08);border-radius:10px;padding:4px 10px}
+.arc-cv{width:100%;border-radius:16px;background:#0a0f1a;border:1px solid rgba(255,255,255,.08);display:block;touch-action:none}
+.arc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.arc-cell{aspect-ratio:1;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;transition:transform .1s}
+.arc-cell:active{transform:scale(.9)}
+.arc-cell.up{background:radial-gradient(circle at 50% 35%,rgba(255,201,75,.3),rgba(255,107,157,.18));border-color:rgba(255,201,75,.5)}
+.arc-mini{display:grid;gap:6px;justify-content:center}
+.arc-mini button{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-weight:800;border:1px solid rgba(255,255,255,.15)}
+.arc-letters{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.arc-letters button{width:36px;height:40px;border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font-weight:800;border:1px solid rgba(255,255,255,.13)}
+.arc-letters button:disabled{opacity:.25}
+.arc-word{font-size:26px;letter-spacing:8px;text-align:center;font-weight:800;min-height:40px;color:#fff}
+.arc-best{font-size:12px;color:#9fb0d8;text-align:center;margin-top:10px}
+.arc-start{display:block;margin:10px auto;padding:12px 34px;border-radius:16px;border:0;background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);color:#fff;font-weight:800;font-size:15px;box-shadow:0 12px 26px -10px rgba(123,92,255,.9);cursor:pointer}
+</style>
+
+<div class="arc-sheet" id="arcWrap">
+  <div class="sochead" style="background:transparent">
+    <button class="ibtn" id="arcBack" style="background:rgba(255,255,255,.08);color:#fff"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2 style="color:#fff">Arcade</h2><p class="tiny muted" style="color:#9fb0d8" id="arcSub">six new games — beat the city</p></div>
+  </div>
+  <div class="arc-tabs" id="arcTabs">
+    <button data-g="momo" class="on">🥟 Whack-a-Momo</button>
+    <button data-g="run">🏃 KTM Runner</button>
+    <button data-g="pong">🏓 Pong</button>
+    <button data-g="space">🚀 Space Defense</button>
+    <button data-g="mines">💣 Mini-Mines</button>
+    <button data-g="word">🔤 Word KTM</button>
+  </div>
+  <div id="arcBody"></div>
+</div>
+
+<script>
+/* ================= ARCADE — 6 new games =================
+   Whack-a-Momo, KTM Runner (canvas, tap to jump), Pong vs AI,
+   Space Defense (canvas shooter), Mini-Mines (logic), Word KTM
+   (word guess). Scores → DB.arcade. Canvas games stop on close. */
+const ARCADE={
+  g:'momo',raf:0,keys:{},
+  games:[{id:'momo',t:'Whack-a-Momo',ic:'🥟'},{id:'run',t:'KTM Runner',ic:'🏃'},{id:'pong',t:'Pong',ic:'🏓'},
+         {id:'space',t:'Space Defense',ic:'🚀'},{id:'mines',t:'Mini-Mines',ic:'💣'},{id:'word',t:'Word KTM',ic:'🔤'}],
+  best(){DB.arcade=DB.arcade||{};return DB.arcade;},
+  score(id,v){const b=this.best();if(v>(b[id]||0)){b[id]=v;saveDB();UI.toast('new best: '+v+' 🏆');}},
+
+  open(){$('arcWrap').classList.add('on');this.render();},
+  close(){this.stopRaf();$('arcWrap').classList.remove('on');},
+  stopRaf(){cancelAnimationFrame(this.raf);this.raf=0;},
+  best0(id){return this.best()[id]||0;},
+
+  hud(id,l,r){return `<div class="arc-hud"><span class="tag" id="arcL">${l}</span><span class="tag" id="arcR">${r}</span></div>`;},
+  bar(txt){$('arcSub').textContent=txt;},
+
+  render(){
+    this.stopRaf();this.bar(this.games.find(x=>x.id===this.g).t+' • best '+this.best0(this.g));
+    const b=$('arcBody');
+    if(this.g==='momo')return this.rMomo(b);
+    if(this.g==='run')return this.rRun(b);
+    if(this.g==='pong')return this.rPong(b);
+    if(this.g==='space')return this.rSpace(b);
+    if(this.g==='mines')return this.rMines(b);
+    if(this.g==='word')return this.rWord(b);
+  },
+
+  /* ---------- 1. Whack-a-Momo ---------- */
+  momo:{up:-1,t:0,score:0,left:30,raf:0},
+  rMomo(b){
+    b.innerHTML=`${this.hud('momo','⏱ 30s')}${''}<div class="arc-grid" id="momoGrid"></div>
+      <button class="arc-start" id="momoGo">start</button><p class="arc-best">tap 🥟 when it pops — avoid 🌶️</p>`;
+    const g=$('momoGrid');
+    for(let i=0;i<9;i++){const c=document.createElement('div');c.className='arc-cell';c.dataset.i=i;g.appendChild(c);}
+    $('momoGo').onclick=()=>{const m=this.momo;m.score=0;m.left=30;$('arcL').textContent='score 0';$('arcR').textContent='⏱ 30s';
+      $('momoGo').style.display='none';
+      const loop=()=>{if(!$('arcWrap').classList.contains('on'))return;
+        m.left-=.1;$('arcR').textContent='⏱ '+Math.ceil(m.left)+'s';
+        if(m.left<=0){this.score('momo',m.score);this.render();return;}
+        m.raf=setTimeout(loop,100);};
+      loop();
+      const pop=()=>{if(m.left<=0||!$('arcWrap').classList.contains('on'))return;
+        const cells=$$('#momoGrid .arc-cell');cells.forEach(c=>c.className='arc-cell');
+        m.up=Math.floor(Math.random()*9);
+        const spicy=Math.random()<.22;
+        cells[m.up].classList.add('up');cells[m.up].textContent=spicy?'🌶️':'🥟';
+        setTimeout(pop,600+Math.random()*700);};
+      pop();};
+    $('momoGrid').onclick=e=>{const c=e.target.closest('.arc-cell');if(!c||this.momo.left<=0)return;
+      if(+c.dataset.i===this.momo.up){const spicy=c.textContent==='🌶️';
+        this.momo.score+=spicy?-3:1;$('arcL').textContent='score '+this.momo.score;
+        if(spicy&&navigator.vibrate)navigator.vibrate(80);c.classList.remove('up');}};
+  },
+
+  /* ---------- 2. KTM Runner (dino-style) ---------- */
+  run:{y:0,vy:0,obs:[],spd:5,score:0,dead:1},
+  rRun(b){
+    b.innerHTML=`${this.hud('run','score 0','')}<canvas class="arc-cv" id="runCv" width="360" height="200"></canvas>
+      <button class="arc-start" id="runGo">run!</button><p class="arc-best">tap the track to jump 🏃</p>`;
+    const cv=$('runCv'),cx=cv.getContext('2d'),g=this.run;
+    const ground=165;
+    const draw=()=>{
+      cx.fillStyle='#0a0f1a';cx.fillRect(0,0,360,200);
+      cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(0,ground+18);cx.lineTo(360,ground+18);cx.stroke();
+      /* hills */
+      cx.fillStyle='rgba(123,92,255,.18)';cx.beginPath();cx.moveTo(0,ground+18);cx.quadraticCurveTo(80,ground-40,160,ground+18);cx.fill();
+      cx.beginPath();cx.moveTo(150,ground+18);cx.quadraticCurveTo(260,ground-56,360,ground+18);cx.fill();
+      /* player */
+      const py=ground-g.y;
+      cx.font='26px serif';cx.fillText('🏃',14,py);
+      cx.fillStyle='rgba(12,218,213,.25)';cx.fillRect(16,py+4,26,3);
+      /* obstacles */
+      g.obs.forEach(o=>{cx.font='24px serif';cx.fillText(o.t==='c'?'🏍️':'🐄',o.x,ground+14-o.h);});
+      if(g.dead){cx.fillStyle='rgba(255,255,255,.85)';cx.font='800 18px sans-serif';
+        cx.fillText('score '+g.score+' — tap to retry',90,80);
+        this.score('run',g.score);this.bar('KTM Runner • best '+this.best0('run'));return;}
+      this.raf=requestAnimationFrame(step);};
+    const step=()=>{
+      g.spd=5+g.score*.08;
+      g.vy+=.62;g.y-=g.vy;if(g.y<0){g.y=0;g.vy=0;}
+      g.obs.forEach(o=>o.x-=g.spd);
+      if(g.obs.length&&g.obs[0].x<-40)g.obs.shift();
+      if(!g.obs.length||g.obs[g.obs.length-1].x<230){
+        if(Math.random()<.55)g.obs.push({x:380,t:Math.random()<.5?'c':'k',h:Math.random()<.4?26:0});}
+      g.score++;$('arcL').textContent='score '+g.score;
+      /* hit test */
+      const py=ground-g.y;
+      g.obs.forEach(o=>{if(o.x<44&&o.x>6&&py+18>ground-o.h-6+22){g.dead=1;}}); /* rough box */
+      draw();};
+    const jump=()=>{if(g.dead){g.y=0;g.vy=0;g.obs=[];g.score=0;g.dead=0;step();return;}
+      if(g.y===0)g.vy=11.4;};
+    cv.onpointerdown=jump;$('runGo').onclick=jump;
+    g.dead=1;draw();
+  },
+
+  /* ---------- 3. Pong vs AI ---------- */
+  pong:{px:130,as:148,bx:180,by:110,vx:4,vy:3,dead:1,pl:0,ai:0},
+  rPong(b){
+    b.innerHTML=`${this.hud('pong','you 0','zride 0')}<canvas class="arc-cv" id="pongCv" width="360" height="220"></canvas>
+      <button class="arc-start" id="pongGo">serve</button><p class="arc-best">slide anywhere on the table — first to 7</p>`;
+    const cv=$('pongCv'),cx=cv.getContext('2d'),g=this.pong;
+    const draw=()=>{
+      cx.fillStyle='#0a0f1a';cx.fillRect(0,0,360,220);
+      cx.setLineDash([6,10]);cx.strokeStyle='rgba(255,255,255,.2)';cx.beginPath();cx.moveTo(180,0);cx.lineTo(180,220);cx.stroke();cx.setLineDash([]);
+      cx.fillStyle='#0CDAD5';cx.fillRect(g.px,208,64,7);
+      cx.fillStyle='#FF6B9D';cx.fillRect(g.as,5,64,7);
+      cx.beginPath();cx.arc(g.bx,g.by,7,0,7);cx.fillStyle='#FFC24B';cx.fill();
+      if(g.dead){cx.fillStyle='rgba(255,255,255,.8)';cx.font='800 15px sans-serif';
+        cx.fillText(g.pl>=7?'you win! 🏆':'zride takes it 🤖',118,120);this.score('pong',g.pl);return;}
+      this.raf=requestAnimationFrame(step);};
+    const step=()=>{
+      g.bx+=g.vx;g.by+=g.vy;
+      const aim=g.bx-32;g.as+=Math.max(-4.6,Math.min(4.6,(aim-g.as)*.055));g.as=Math.max(0,Math.min(296,g.as));
+      if(g.bx<8||g.bx>352)g.vx*=-1;
+      if(g.by<16&&g.by>8&&g.bx>g.as&&g.bx<g.as+64){g.vy=Math.abs(g.vy);g.vx+=(Math.random()-.5)*1.6;}
+      if(g.by>200&&g.by<212&&g.bx>g.px&&g.bx<g.px+64){g.vy=-Math.abs(g.vy);g.vx+=(Math.random()-.5)*1.4;}
+      if(g.by<-10){g.pl++;$('arcL').textContent='you '+g.pl;g.dead=g.pl>=7?1:0;if(!g.dead)reset();}
+      if(g.by>232){g.ai++;$('arcR').textContent='zride '+g.ai;g.dead=g.ai>=7?1:0;if(!g.dead)reset();}
+      draw();};
+    const reset=()=>{g.bx=180;g.by=110;g.vx=(Math.random()<.5?-1:1)*4;g.vy=3.2;};
+    cv.onpointermove=e=>{const r=cv.getBoundingClientRect();g.px=Math.max(0,Math.min(296,(e.clientX-r.left)/r.width*360-32));};
+    cv.onpointerdown=e=>{if(g.dead){g.pl=0;g.ai=0;$('arcL').textContent='you 0';$('arcR').textContent='zride 0';g.dead=0;reset();step();}};
+    $('pongGo').onclick=()=>{if(g.dead){g.pl=0;g.ai=0;g.dead=0;reset();step();}};
+    draw();
+  },
+
+  /* ---------- 4. Space Defense ---------- */
+  space:{x:170,shots:[],foes:[],score:0,dead:1,t:0},
+  rSpace(b){
+    b.innerHTML=`${this.hud('space','score 0','❤❤❤')}<canvas class="arc-cv" id="spCv" width="360" height="300"></canvas>
+      <button class="arc-start" id="spGo">launch</button><p class="arc-best">drag to fly — you fire automatically 🚀</p>`;
+    const cv=$('spCv'),cx=cv.getContext('2d'),g=this.space;g.hp=3;
+    const draw=()=>{
+      cx.fillStyle='#070b16';cx.fillRect(0,0,360,300);
+      for(let i=0;i<26;i++){const s=(i*137+g.t)%300;cx.fillStyle=`rgba(255,255,255,${.2+(i%5)*.14})`;
+        cx.fillRect((i*89)%360,(s*1.3)%300,1.6,1.6);}
+      cx.font='24px serif';cx.fillText('🛸'.repeat(0)||'🚀',g.x-12,288);
+      cx.fillStyle='#0CDAD5';g.shots.forEach(s=>{cx.fillRect(s.x,s.y,3,9);});
+      cx.font='22px serif';g.foes.forEach(f=>{cx.fillText('👾',f.x-11,f.y+6);});
+      if(g.dead){cx.fillStyle='rgba(255,255,255,.85)';cx.font='800 16px sans-serif';
+        cx.fillText('score '+g.score+' — tap to relaunch',84,140);this.score('space',g.score);return;}
+      this.raf=requestAnimationFrame(step);};
+    const step=()=>{
+      g.t++;
+      if(g.t%16===0)g.shots.push({x:g.x,y:268});
+      g.shots.forEach(s=>s.y-=8);g.shots=g.shots.filter(s=>s.y>-12);
+      if(!g.foes.length||Math.random()<.028)g.foes.push({x:30+Math.random()*300,y:-16});
+      g.foes.forEach(f=>{f.y+=1.5+g.score*.004;f.x+=Math.sin(f.y*.05)*1.4;});
+      g.foes.forEach(f=>{g.shots.forEach((s,i)=>{if(Math.abs(s.x-f.x)<16&&Math.abs(s.y-f.y)<16){
+        g.score+=5;$('arcL').textContent='score '+g.score;f.dead=1;s.y=-99;}});});
+      g.foes=g.foes.filter(f=>!f.dead&&f.y<320);
+      if(g.foes.some(f=>f.y>270)){g.hp--;$('arcR').textContent='❤'.repeat(Math.max(0,g.hp))||'💀';
+        g.foes=[];if(g.hp<=0){g.dead=1;}}
+      draw();};
+    cv.onpointerdown=cv.onpointermove=e=>{const r=cv.getBoundingClientRect();g.x=Math.max(14,Math.min(346,(e.clientX-r.left)/r.width*360));if(g.dead&&e.type==='pointerdown'){g.score=0;g.hp=3;g.dead=0;$('arcL').textContent='score 0';$('arcR').textContent='❤❤❤';g.foes=[];step();}};
+    $('spGo').onclick=()=>{if(g.dead){g.score=0;g.hp=3;g.dead=0;g.foes=[];$('arcR').textContent='❤❤❤';step();}};
+    draw();
+  },
+
+  /* ---------- 5. Mini-Mines ---------- */
+  mines:{grid:[],over:0},
+  rMines(b){
+    const N=36,B=7;const m=this.mines;m.grid=[];m.over=0;m.first=true;
+    b.innerHTML=`${this.hud('mines','clear 29 safe','7 💣 hidden')}<div class="arc-grid" id="minesGrid" style="grid-template-columns:repeat(6,1fr);gap:6px"></div>
+      <p class="arc-best">tap to reveal • long-press to flag 🚩</p>`;
+    const g=$('minesGrid');
+    const idx=i=>({x:i%6,y:(i/6)|0});
+    const nb=i=>{const{x,y}=idx(i),r=[];
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;
+        if((dx||dy)&&nx>=0&&nx<6&&ny>=0&&ny<6)r.push(ny*6+nx);}return r;};
+    for(let i=0;i<N;i++){const c=document.createElement('div');c.className='arc-cell';c.style.fontSize='20px';c.dataset.i=i;g.appendChild(c);
+      m.grid.push({mine:false,open:false, flag:false, n:0});}
+    const plant=safe=>{let placed=0;
+      while(placed<B){const i=Math.floor(Math.random()*N);
+        if(i!==safe&&!m.grid[i].mine){m.grid[i].mine=true;placed++;}}
+      m.grid.forEach((c,i)=>c.n=nb(i).filter(j=>m.grid[j].mine).length);};
+    const open=i=>{const c=m.grid[i];if(c.open||c.flag||m.over)return;c.open=true;
+      const el=g.children[i];el.style.background='rgba(255,255,255,.14)';
+      el.textContent=c.mine?'💣':(c.n||'');if(c.n)el.style.color=`hsl(${210-c.n*22},90%,72%)`;
+      if(c.mine){m.over=1;$('arcL').textContent='💥 boom!';reveal();UI.toast('boom 💥 — tap reset below','err');return;}
+      if(!c.n)nb(i).forEach(j=>open(j));};
+    const reveal=()=>{m.grid.forEach((c,i)=>{if(c.mine)g.children[i].textContent='💣';});};
+    g.onclick=e=>{const t=e.target.closest('.arc-cell');if(!t)return;
+      const i=+t.dataset.i;
+      if(m.first){plant(i);m.first=false;}
+      open(i);
+      if(!m.over&&m.grid.filter(c=>!c.open).length===B){m.over=1;$('arcL').textContent='🏆 cleared!';
+        this.score('mines',29);reveal();}};
+    let lp=null;
+    g.onpointerdown=e=>{const t=e.target.closest('.arc-cell');if(!t)return;
+      lp=setTimeout(()=>{const c=m.grid[+t.dataset.i];if(!c.open){c.flag=!c.flag;t.textContent=c.flag?'🚩':'';}lp=null;},380);};
+    g.onpointerup=()=>{if(lp){clearTimeout(lp);lp=null;}};
+  },
+
+  /* ---------- 6. Word KTM ---------- */
+  word:{},
+  rWord(b){
+    const W=['MOMO','THAMEL','PATAN','HIMAL','MONSOON','DALBHAT','STUPA','TAXI','RIVER','PEAK','TEMPLE','CHIYA','FESTIVAL','TIGER','KATHMANDU'];
+    const w=W[Math.floor(Math.random()*W.length)];const st=this.word={w,g:'',wrong:0};
+    b.innerHTML=`${this.hud('word','guess the city word','❤❤❤❤❤')}<div class="arc-word" id="wOut"></div>
+      <div class="arc-letters" id="wKeys"></div><p class="arc-best">a little KTM vocab • 5 misses allowed</p>`;
+    const out=()=>$('wOut').textContent=st.w.split('').map(c=>st.g.includes(c)?c:'_').join(' ');
+    const keys=$('wKeys');
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l=>{const k=document.createElement('button');k.textContent=l;k.onclick=()=>{
+      if(st.w.includes(l)){st.g+=l;out();
+        if(st.w.split('').every(c=>st.g.includes(c))){$('arcL').textContent='🏆 '+st.w+'!';
+          this.score('word',1+ (5-st.wrong));UI.toast('nailed it! '+st.w+' 🏆');keys.querySelectorAll('button').forEach(x=>x.disabled=true);}}
+      else{st.wrong++;$('arcR').textContent='❤'.repeat(5-st.wrong)||'💀';
+        if(st.wrong>=5){$('arcL').textContent='it was '+st.w;out();keys.querySelectorAll('button').forEach(x=>x.disabled=true);}}};
+      keys.appendChild(k);});
+    out();
+  },
+
+  init(){
+    $('arcBack').onclick=()=>this.close();
+    $$('#arcTabs button').forEach(t=>t.onclick=()=>{this.g=t.dataset.g;
+      $$('#arcTabs button').forEach(x=>x.classList.toggle('on',x===t));SND.tick();this.render();});
+  }
+};
+</script>

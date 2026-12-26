@@ -1,0 +1,267 @@
+<!-- ===== PART 57 — v4.2.0: Apps suite — Notes, Calculator, Pomodoro, Voice memos, Flashlight, Converter ===== -->
+<style>
+.apps-sheet{position:fixed;inset:0;background:var(--bg);z-index:220;display:none;flex-direction:column}
+.apps-sheet.on{display:flex}
+.apps-tabs{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid rgba(0,0,0,.06);background:var(--surface)}
+.apps-tabs button{flex:none;padding:8px 13px;border-radius:14px;border:1px solid rgba(0,0,0,.08);background:var(--surface2);color:inherit;font-size:12px;font-weight:700}
+.apps-tabs button.on{background:var(--grad-main);color:#fff;border-color:transparent}
+.dark .apps-tabs button{border-color:rgba(255,255,255,.1)}
+#appsBody{flex:1;overflow-y:auto;padding:16px}
+.note-card{background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:transform .15s}
+.note-card:active{transform:scale(.98)}
+.note-card h4{margin:0 0 4px;font-size:14px}
+.note-card p{margin:0;font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note-card .meta{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--muted)}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.calc-grid button{aspect-ratio:1.15;border-radius:18px;border:0;background:var(--surface);color:inherit;font-size:20px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.08);cursor:pointer;transition:transform .1s}
+.calc-grid button:active{transform:scale(.92)}
+.calc-grid button.op{background:rgba(91,65,216,.14);color:var(--violet2)}
+.calc-grid button.eq{background:var(--grad-main);color:#fff}
+.calc-out{background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:16px;text-align:right;margin-bottom:14px}
+.calc-out .expr{font-size:13px;color:var(--muted);min-height:18px;word-break:break-all}
+.calc-out .res{font-size:34px;font-weight:800}
+.pomo-ring{display:block;margin:14px auto;filter:drop-shadow(0 14px 30px rgba(91,65,216,.4))}
+.pomo-modes{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.memo-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.memo-row .grow p{margin:0;font-size:12px;color:var(--muted)}
+.torch{position:fixed;inset:0;z-index:600;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.torch.on{display:flex}
+.torch h2{color:#111;font-size:22px}
+.conv-grid{display:grid;grid-template-columns:1fr 70px 1fr;gap:8px;align-items:end}
+.conv-grid select{margin:0}
+</style>
+
+<div class="apps-sheet" id="appsWrap">
+  <div class="sochead">
+    <button class="ibtn" id="appsBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2 id="appsTitle">Apps</h2><p class="tiny muted" id="appsSub">notes, calc, focus, memos, torch, convert</p></div>
+  </div>
+  <div class="apps-tabs" id="appsTabs">
+    <button data-t="notes" class="on">📝 Notes</button>
+    <button data-t="calc">🧮 Calculator</button>
+    <button data-t="pomo">⏱️ Focus</button>
+    <button data-t="memo">🎙️ Memos</button>
+    <button data-t="torch">🔦 Torch</button>
+    <button data-t="conv">📐 Convert</button>
+  </div>
+  <div id="appsBody"></div>
+</div>
+<div class="torch" id="torchScreen">
+  <h2>🔦 torch on — tap anywhere to close</h2>
+  <p style="color:#666">white at full brightness • double-tap for strobe</p>
+</div>
+
+<script>
+/* ================= APPS — little every-day apps ================= */
+const APPS={
+  tab:'notes',memoRec:null,memoBits:[],
+  open(tab){$('appsWrap').classList.add('on');this.tab=tab||this.tab;this.paintTabs();this.render();},
+  close(){$('appsWrap').classList.remove('on');this.pomoStop&&this.pomoStop();this.torch(false);if(this.memoRec)this.memoStop();},
+  paintTabs(){$$('#appsTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===this.tab));
+    $('appsTitle').textContent={notes:'Notes',calc:'Calculator',pomo:'Focus',memo:'Voice memos',torch:'Torch',conv:'Converter'}[this.tab];
+    $('appsSub').textContent={notes:'quick thoughts, saved on this device',calc:'numbers, no drama',pomo:'pomodoro timer — work 25, rest 5',memo:'record & replay, offline',torch:'white screen light',conv:'everyday units'}[this.tab];},
+
+  render(){
+    const b=$('appsBody');
+    if(this.tab==='notes')return this.rNotes(b);
+    if(this.tab==='calc')return this.rCalc(b);
+    if(this.tab==='pomo')return this.rPomo(b);
+    if(this.tab==='memo')return this.rMemo(b);
+    if(this.tab==='torch')return this.rTorch(b);
+    if(this.tab==='conv')return this.rConv(b);
+  },
+
+  /* ---------- Notes ---------- */
+  notes(){DB.notes=DB.notes||[];return DB.notes;},
+  rNotes(b){
+    const list=this.notes();
+    b.innerHTML=`<div class="field" style="margin-bottom:10px"><input id="noteQ" placeholder="search notes…" value="${esc(this._nq||'')}"></div>
+      ${list.length?list.map((n,i)=>`
+        <div class="note-card" data-i="${i}"><h4>${esc(n.t||'untitled')}</h4><p>${esc(n.c||'')}</p>
+        <div class="meta"><span>${n.p?'📌 pinned':'plain'}</span><span>${new Date(n.at).toLocaleDateString()}</span></div></div>`).join('')
+        :'<p class="center muted" style="padding:40px 20px">no notes yet — write the first one 📝</p>'}
+      <button class="btn yellow" style="width:100%;padding:14px;margin-top:6px" id="noteNew">+ new note</button>`;
+    $('noteNew').onclick=()=>this.noteEdit(-1);
+    $('noteQ').oninput=e=>{this._nq=e.target.value;this.rNotes(b);};
+    $$('#appsBody .note-card').forEach(c=>c.onclick=()=>this.noteEdit(+c.dataset.i));
+  },
+  noteEdit(i){
+    const n=i>=0?this.notes()[i]:{t:'',c:'',p:0,at:Date.now()};
+    DIALOGS.generic(i>=0?'✏️ edit note':'📝 new note',`
+      <div class="field"><input id="nnT" placeholder="title" value="${esc(n.t)}"></div>
+      <div class="field" style="margin-top:8px"><textarea id="nnC" rows="6" placeholder="write anything…">${esc(n.c)}</textarea></div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="btn grow ${n.p?'yellow':'ghost'}" id="nnP">${n.p?'📌 pinned':'pin?'}</button>
+        ${i>=0?'<button class="btn ghost" id="nnD" style="color:#D33">delete</button>':''}
+        <button class="btn yellow grow" id="nnS">save</button>
+      </div>`);
+    let p=n.p;
+    $('nnP').onclick=()=>{p=p?0:1;$('nnP').className='btn grow '+(p?'yellow':'ghost');$('nnP').textContent=p?'📌 pinned':'pin?';};
+    if(i>=0)$('nnD').onclick=()=>{this.notes().splice(i,1);saveDB();UI.closeDialog();this.render();UI.toast('note deleted');};
+    $('nnS').onclick=()=>{
+      const t=$('nnT').value.trim(),c=$('nnC').value;
+      if(!t&&!c){UI.toast('empty note','err');return;}
+      if(i>=0){Object.assign(this.notes()[i],{t,c,p});}
+      else this.notes().unshift({t:t||'untitled',c,p:0,at:Date.now()});
+      saveDB();UI.closeDialog();this.render();UI.toast('saved 📝');};
+  },
+
+  /* ---------- Calculator ---------- */
+  rCalc(b){
+    const keys=['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0','.','％','＝'];
+    b.innerHTML=`<div class="calc-out"><div class="expr" id="calcE"></div><div class="res" id="calcR">0</div></div>
+      <div class="calc-grid">${keys.map(k=>`<button class="${'÷×−+％'.includes(k)?'op':k==='＝'?'eq':''}" data-k="${k}">${k}</button>`).join('')}</div>`;
+    let e='';
+    const out=()=>{$('calcE').textContent=e||'';
+      try{if(e){const r=this.calcEval(e);$('calcR').textContent=(r===undefined||r===null)?'…':(''+ +( +r.toPrecision(12) ));}else $('calcR').textContent='0';}catch(x){}};
+    $$('#appsBody [data-k]').forEach(k=>k.onclick=()=>{
+      const v=k.dataset.k;
+      if(v==='C')e='';
+      else if(v==='⌫')e=e.slice(0,-1);
+      else if(v==='＝'){try{e=''+(+(+this.calcEval(e)).toPrecision(12));}catch(x){}}
+      else e+=v;
+      out();SND.tick();});
+    out();
+  },
+  calcEval(e){ /* safe: numbers + 4 ops + parens only */
+    const clean=e.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/％/g,'/100');
+    if(!/^[\d+\-*/(). ]+$/.test(clean)||!clean)return undefined;
+    const r=Function('"use strict";return('+clean+')')();
+    return (typeof r==='number'&&isFinite(r))?r:undefined;},
+
+  /* ---------- Pomodoro ---------- */
+  pomo:{mode:'work',left:25*60,run:0,iv:0},
+  rPomo(b){
+    const p=this.pomo;
+    b.innerHTML=`
+      <div style="text-align:center;position:relative">
+        <svg class="pomo-ring" width="230" height="230" viewBox="0 0 230 230">
+          <circle cx="115" cy="115" r="100" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="14"/>
+          <circle id="pomoArc" cx="115" cy="115" r="100" fill="none" stroke="url(#pomoGrad)" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="628" stroke-dashoffset="0" transform="rotate(-90 115 115)" style="transition:stroke-dashoffset 1s linear"/>
+          <defs><linearGradient id="pomoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B41D8"/><stop offset="1" stop-color="#0CDAD5"/></linearGradient></defs>
+          <text id="pomoT" x="115" y="112" text-anchor="middle" font-size="34" font-weight="800" fill="currentColor">25:00</text>
+          <text id="pomoM" x="115" y="138" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">focus</text>
+        </svg>
+        <div class="pomo-modes">
+          <button class="btn sm ghost" data-pm="work">work 25</button>
+          <button class="btn sm ghost" data-pm="short">rest 5</button>
+          <button class="btn sm ghost" data-pm="long">rest 15</button>
+        </div>
+        <div class="row" style="gap:10px;justify-content:center">
+          <button class="btn yellow" id="pomoGo" style="min-width:120px">▶ start</button>
+          <button class="btn ghost" id="pomoRe">reset</button>
+        </div>
+        <p class="tiny muted" style="margin-top:14px">4 focus blocks = a deep-work session 💪</p>
+      </div>`;
+    const mins={work:25,short:5,long:15},names={work:'focus 🎯',short:'rest ☕',long:'long rest 🌿'};
+    const paint=()=>{
+      const m=Math.floor(p.left/60),s=p.left%60;
+      $('pomoT').textContent=`${m}:${(s+'').padStart(2,'0')}`;
+      $('pomoM').textContent=names[p.mode];
+      $('pomoArc').style.strokeDashoffset=628*(1-p.left/(mins[p.mode]*60));};
+    this._pomoPaint=paint;
+    $('pomoGo').onclick=()=>{p.run?pomoStop2():pomoStart2();};
+    const pomoStart2=()=>{p.run=1;$('pomoGo').textContent='⏸ pause';paint();
+      p.iv=setInterval(()=>{if(!$('pomoT')){pomoStop2();return;}
+        p.left--;
+        if(p.left<=0){pomoStop2();
+          try{SND.chime&&SND.chime();}catch(x){}
+          UI.toast((p.mode==='work'?'focus block done 🎯':'rest over ☕')+' — next?');
+          p.mode=p.mode==='work'?( (this._cycles=(this._cycles||0)+1)%4===0?'long':'short'):'work';
+          p.left=mins[p.mode]*60;}
+        paint();},1000);};
+    const pomoStop2=()=>{p.run=0;clearInterval(p.iv);const g=$('pomoGo');if(g)g.textContent='▶ start';};
+    this.pomoStop=pomoStop2;
+    $$('#appsBody [data-pm]').forEach(m=>m.onclick=()=>{pomoStop2();p.mode=m.dataset.pm;p.left=mins[p.mode]*60;
+      $$('#appsBody [data-pm]').forEach(x=>x.className='btn sm '+(x===m?'yellow':'ghost'));paint();});
+    $('pomoRe').onclick=()=>{pomoStop2();p.left=mins[p.mode]*60;paint();};
+    paint();
+  },
+
+  /* ---------- Voice memos ---------- */
+  rMemo(b){
+    DB.memos=DB.memos||[];
+    b.innerHTML=`
+      <div class="row" style="gap:10px;margin-bottom:14px">
+        <button class="btn yellow grow" id="memoGo" style="padding:14px">🎙️ start recording</button>
+      </div>
+      <p class="tiny muted center" style="margin-bottom:10px" id="memoSt">records on this device only</p>
+      <div id="memoList">${DB.memos.map((m,i)=>`
+        <div class="memo-row"><div class="lic">${m.s>=20?'🎧':'🎙️'}</div>
+          <div class="grow"><h4 class="small b">${esc(m.t)}</h4><p>${new Date(m.at).toLocaleString()} • ${m.s}s</p></div>
+          <button class="ibtn" data-play="${i}">▶️</button><button class="ibtn" data-del="${i}">🗑️</button></div>`).join('')||'<p class="center muted">no memos yet</p>'}</div>`;
+    const go=$('memoGo');
+    go.onclick=()=>this.memoRec?this.memoStop():this.memoStart();
+    $$('#appsBody [data-play]').forEach(p=>p.onclick=()=>{
+      const m=DB.memos[+p.dataset.play];this.memoBits[+p.dataset.play]?.play?.();});
+    $$('#appsBody [data-del]').forEach(d=>d.onclick=()=>{DB.memos.splice(+d.dataset.del,1);saveDB();this.render();});
+  },
+  async memoStart(){
+    try{
+      const st=await navigator.mediaDevices.getUserMedia({audio:true});
+      this.memoRec={mr:new MediaRecorder(st),chunks:[],st,t:'memo '+new Date().toLocaleTimeString()};
+      this.memoRec.mr.ondataavailable=e=>this.memoRec.chunks.push(e.data);
+      this.memoRec.mr.onstop=()=>{
+        const blob=new Blob(this.memoRec.chunks,{type:'audio/webm'});
+        const i=DB.memos.length;
+        this.memoBits[i]=new Audio(URL.createObjectURL(blob));
+        DB.memos.push({t:this.memoRec.t,at:Date.now(),s:this._msec});saveDB();this.render();
+        st.getTracks().forEach(t=>t.stop());};
+      this._msec=0;this._miv=setInterval(()=>{this._msec++;$('memoSt').textContent='● recording… '+this._msec+'s';},1000);
+      this.memoRec.mr.start();
+      $('memoGo').textContent='⏹ stop & save';$('memoGo').className='btn ghost grow';
+      $('memoGo').style.padding='14px';
+    }catch(e){UI.toast('mic permission denied 🎙️','err');}
+  },
+  memoStop(){if(!this.memoRec)return;clearInterval(this._miv);try{this.memoRec.mr.stop();}catch(e){}
+    this.memoRec=null;$('memoGo')&&($('memoGo').textContent='🎙️ start recording',$('memoGo').className='btn yellow grow',$('memoGo').style.padding='14px');},
+
+  /* ---------- Torch ---------- */
+  rTorch(b){
+    b.innerHTML=`<p class="center" style="padding:30px 16px">the torch turns your screen into a light —
+      white at full brightness. Works offline, always free 🔦</p>
+      <button class="btn yellow" style="width:100%;padding:16px;font-size:16px" id="torchGo">turn on torch</button>
+      <p class="tiny muted center" style="margin-top:12px">tip: raise screen brightness for the strongest beam</p>`;
+    $('torchGo').onclick=()=>this.torch(true);
+    $('torchScreen').onclick=()=>this.torch(false);
+    let last=0;
+    $('torchScreen').onpointerdown=()=>{const n=Date.now();if(n-last<320)$('torchScreen').style.background=($('torchScreen').style.background==='red'?'#fff':'red');last=n;};
+  },
+  torch(on){$('torchScreen').classList.toggle('on',!!on);},
+
+  /* ---------- Converter ---------- */
+  conv:{len:{km:1,m:1000,ft:3280.84,mile:.621371},wt:{kg:1,g:1000,lb:2.20462,tola:85.735},vol:{l:1,ml:1000,cup:4.16667,ana:.03125}},
+  rConv(b){
+    const kinds=Object.keys(this.conv);
+    b.innerHTML=`
+      <div class="row" style="gap:8px;margin-bottom:14px">${kinds.map((k,i)=>`<button class="btn sm ${i===0?'yellow':'ghost'}" data-ck="${k}">${{len:'📏 length',wt:'⚖️ weight',vol:'🥤 volume'}[k]}</button>`).join('')}</div>
+      <div class="conv-grid">
+        <div class="field"><input id="cvIn" type="number" inputmode="decimal" value="1"></div>
+        <span class="center" style="padding-bottom:12px">→</span>
+        <div class="field"><input id="cvOut" disabled value="1000"></div>
+        <select id="cvFrom">${Object.keys(this.conv.len).map(u=>`<option>${u}</option>`).join('')}</select>
+        <span></span>
+        <select id="cvTo">${Object.keys(this.conv.len).map((u,i)=>`<option ${i===1?'selected':''}>${u}</option>`).join('')}</select>
+      </div>
+      <p class="tiny muted center" style="margin-top:16px">Nepali units included — tola & ana for gold 🪙</p>`;
+    let kind='len';
+    const units=()=>Object.keys(this.conv[kind]);
+    const doIt=()=>{
+      const v=+$('cvIn').value||0,f=this.conv[kind][$('cvFrom').value],t=this.conv[kind][$('cvTo').value];
+      const r=v*t/f;$('cvOut').value=(+r.toPrecision(8))+'';};
+    $$('#appsBody [data-ck]').forEach(k=>k.onclick=()=>{kind=k.dataset.ck;
+      $$('#appsBody [data-ck]').forEach(x=>x.className='btn sm '+(x===k?'yellow':'ghost'));
+      $('cvFrom').innerHTML=units().map(u=>`<option>${u}</option>`).join('');
+      $('cvTo').innerHTML=units().map((u,i)=>`<option ${i===1?'selected':''}>${u}</option>`).join('');
+      doIt();});
+    $('cvIn').oninput=doIt;$('cvFrom').onchange=doIt;$('cvTo').onchange=doIt;
+    doIt();
+  },
+
+  init(){
+    $('appsBack').onclick=()=>this.close();
+    $$('#appsTabs button').forEach(t=>t.onclick=()=>{this.tab=t.dataset.t;this.pomoStop&&this.pomoStop();if(this.memoRec)this.memoStop();this.paintTabs();this.render();SND.tick();});
+  }
+};
+</script>

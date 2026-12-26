@@ -1,0 +1,227 @@
+<!-- ===== PART 58 — v4.2.0: Discover — Apple-style scroll showcase: scroll-driven 3D objects,
+       big text reveals, parallax orbs, sticky 3D card strip, count-ups, SVG draw, starfield canvas ===== -->
+<style>
+.ds-wrap{position:fixed;inset:0;background:#05060f;z-index:220;display:none;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;color:#eef1ff}
+.ds-wrap.on{display:block}
+.ds-wrap *{box-sizing:border-box}
+.ds-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 16px;
+  background:linear-gradient(180deg,rgba(5,6,15,.92),rgba(5,6,15,0));backdrop-filter:blur(8px)}
+.ds-head h2{color:#fff;margin:0;font-size:17px}
+#dsStar{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.6}
+.ds-sec{position:relative;z-index:1;min-height:92vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:60px 22px}
+.ds-kicker{font-size:12px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#8f9bff;margin-bottom:14px}
+.ds-big{font-size:clamp(34px,9vw,64px);font-weight:800;line-height:1.04;letter-spacing:-1px;
+  background:linear-gradient(120deg,#fff 30%,#9db0ff 55%,#5fe9e2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ds-sub{margin-top:14px;font-size:clamp(14px,3.6vw,17px);color:#aab3d6;max-width:520px}
+/* reveal-on-scroll */
+.ds-r{opacity:0;transform:translateY(46px) scale(.96);filter:blur(6px);transition:all .9s cubic-bezier(.16,1,.3,1)}
+.ds-r.in{opacity:1;transform:none;filter:blur(0)}
+.ds-r.d1{transition-delay:.12s}.ds-r.d2{transition-delay:.24s}.ds-r.d3{transition-delay:.36s}
+/* hero 3D phone */
+.ds-stage{perspective:1100px;margin:34px 0 10px}
+.ds-phone{position:relative;width:210px;height:430px;transform-style:preserve-3d;transform:rotateX(-6deg) rotateY(0deg);transition:transform .18s linear}
+.ds-face{position:absolute;inset:0;border-radius:30px;background:#0d1224;border:1px solid rgba(255,255,255,.16);overflow:hidden;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 40px 80px -30px rgba(91,65,216,.55)}
+.ds-face .fakebar{height:22px;background:rgba(255,255,255,.07);display:flex;justify-content:center;align-items:flex-end}
+.ds-face .fakebar i{width:70px;height:5px;border-radius:4px;background:rgba(255,255,255,.28);margin-bottom:5px;display:block}
+.ds-face .screen{padding:12px;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.ds-face .tile{border-radius:12px;aspect-ratio:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;gap:4px}
+.ds-face .tile b{font-size:9px;color:#fff;font-weight:700}
+.ds-face .hero-tile{grid-column:1/3;aspect-ratio:auto;padding:12px;border-radius:14px;text-align:left}
+.ds-face .hero-tile b{font-size:12px;color:#fff;display:block;margin-top:4px}
+/* 3D object row */
+.ds-orbs{display:flex;gap:clamp(14px,5vw,34px);margin-top:36px;flex-wrap:wrap;justify-content:center;perspective:900px}
+.ds-orb{width:clamp(84px,22vw,120px);aspect-ratio:1;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  font-size:clamp(30px,8vw,42px);font-weight:800;color:#fff;transform-style:preserve-3d;
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 26px 50px -22px rgba(0,0,0,.8);transition:transform .5s}
+.ds-orb b{font-size:11px;letter-spacing:2px;font-weight:800;color:rgba(255,255,255,.85)}
+/* sticky 3D strip */
+.ds-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden;z-index:2}
+.ds-strip-inner{display:flex;gap:26px;padding:0 40vw 0 46vw;will-change:transform}
+.ds-card{flex:none;width:min(74vw,320px);border-radius:26px;padding:26px;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end;
+  border:1px solid rgba(255,255,255,.14);background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02));backdrop-filter:blur(10px);
+  box-shadow:0 34px 70px -30px rgba(0,0,0,.85)}
+.ds-card .em{font-size:52px;margin-bottom:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+.ds-card h3{color:#fff;font-size:22px;margin:14px 0 6px}
+.ds-card p{color:#aab3d6;font-size:13px;line-height:1.55}
+.ds-card .num{font-size:13px;font-weight:800;color:#5fe9e2;margin-bottom:10px;letter-spacing:2px}
+/* count-up stats */
+.ds-stats{display:flex;gap:clamp(20px,6vw,60px);flex-wrap:wrap;justify-content:center;margin-top:40px}
+.ds-stat b{display:block;font-size:clamp(38px,10vw,64px);font-weight:800;background:linear-gradient(120deg,#FFC24B,#FF6B9D 60%,#7B5CFF);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.ds-stat span{font-size:12px;color:#8f9bbf;letter-spacing:2px;text-transform:uppercase}
+/* svg draw */
+.ds-svg path{stroke:#5fe9e2;stroke-width:2.6;fill:none;stroke-linecap:round;
+  stroke-dasharray:1200;stroke-dashoffset:1200;transition:stroke-dashoffset 2.6s ease}
+.ds-svg.in path{stroke-dashoffset:0}
+/* tilt feature grid */
+.ds-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;width:min(680px,100%);margin-top:38px}
+.ds-feat{border-radius:20px;padding:18px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  transition:transform .3s,box-shadow .3s;transform-style:preserve-3d}
+.ds-feat .em{font-size:30px}
+.ds-feat h4{color:#fff;font-size:14px;margin:10px 0 4px}
+.ds-feat p{color:#9aa6cc;font-size:11.5px;line-height:1.5;margin:0}
+.ds-cta{margin:26px auto 0;display:block;padding:16px 42px;border-radius:18px;border:0;font-size:16px;font-weight:800;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);box-shadow:0 18px 44px -14px rgba(123,92,255,.9)}
+.ds-foot{text-align:center;color:#66708f;font-size:11px;padding:30px 20px 60px}
+</style>
+
+<div class="ds-wrap" id="dsWrap">
+  <canvas id="dsStar"></canvas>
+  <div class="ds-head">
+    <button class="ibtn" id="dsBack" style="background:rgba(255,255,255,.1);color:#fff"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2>Discover</h2><p class="tiny muted" style="color:#8f9bbf">scroll slowly — the valley comes alive</p></div>
+    <button class="ibtn" id="dsFx" style="background:rgba(255,255,255,.1);color:#fff" title="effects">✨</button>
+  </div>
+
+  <!-- 1 · hero with 3D phone -->
+  <div class="ds-sec" id="dsHero">
+    <div class="ds-kicker ds-r">one app • one valley • everything</div>
+    <h1 class="ds-big ds-r d1">Zride<br>the Kathmandu<br>everything app</h1>
+    <p class="ds-sub ds-r d2">rides, food, jobs, dating, AI, games, tools — one tap away.<br>scroll and watch it unfold in 3D.</p>
+    <div class="ds-stage ds-r d3"><div class="ds-phone" id="dsPhone">
+      <div class="ds-face">
+        <div class="fakebar"><i></i></div>
+        <div class="screen">
+          <div class="tile hero-tile" style="background:linear-gradient(135deg,#5B41D8,#0CDAD5)">🚗<b>ride anywhere in the valley</b></div>
+          <div class="tile" style="background:rgba(255,107,157,.28)">🥟<b>food</b></div>
+          <div class="tile" style="background:rgba(61,180,218,.28)">💼<b>jobs</b></div>
+          <div class="tile" style="background:rgba(255,194,75,.28)">💘<b>date</b></div>
+          <div class="tile" style="background:rgba(12,218,213,.28)">🎨<b>AI</b></div>
+          <div class="tile" style="background:rgba(123,92,255,.28)">🕹️<b>games</b></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ds-orbs ds-r d3">
+      <div class="ds-orb" style="background:linear-gradient(160deg,#5B41D8,#3DB4DA)">🚗<b>RIDES</b></div>
+      <div class="ds-orb" style="background:linear-gradient(160deg,#FF6B9D,#FFC24B)">🥟<b>FOOD</b></div>
+      <div class="ds-orb" style="background:linear-gradient(160deg,#0CDAD5,#5B41D8)">🎨<b>AI</b></div>
+      <div class="ds-orb" style="background:linear-gradient(160deg,#7B5CFF,#FF6B9D)">🕹️<b>PLAY</b></div>
+    </div>
+  </div>
+
+  <!-- 2 · sticky horizontal 3D strip -->
+  <div class="ds-sticky" id="dsSticky">
+    <div style="position:absolute;top:40px;left:0;right:0;text-align:center;z-index:3">
+      <div class="ds-kicker">the suite</div>
+      <div class="ds-big" style="font-size:clamp(26px,7vw,44px)">scroll → glide</div>
+    </div>
+    <div class="ds-strip-inner" id="dsStrip">
+      <div class="ds-card"><div class="em">🗺️</div><div class="num">01 / LIVE</div><h3>Live City map</h3><p>236 riders, drivers & couriers moving across Kathmandu in real time, plus everyone else online right now.</p></div>
+      <div class="ds-card"><div class="em">💘</div><div class="num">02 / HEART</div><h3>Date, Nepali-style</h3><p>Swipe a deck of valley people, match, and chat with personas that remember your name and your momo order.</p></div>
+      <div class="ds-card"><div class="em">🏔️</div><div class="num">03 / CITY</div><h3>Kathmandu Live</h3><p>A public group chat where twenty locals argue about traffic, monsoon and football — join any thread.</p></div>
+      <div class="ds-card"><div class="em">🎨</div><div class="num">04 / CREATE</div><h3>AI Studio</h3><p>Generate images, music, text and video loops. Bring your own free API key — or use the offline generators.</p></div>
+      <div class="ds-card"><div class="em">🤖</div><div class="num">05 / AURA</div><h3>AURA, your guide</h3><p>An anime AI who watches the app, not you; talks, listens, sees and can drive every screen for you.</p></div>
+      <div class="ds-card"><div class="em">🕹️</div><div class="num">06 / PLAY</div><h3>Arcade & apps</h3><p>Twelve games, notes, focus timer, voice memos — the little apps you open every day, all inside.</p></div>
+    </div>
+  </div>
+
+  <!-- 3 · stats count-up -->
+  <div class="ds-sec">
+    <div class="ds-kicker ds-r">by the numbers</div>
+    <div class="ds-stats">
+      <div class="ds-stat ds-r d1"><b data-cnt="59">0</b><span>modules & parts</span></div>
+      <div class="ds-stat ds-r d2"><b data-cnt="35">0</b><span>dashboard tiles</span></div>
+      <div class="ds-stat ds-r d3"><b data-cnt="6">0</b><span>city roles</span></div>
+      <div class="ds-stat ds-r d3"><b data-cnt="12">0</b><span>AI personas</span></div>
+    </div>
+    <svg class="ds-svg ds-r" width="240" height="80" viewBox="0 0 240 80" style="margin-top:44px">
+      <path d="M8 62 C60 10 92 74 128 38 S200 8 232 30"/>
+    </svg>
+    <p class="ds-sub ds-r d2">and every single feature works offline —<br>free map data, free voice, free AI (your key).</p>
+  </div>
+
+  <!-- 4 · tilt feature grid -->
+  <div class="ds-sec">
+    <div class="ds-kicker ds-r">a decade of apps in one</div>
+    <h2 class="ds-big ds-r d1" style="font-size:clamp(26px,7vw,42px)">everything you keep<br>switching apps for</h2>
+    <div class="ds-feats">
+      <div class="ds-feat ds-r d1"><div class="em">🚗</div><h4>Rides & rentals</h4><p>bikes to hourly chauffeurs, even airport meets</p></div>
+      <div class="ds-feat ds-r d1"><div class="em">🥡</div><h4>Food & bazaar</h4><p>order from any real OSM shop around you</p></div>
+      <div class="ds-feat ds-r d2"><div class="em">💼</div><h4>Jobs & khata</h4><p>gig board plus the ledger you share with your pasal</p></div>
+      <div class="ds-feat ds-r d2"><div class="em">📚</div><h4>Academy</h4><p>licence mock tests, 25 questions, real pass mark</p></div>
+      <div class="ds-feat ds-r d3"><div class="em">🏥</div><h4>Health</h4><p>nearest real clinics, blood donors, SOS broadcast</p></div>
+      <div class="ds-feat ds-r d3"><div class="em">🎵</div><h4>Music & reels</h4><p>synth radio, reels grid, watch list — offline</p></div>
+    </div>
+    <button class="ds-cta ds-r" id="dsExplore">start exploring →</button>
+  </div>
+  <div class="ds-foot">Zride v4.2 • made in the valley • map data © OpenStreetMap</div>
+</div>
+
+<script>
+/* ================= DISCOVER — the scroll showcase =================
+   Scroll drives: 3D phone rotation (hero), a sticky horizontal strip,
+   reveals (IO), count-ups, SVG stroke draw, parallax starfield canvas. */
+const DISCOVER={
+  io:null,raf:0,stars:[],
+  init(){ /* static DOM — everything binds on first open() */ },
+  open(){
+    const w=$('dsWrap');w.classList.add('on');w.scrollTop=0;
+    this.startStars();this.bind();
+  },
+  close(){$('dsWrap').classList.remove('on');cancelAnimationFrame(this.raf);
+    if(this.io){this.io.disconnect();this.io=null;}
+    removeEventListener('resize',this._rs);},
+  bind(){
+    const w=$('dsWrap'),phone=$('dsPhone'),strip=$('dsStrip'),sticky=$('dsSticky');
+    /* reveals + svg draw */
+    this.io=new IntersectionObserver(es=>es.forEach(e=>{
+      if(e.isIntersecting){e.target.classList.add('in');
+        if(e.target.classList.contains('ds-svg'))this.drawSvg(e.target);
+        e.target.querySelectorAll&&e.target.querySelectorAll('[data-cnt]').forEach(n=>this.count(n));}
+    }),{threshold:.22});
+    $$('#dsWrap .ds-r, #dsWrap .ds-svg').forEach(el=>this.io.observe(el));
+    /* scroll-driven 3D + strip */
+    const onScroll=()=>{
+      if(this._sc)return;this._sc=1;
+      requestAnimationFrame(()=>{this._sc=0;
+        const top=w.scrollTop,wh=innerHeight;
+        /* phone rotates through the first screen */
+        const p1=Math.min(1,top/(wh*.8));
+        phone.style.transform=`rotateX(${-6-p1*4}deg) rotateY(${p1*300}deg) scale(${1-p1*.1})`;
+        /* sticky strip slides while its section is pinned */
+        const st=sticky.getBoundingClientRect();
+        if(st.top<=0&&st.bottom>=wh){
+          const span=st.height-wh; /* section total travel */
+          const prog=Math.min(1,Math.max(0,(-st.top)/(span||1)));
+          strip.style.transform=`translateX(${-prog*Math.max(0,strip.scrollWidth-innerWidth+60)}px)`;
+          $$('#dsStrip .ds-card').forEach((c,i)=>{
+            const r=c.getBoundingClientRect();
+            const t=(r.left+r.width/2-innerWidth/2)/innerWidth; /* -1..1 */
+            c.style.transform=`rotateY(${t*-22}deg) scale(${1-Math.abs(t)*.16})`;
+            c.style.opacity=String(1-Math.abs(t)*.45);});
+        }
+        /* parallax orbs */
+        $$('#dsHero .ds-orb').forEach((o,i)=>{
+          o.style.transform=`translateY(${Math.sin(top/260+i)*16-top*.028*(i%2?1:-1)}px) rotateZ(${top*.01*(i%2?1:-1)}deg)`;});
+      });};
+    w.onscroll=onScroll;onScroll();
+    this._rs=()=>this.sizeStars();addEventListener('resize',this._rs);
+    $('dsBack').onclick=()=>this.close();
+    $('dsExplore').onclick=()=>{this.close();if(typeof FX!=='undefined')FX.burst(innerWidth/2,innerHeight/2);};
+    $('dsFx').onclick=()=>{if(typeof FX!=='undefined')FX.mode(null);};
+  },
+  count(el){
+    if(el._done)return;el._done=1;
+    const to=+el.dataset.cnt;let v=0;const t0=performance.now();
+    const step=t=>{const p=Math.min(1,(t-t0)/1200);
+      el.textContent=Math.round(to*(1-Math.pow(1-p,3)));
+      if(p<1)requestAnimationFrame(step);};
+    requestAnimationFrame(step);},
+  drawSvg(svg){svg.querySelectorAll('path').forEach(p=>{p.style.strokeDashoffset=1200;void p.getBoundingClientRect();p.style.strokeDashoffset=0;});},
+  /* starfield */
+  sizeStars(){const c=$('dsStar');c.width=innerWidth;c.height=innerHeight;},
+  startStars(){
+    this.sizeStars();this.stars=[];
+    for(let i=0;i<70;i++)this.stars.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,
+      r:.4+Math.random()*1.4,s:.08+Math.random()*.4,tw:Math.random()*7});
+    const cx=$('dsStar').getContext('2d');let t=0;
+    const loop=()=>{if(!$('dsWrap').classList.contains('on'))return;
+      t+=.016;cx.clearRect(0,0,innerWidth,innerHeight);
+      this.stars.forEach(s=>{s.y+=s.s;if(s.y>innerHeight)s.y=0;
+        const a=.25+.55*Math.abs(Math.sin(s.tw+t));
+        cx.fillStyle=`rgba(150,170,255,${a})`;cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill();});
+      this.raf=requestAnimationFrame(loop);};
+    loop();}
+};
+</script>
