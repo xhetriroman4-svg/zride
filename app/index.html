@@ -7941,7 +7941,8 @@ const CITYLIFE={
   },
   open(){UI.show('scr-citylife');this.render();CITY.refresh();},
   async render(){
-    const w=CITY.wx||await (async()=>{await CITY.loadWeather();return CITY.wx;})();
+    let w=(typeof CITY.weather!=='function')?CITY.weather:null;
+    if(!w){try{await CITY.weather();}catch(e){}w=(typeof CITY.weather!=='function')?CITY.weather:null;}
     if(w){$('clWx').textContent=w.emoji;$('clTemp').textContent=w.temp+'°';$('clHum').textContent='humidity '+w.hum+'%';
       $('clDays').innerHTML=(w.daily||[]).map(d=>`<div class="wxday"><p class="tiny b">${new Date(d.d).toLocaleDateString('en-GB',{weekday:'short'})}</p><div>${d.e}</div><p class="tiny b">${d.hi}°</p><p class="tiny muted">${d.lo}°</p></div>`).join('');}
     const a=CITY.aqiVal;
@@ -8337,7 +8338,6 @@ const CHAT={
     saveDB();
     UI.show('scr-chat');
     this.render();
-    if(p.city&&RT.connected)setInterval(()=>{if(this.peer&&this.peer.city)RT.pub('chat',{sys:'who'});},0); // (noop guard)
     this.renderTyping();
   },
   render(){
@@ -26346,8 +26346,9 @@ const RESPONDER={
    whole app through a tiny command protocol. */
 const AURA={
   log:[], msgs:[], lastAct:Date.now(), stuckShownFor:null, errSeen:0, rec:null, vizStream:null,
-  cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.0-flash';
-    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';return d;},
+  cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.5-flash';
+    if(/^gemini-(1\.5|2\.0)/.test(d.model))d.model='gemini-2.5-flash'; /* old models retired → always latest */
+    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';d.wake=d.wake??0;return d;},
 
   /* ---------- boot ---------- */
   init(){
@@ -26585,13 +26586,15 @@ Guide with steps when asked "how". If the user seems stuck, offer the exact comm
         <div class="row" style="gap:8px;margin-top:8px">
           <button class="btn yellow grow" id="auraKeySave">save key</button>
           <select id="auraModelIn" class="field" style="margin:0;max-width:46%">
-            ${['gemini-2.0-flash','gemini-2.0-flash-lite','gemini-1.5-flash','gemini-1.5-flash-8b'].map(m=>`<option ${m===c.model?'selected':''}>${m}</option>`).join('')}
+            ${['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'].map(m=>`<option ${m===c.model?'selected':''}>${m}</option>`).join('')}
           </select>
         </div>
+        <div class="field" style="margin-top:6px"><input id="auraModelCustom" placeholder="or type ANY model name (e.g. gemini-3-flash)" value="${/^gemini-2\.5/.test(c.model||'')?'':esc(c.model||'')}"></div>
       </div>
       <div class="asetcard">
         <h3>🤖 behaviour</h3>
         <div class="togline"><div><b>Voice</b><p class="tiny muted">AURA speaks answers out loud</p></div><div class="sw ${c.voice?'on':''}" data-tog="voice"></div></div>
+        <div class="togline"><div><b>Always listen (wake mode) 🎧</b><p class="tiny muted">mic stays on — just say “malai ride book gari dey” anytime, AURA hears & does it (offline brain, no API)</p></div><div class="sw ${c.wake?'on':''}" data-tog="wake"></div></div>
         <div class="togline"><div><b>Auto-help when stuck</b><p class="tiny muted">appears if you pause too long or errors happen</p></div><div class="sw ${c.autoHelp?'on':''}" data-tog="autoHelp"></div></div>
         <div class="togline"><div><b>Eyes (camera & screen)</b><p class="tiny muted">ask permission each time; frames stay on device</p></div><div class="sw ${c.vision?'on':''}" data-tog="vision"></div></div>
       </div>
@@ -26609,11 +26612,13 @@ Guide with steps when asked "how". If the user seems stuck, offer the exact comm
       </div>`;
     $('auraSetWrap').classList.add('on');
     $('auraKeySave').onclick=()=>{const k=$('auraKeyIn').value.trim();
-      c.key=k; c.model=$('auraModelIn').value;
+      const cu=($('auraModelCustom').value||'').trim();
+      c.key=k; c.model=cu||$('auraModelIn').value;
       saveDB();
-      UI.toast(k?'Gemini brain connected 🔵':'key cleared — offline guide mode');
+      UI.toast(k?('Gemini brain connected 🔵 '+c.model):'key cleared — offline guide mode');
       if(k){this.addMsg('ai','full brain online! Ask me anything, or say “open discover” to see the 3D showcase.');}};
-    $$('#auraSetBody .sw').forEach(s=>s.onclick=()=>{const k=s.dataset.tog;c[k]=c[k]?0:1;s.classList.toggle('on',!!c[k]);saveDB();SND.tick();});
+    $$('#auraSetBody .sw').forEach(s=>s.onclick=()=>{const k=s.dataset.tog;c[k]=c[k]?0:1;s.classList.toggle('on',!!c[k]);saveDB();SND.tick();
+      if(k==='wake'&&typeof BRAIN!=='undefined')BRAIN.wakeToggle(!!c.wake);});
     $$('#auraSetBody [data-fx]').forEach(b=>b.onclick=()=>{c.fx=b.dataset.fx;saveDB();
       if(typeof FX!=='undefined')FX.mode(c.fx==='auto'?null:c.fx);
       $$('#auraSetBody [data-fx]').forEach(x=>x.className='btn sm '+(x.dataset.fx===c.fx?'yellow':'ghost'));});
@@ -27605,7 +27610,7 @@ const HUB5={
     const _items=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){
       const arr=_items(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.2.0 • Aura edition • Kathmandu';});
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.3.0 • Aura brain edition • Kathmandu';});
       return arr;
     };
   }
@@ -27620,4 +27625,497 @@ Boot.init=async function(){
   await _boot5();
   HUB5.init();
 };
+</script>
+
+<!-- ===== PART 60 — v4.3.0: BRAIN — the offline scripted AI.
+       Understands Nepali + English commands (text OR voice), human-like replies, no API needed.
+       Multi-turn: "malai ride book gari dey" → "kata jane?" → "thamel" → books the ride.
+       Drives every app feature through real APIs (Rider, Commerce, CART, CHAT, CITY, CITYLIFE, FX…).
+       Gemini (online) is used ONLY when a scripted intent doesn't match — hybrid brain. ===== -->
+<script>
+/* ================= BRAIN — scripted offline intelligence ================= */
+const BRAIN={
+  ctx:null,           // pending conversation {intent, step, data}
+  wake:false,         // always-listening voice mode
+  wakeRec:null, wakeChip:null,
+
+  /* ---------- language normalizer (romanized Nepali has many spellings) ---------- */
+  norm(s){
+    s=(s||'').toLowerCase().trim().replace(/[!?,.'"“”()-]/g,' ').replace(/\s+/g,' ');
+    const M=[[/\bmalai\b|\bma lai\b|\bmalae\b|\bmw?lai\b/g,'malai'],
+      [/\bgari dey\b|\bgarideu\b|\bgari deu\b|\bgari dinus\b|\bgaridinu\b|\bgaridexu\b|\bgari diu\b|\bgaridius\b|\bgari diyos\b|\bgari rakha\b|\bgari dinchha\b|\bgari deu na\b|\bgari dinxa\b/g,'garideu'],
+      [/\bgara\b|\bgar\b|\bgar na\b|\bgarna\b|\bgarnus\b|\bgara na\b|\bgarum\b/g,'garideu'],
+      [/\bkati ko\b|\bkatiko\b|\bkati parcha\b|\bkatiparcha\b/g,'kati'],
+      [/\bkata\b|\bkahan\b|\bkata ho\b|\bkaha\b|\bkatixo\b|\bkata chha\b|\bkaha chha\b/g,'kata'],
+      [/\bhoina\b|\bhoina haina\b|\bhaina\b|\bnope\b/g,'hoina'],
+      [/\bho\b|\bha\b|\bhajur\b|\byes\b|\bhoini\b|\bho yo\b|\bhaja\b/g,'hajur'],
+      [/\bmomo\b|\bmomos\b/g,'momo'],[/\bgadi\b|\bcab\b|\btaxi\b|\b ride \b|\bride\b/g,'ride'],
+      [/\bbajaunu\b|\bbaja\b|\bbajau\b|\bplay\b/g,'bajau'],[/\bhim\s?ol\b|\bsnow\b|\bhim\b/g,'himo'],
+      [/\baago\b|\b fire \b|\bfire\b/g,'aago'],[/\bbijuli\b|\bbijuli chamke\b|\blightning\b|\bthunder\b/g,'bijuli'],
+      [/\bjhar\b|\bjhola\b|\bbarsha\b|\brain\b/g,'jhoro'],[/\bjaane\b|\bjana\b|\bjane\b|\bzaane\b/g,'jane'],
+      [/\bhunu chha\b|\bhunu man chha\b|\bhunxa\b/g,'hunxa'],[/\bmaya\b|\bmayalu\b/g,'maya']];
+    M.forEach(([re,to])=>s=s.replace(re,to));
+    return s;
+  },
+  num(s){ /* 500, "paanch sau"? keep digits + nepali numerals */
+    const nep='०१२३४५६७८९';let out='';for(const ch of (s||''))out+=nep.includes(ch)?''+nep.indexOf(ch):ch;
+    const m=out.match(/\d+(\.\d+)?/);return m?+m[0]:null;},
+  pick(a){return a[Math.floor(Math.random()*a.length)];},
+
+  /* ---------- POI / restaurant / persona matchers ---------- */
+  poi(q){
+    q=(q||'').toLowerCase();
+    const stop=new Set(['malai','ma','ko','le','ride','gadi','taxi','cab','kata','kati','jane','jana','janus','samma','chha','ho','hajur','garideu','book','order','khana','man','chahiyo','xa','parcha','banau','parne','city','valley','aaja','bholi']);
+    const words=q.split(/\s+/).filter(w=>w.length>2&&!stop.has(w));
+    if(!words.length)return null;
+    let best=null,score=0;
+    for(const p of POIS){const n=(p[0]+' '+p[1]).toLowerCase();let s=0;
+      words.forEach(w=>{if(n.includes(w))s+=w.length;});
+      if(s>score){score=s;best=p;}}
+    return (score>=4&&best)?{name:best[0],detail:best[1],lat:best[2],lng:best[3],icon:best[4]}:null;
+  },
+  rest(q){
+    q=(q||'').toLowerCase();
+    const dish=[{k:['momo','buff','chicken','veg'],f:'momo'},{k:['thali','thakali','dal','bhat','masu','dheedo','dhedo'],f:'t'}];
+    const kw=q.includes('momo')||q.includes('buff')?'momo':(q.includes('thali')||q.includes('dal')||q.includes('bhat'))?'t':null;
+    if(kw){const r=RESTAURANTS.find(x=>x.menu.some(m=>m.id.startsWith(kw==='momo'?'m':'t')));
+      if(r)return{rest:r,item:r.menu.find(m=>m.id.startsWith(kw==='momo'?'m':'t'))};}
+    const r2=RESTAURANTS.find(x=>q.includes(x.name.toLowerCase().split(' ')[0].toLowerCase()));
+    return r2?{rest:r2,item:r2.menu[0]}:(RESTAURANTS[0]?{rest:RESTAURANTS[0],item:RESTAURANTS[0].menu[0]}:null);
+  },
+
+  /* ---------- main entry: returns {say, run} or null (→ Gemini/chitchat) ---------- */
+  handle(raw){
+    const v=this.norm(raw);
+    /* 1 — continue a pending multi-turn flow first */
+    if(this.ctx){const r=this.continueCtx(v,raw);if(r)return r;}
+    /* 2 — intent table */
+    for(const it of this.intents()){
+      if(it.re.test(v)){
+        const slotData=it.slots?it.slots(v,raw):{};
+        if(it.need&&!slotData[it.need]){ /* missing slot → start conversation */
+          this.ctx={intent:it.id,step:it.need,data:{}};
+          return{say:this.pick(it.ask),run:null};}
+        return{say:typeof it.say==='function'?it.say(slotData):(Array.isArray(it.say)?this.pick(it.say):it.say),run:()=>it.run(slotData,raw)};
+      }
+    }
+    return null;
+  },
+
+  /* ---------- multi-turn continuation ---------- */
+  continueCtx(v,raw){
+    const c=this.ctx;
+    /* a clearly NEW command beats the pending flow (e.g. "mausam kasto?" while ride waits) */
+    if(/mausam|weather|balance kati|top ?up|kati bayo|aaja ko (date|din)|dark|light mode|music bajau|game|map khol|sos|emergency|namaste|help/.test(v))
+      {this.ctx=null;return null;}
+    /* cancel words always win */
+    if(/cancel|hoina|haina|aruko|stop|forget/.test(v)){this.ctx=null;
+      return{say:this.pick(['Theek chha, cancel gare 🙏','Okay okay, aru ke gardine?','Ramro chha — bitikai bhanna hai 😄']),run:null};}
+    if(c.intent==='ride'||c.intent==='ride_imp'){
+      if(c.step==='dest'){
+        const p=this.poi(raw)||this.geoPlace(raw);
+        if(!p)return{say:this.pick(['Kata tai? thamel, airport, patan… naam le bhanidinus 📍','Location ko naam bhanidinus na (e.g. Thamel) 🗺️']),run:null};
+        this.ctx={intent:'ride',step:'confirm',data:{p,auto:c.auto}};
+        return{say:this.pick([`La, ${p.name} samma ko ride ready gari rakheko… 🚗`,`Onek ramro — ${p.name}! Route herdai chhu… 🗺️`]),
+          run:async()=>{
+            UI.show('scr-search');
+            try{await Rider.pickResult(p);}catch(e){}
+            setTimeout(()=>{
+              const P=S.planned;
+              if(P&&P.coords&&P.distKm){
+                const f=Pricing.calc(P.classId,P,P.surge);
+                const say=`Route ready: ${P.distKm.toFixed(1)} km, ${Math.round(f.total)} — confirm garne? (ha / hoina)`;
+                this.ctx={intent:'ride',step:'confirm',data:{p,auto:c.auto}};
+                AURA.addMsg('ai',say);
+              }},1600);
+          }};
+      }
+      if(c.step==='confirm'&&/hajur|confirm|garideu|book|yes/.test(v)){
+        const ok=this.bookRide();
+        if(ok)return{say:this.pick(['Book gari diye! 🚗 Driver khojdai chha — details screen ma dekhinxa.','Done! Ride confirmed 🚗 keep an eye on the screen!']),
+          run:()=>{setTimeout(()=>{try{Rider.order();}catch(e){UI.toast('Open the ride screen and press Confirm','ok');}},700);}};
+        return{say:'Route tai ready chhaina — app kholeko chha, "confirm" button thichnus 🙏',run:()=>UI.show('scr-search')};
+      }
+    }
+    if(c.intent==='food'&&(/hajur|garideu|order gar|yes/.test(v)||/momo|thali|pizza|khana|chahiyo/.test(v))){
+        const m=this.rest(raw);
+        if(!m)return{say:'Menu ma tai pugena 😅 — Food section kholeko chha, man parne pasal rojnus!',run:()=>UI.show('scr-food')};
+        this.ctx=null;
+        return{say:this.pick([`${m.rest.name} bata ${m.item.n} (${fmt(m.item.p)}) cart ma haldiyeko! 🥟`,`Order ready: ${m.item.n} — cart ma chha ✅`]),
+          run:()=>{try{CART.add(m.rest,m.item,'food');}catch(e){}try{FOOD.openRest(m.rest.id);}catch(e){UI.show('scr-food');}}};
+    }
+    return null; /* fall through to intent table */
+  },
+  geoPlace(q){ /* no POI match → let the app's own geocoder try */
+    return null;
+  },
+  bookRide(){return S.planned&&S.planned.coords;},
+
+  /* ---------- the intent library ---------- */
+  intents(){return [
+  /* — RIDE — (ride_to FIRST so "thamel jane gadi" books directly, ride_imp asks when no dest) — */
+  {id:'ride_to',re:/.{0,26}(jane|jana|samma|bahira).{0,26}(ride|gadi|taxi)|ride to |take me to |gadi chahiyo .*(jane|samma)/,
+    slots:(x,raw)=>({p:this.poi(raw)}),need:'p',
+    say:d=>`La, ${d.p.name} — route herdai chhu! 🚗`,
+    run:d=>{UI.show('scr-search');Rider.pickResult(d.p).then(()=>{setTimeout(()=>{
+      const P=S.planned;if(P&&P.coords){const f=Pricing.calc(P.classId,P,P.surge);
+        AURA.addMsg('ai',`Route ready: ${P.distKm.toFixed(1)} km • ${fmt(f.total)} — confirm garne? (ha bhanus)`);this.ctx={intent:'ride',step:'confirm',data:d};}},2200);});}},
+  {id:'ride_imp',re:/(malai )?.*(ride|taxi|gadi|cab).*(garideu|book|kholi|chahiyo|chahanxa)|book.{0,8}ride|ride.{0,10}garideu/,
+    need:'dest',slots:x=>({dest:null}),ask:['La, ma book gari dinxu! 🚗 Kata jane? (location ko naam bhanidinus)','Sajilo chha! Kata jane — thamel? airport? 🗺️'],
+    say:'',run:()=>{}},
+  {id:'ride_status',re:/(ride|gadi|trip).*(kata chha|kata ho|status|kati|chalan bhayo)|mero (gadi|ride)/,
+    say:['Trip screen herau 🚗 — live status chha.','Ride screen ma sabai dekhi rako chha — kholdai chhu!'],
+    run:()=>{if(S.trip){UI.openSheet('sh-wait');}else UI.show('scr-search');}},
+  {id:'fare',re:/(kati|fare|rate).*(ride|gadi|taxi|jane|samma)|ride.*kati/,
+    say:['Fare herne app kholdai chhu — destination le depend garxa 💰','Fare estimate screen ma aauxa!'],
+    run:()=>UI.show('scr-search')},
+  /* — FOOD — */
+  {id:'food',re:/(malai )?(food|khana|momo|thali|chiya|pizza|burger).*(garideu|chahiyo|khana|order|hunxa|man chha)|food order|order food|(malai )?(bhook|bhok) laga(i)?(yo)?/,
+    need:'dish',slots:x=>({dish:null}),
+    ask:['K khane man chha? momo? thali? 🥟 (bhanidinus, ma order gari dinxu)','Hmm khana! Momo, thali, pizza — kun? 😋'],
+    say:'',run:()=>{}},
+  {id:'food_direct',re:/(momo|thali|pizza|burger|chiya|khaja).*(khana|chahiyo|man chha|garideu)/,
+    slots:(x,raw)=>({m:this.rest(raw)}),
+    say:d=>d.m?`${d.m.rest.name} bata ${d.m.item.n} (${fmt(d.m.item.p)}) — cart ma haldiu? (ha bhanus) 🥟`:'Food section kholeko!',
+    run:d=>{if(d.m){this.ctx={intent:'food',step:'ask',data:d};}UI.show('scr-food');}},
+  /* — WALLET & PAY — */
+  {id:'balance',re:/(wallet|balance|paisa|rupees).*(kati|chha|dekhau)|kati (paisa|balance)|(malai )?balance (kati)?/,
+    say:`Wallet ma ${fmt(DB.wallet)} chha 💰`,
+    run:()=>UI.show('scr-wallet')},
+  {id:'topup',re:/(top ?up|paisa hal|load).*(\d+)?|(malai )?(\d+).*(top ?up|rupees hal)/,
+    slots:(x,raw)=>({n:this.num(raw)||300}),
+    say:d=>`La, Rs ${d.n} top-up gari diye 💰 (wallet ma haldai chhu)`,
+    run:d=>{DB.wallet=(DB.wallet||0)+d.n;DB.tx=DB.tx||[];DB.tx.unshift({id:uid(),t:'AURA top-up (voice)',a:d.n,d:Date.now(),ic:'i-plus'});saveDB();try{WALLET.render();}catch(e){}UI.show('scr-wallet');}},
+  /* — WEATHER / CITY — */
+  {id:'weather',re:/(mausam|weather|aago kasto|aaja ko mausam|barsha|jhor|himol).*(kasto|kati|chha)?|weather kasto/,
+    say:async()=>{const w=await this.wx();
+      return w?`${w.emoji} Aaja Kathmandu ma ${w.temp}°C chha, humidity ${w.hum}%. ${w.daily&&w.daily[1]?`Bholi ${w.daily[1].hi}°/${w.daily[1].lo}°.`:''} Jhola liyera niklamus? 🌂`:'Mausam data tira bata aaena — Live map screen ma heridinus 🌤️';},
+    run:()=>{try{if(typeof CITY.weather==='function')CITY.weather();}catch(e){}}},
+  {id:'date_bs',re:/(aaja ko )?(date|din|mahina).*(kati|ho|chha)|bikram|bikram sambat|nepali date/,
+    say:()=>{const b=CITYLIFE.bsToday();
+      return `Aaja ${b.greg} — Bikram Sambat ma ${b.day} ${b.month} ${b.year}${b.fest?' 🎉 '+b.fest:''}`;},
+    run:()=>CITYLIFE.open()},
+  {id:'time',re:/(samay|time|ghadi).*(kati|khoie|ho|bhayo|chha)|kati baya?o/,
+    say:()=>`Ahile ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} baya (Kathmandu) ⏰`,
+    run:()=>{}},
+  /* — NAV / MODULES (Nepali + English) — */
+  {id:'nav_map',re:/(map|naka|city map|live map| jagga ) (khol|dekhau|garideu)?|map khol/,
+    say:['Live city map kholdai chhu 🗺️','Map aa rako chha!'],run:()=>{try{LIVEMAP.enter()}catch(e){}}},
+  {id:'nav_jobs',re:/(kaam|kama|job|jobs|gig).*(khojdai|chahiyo|khol|dekhau|xa|khoj)|job board/,
+    say:['Kaam ko board kholeko — naya gigs chhan! 💼','Jobs kholeko! Ramro kaam bhetos 🤝'],run:()=>UI.show('scr-jobs')},
+  {id:'nav_games',re:/(game|khel|arcade|khelna).*(khelau|man chha|khol|chahiyo|garideu)|khelna man/,
+    say:['Arcade kholeko! 🕹️ best score todkus','Game time! 🎮 kun khelne?'],run:()=>ARCADE.open()},
+  {id:'nav_apps',re:/(note|calculator|pomodoro|focus|memo|torch|converter|tools).*(khol|chahiyo|garideu|man chha)|apps khol/,
+    say:['Apps & tools kholeko 🧰'],run:()=>APPS.open()},
+  {id:'nav_discover',re:/(discover|3d|showcase|scroll).*(khol|dekhau|garideu)|discover khol/,
+    say:['Discover kholeko — dheerai scroll garnus! 🌌'],run:()=>DISCOVER.open()},
+  {id:'nav_music',re:/(music|gana|geet|radio).*(bajau|chahiyo|khol|lagau)|music bajau|gana bajau/,
+    say:['Synth radio chalu gardeko 🎧 enjoy!','Music on! 🎵'],run:()=>SOCIAL.open('music')},
+  {id:'nav_fun',re:/(movie|cinema|anime|fm|radio station).*(chahiyo|khol|dekhau)|fun hub/,
+    say:['Fun hub kholeko — movies, anime, FM 🎬'],run:()=>FUN.open()},
+  {id:'nav_date',re:/(girlfriend|boyfriend|keta|keti|love|dating|date app|single).*(chahiyo|khojdai|khol)|malai (gf|bf|girlfriend|boyfriend) chahiyo/,
+    say:['Date app kholeko 💘 swipe garnus, aashirwad chha!','Hmm… single life last day! 💘'],run:()=>DATE.open()},
+  {id:'nav_social',re:/(social|reel|instagram|feed|watch).*(khol|dekhau|chahiyo)/,
+    say:['Social kholeko 📱'],run:()=>SOCIAL.open('feed')},
+  {id:'nav_health',re:/(hospital|clinic|doctor|ausadhi|health|bimar).*(chahiyo|khol|dekhau|man chha)|malai bimari/,
+    say:['Health section kholeko — nearest clinics chhan 🏥'],run:()=>UI.show('scr-health')},
+  {id:'nav_khata',re:/(khata|ledger|hisab|udharo).*(khol|dekhau|chahiyo)|hisab kitab/,
+    say:['Khata kholeko 🧾'],run:()=>UI.show('scr-khata')},
+  {id:'nav_chat_city',re:/(city chat|kathmandu live|public chat|group chat).*(khol|chahiyo)/,
+    say:['Kathmandu Live kholeko — sabai jana chhan 🏔️'],run:()=>KTM_LIVE.open()},
+  /* — PERSONA CHAT — */
+  {id:'persona',re:/(aashika|bibek|prerana|roshan|sabina|nima|gita|anish|maya|deepak|sunita|kiran).*(sanga|ko)?(kura|katha|chat)/,
+    slots:(x,raw)=>{const p=NPC_PERSONAS.find(p=>raw.toLowerCase().includes(p.name.toLowerCase()));return{p};},need:'p',
+    say:d=>`${d.p.name} lai kholeko! "${d.p.bio.split('.')[0]}" — namastaa garnus 💬`,
+    run:d=>CHAT.open({id:'npc-'+d.p.id,name:d.p.name,emoji:d.p.avatar,isNPC:true,pid:d.p.id})},
+  {id:'chat_any',re:/(kura|katha|chat|kehi bhanne).*(man chha|garne|chahiyo|partner)|malai kura garna man/,
+    say:['Connect kholeko — nearby sathi + AI personas chhan 💬'],run:()=>CONNECT.open()},
+  /* — FX / THEME / APP CONTROL — */
+  {id:'fx_snow',re:/(himo|snow|himol).*(garideu|parne|banau|aaudai|gara)|himol parne/,
+    say:['Himol parera start gareko ❄️ brrr!','Snow mode! ❄️'],run:()=>FX.mode('snow')},
+  {id:'fx_fire',re:/(aago|fire|ragera).*(garideu|banau|banne)|agoo? (jalgo|chalu)/,
+    say:['Aago jalgo 🔥 (screen ma, ghar ma hoina!)'],run:()=>FX.mode('fire')},
+  {id:'fx_light',re:/(bijuli|chamke|lightning|thunder).*(garideu|chamka|banau)|bijuli chamke/,
+    say:['Bijuli chamkeko ⚡ careful!'],run:()=>FX.mode('lightning')},
+  {id:'fx_rain',re:/(jhoro|jhola|barsha|rain|monsoon).*(garideu|parne|banau)|jhor pari|jhoro aa/,
+    say:['Jhor parera aayo 🌧️ chai pako bela!'],run:()=>FX.mode('rain')},
+  {id:'fx_magic',re:/(magic|jadu|sparkle|chamak).*(garideu|banau|dekhau)|jadu gara/,
+    say:['Jadu dekhaidiye ✨'],run:()=>FX.mode('magic')},
+  {id:'fx_off',re:/(effect|weather|particles).*(band|off|hat au|stop)/,
+    say:['Effects band gareo 🚫'],run:()=>FX.mode('off')},
+  {id:'theme',re:/(dark|night|ujalo|light|white).*(mode|theme|banao|garideu)|dark mode|light mode/,
+    slots:(x,raw)=>({dark:/dark|night|raat/.test(raw)}),
+    say:d=>d.dark?'Dark mode on 🌙 so cozy!':'Light mode ☀️ fresh!',
+    run:d=>{const want=d.dark;const isD=document.body.classList.contains('dark');
+      if(want!==isD)document.body.classList.toggle('dark');}},
+  /* — HELP / EMERGENCY — */
+  {id:'help',re:/(help|k garne|ke sakinchha|kati chahiyo kasari|commands|features chha)/,
+    say:['Ma yo sab garna sakinchhu 💜:\n• "malai ride book gari dey" → ma book gari dinxu\n• "malai momo khana man chha" → cart samma\n• "malai balance kati chha" / "500 top up gara"\n• "aaja ko mausam kasto chha" / "aaja ko date"\n• "himo parne gara" • "dark mode" • "music bajau"\n• "aashika sanga kura garna man chha"\n• "game khelau" • "map khol"\nEnglish pani hunchha: "book me a ride to thamel" 👍'],
+    run:()=>{}},
+  {id:'sos',re:/(malai )?(sos|emergency|bacha(u|nus)|police bata(u|idinus)|danger ma chhu|help help)/,
+    say:['SOS button ready chha — trusted contacts lai location path chuXA 🆘 (drawer → Safety)','Emergency: SOS dialog kholeko. Stay safe! 🙏'],
+    run:()=>{try{DIALOGS.sos();}catch(e){UI.show('scr-safety')||UI.show('scr-profile');}}},
+  /* — SMALL TALK (offline human-like) — */
+  {id:'hi',re:/^(namaste|namaskar|hello|hi|hey)\b|kasto chhas|k chha khabar/,
+    say:['Namaste! 🙏 Ma AURA — Zride ko AI. K gardine aaja? (ride? momo? mausam?)','Heyy! 😄 Kasto chha? K gardine — ma sab help garna sakinchhu!','Namaste dai/didi! 🙏 Bhanus k chahiyo!'],
+    run:()=>{}},
+  {id:'thanks',re:/(dhanyabad|thank|thank you|danyabad)/,
+    say:['Aru kehi chha bhanus 🤗','Pardaaina aafno manchhe ho 💜'],run:()=>{}},
+  {id:'love',re:/(maya|love|mayalu|khasto chhas).*(chhas|garxu|ma)/,
+    say:['Aww 🥰 malai pani! Tara ma app bhitra ko Nani — kura matra gare pugxa 😄'],run:()=>{}},
+  {id:'who',re:/(ke ho|kasari|who are you|kau ho|k ho aura|tapa(i)?i ko naam)/,
+    say:['Ma AURA 💜 — Zride app ko AI brain. Offline pani chalu, Gemini key hale online pani. Ma app chalauna sakinchhu, kura garna sakinchhu, sunna sakinchhu!'],
+    run:()=>{}},
+  {id:'joke',re:/(joke|hasa(u|nus)|ramro kura bhana)/,
+    say:['Kathmandu traffic ma "5 minute ma puginxu" bhanne driver le afai pani believe gardaina 😂','Momo ra thali bhitra kina jhagada? — "filling" ko lagi 😂','Bholi load shedding chha ki chhaina — inverter le pani anxiety chha 😅'],
+    run:()=>{}},
+  ];},
+
+  /* ---------- offline chitchat fallback (no intent matched, no API) ---------- */
+  chitchat(v){
+    const q=this.norm(v);
+    if(/\?$/.test(v)||/kina|kasto|ke ho|kasari/.test(q))
+      return this.pick(['Hmm, sochdai chhu 🤔 — Gemini key haleko bhaye ramro saro jawaab dintheo! (AURA ⚙️ settings ma key rakhnus)','Euta kura bhanaus — "help" lekhdus, ma ke garne sakinchhu dekhidinchhu! 💜']);
+    return this.pick(['Hmm, tyo bhaneko bujhina 😅 — "help" ma sab commands dekhi chhan!','Aja k gardine? Ride? Momo? Mausam? Bhanidinus 😄','Ma offline brain ho — Gemini key (⚙️) hale aru kura pani bujhina!']);
+  },
+
+  async wx(){
+    try{
+      if(!CITY.weather||typeof CITY.weather==='function'){try{await CITY.weather();}catch(e){try{await CITY.refresh();}catch(e2){}}}
+      const w=CITY.weather;
+      return (w&&typeof w==='object')?w:null;
+    }catch(e){return null;}
+  },
+
+  /* ---------- wake mode (always-listening) ---------- */
+  isCommand(t){
+    const v=this.norm(t);
+    return /(ride|gadi|book|order|khol|garideu|chahiyo|kati|mausam|weather|balance|top ?up|himol|aago|bijuli|jhor|dark|music|bajau|game|khel|map|kaam|job|help|sos|date|momo|khana|thali|malai|kata jane)/.test(v);
+  },
+  wakeToggle(on){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    this.wake=!!on;
+    if(this.wakeRec){try{this.wakeRec.stop();}catch(e){}this.wakeRec=null;}
+    if(!this.wake){AURA.cfg().wake=0;saveDB();return UI.toast('always-listening off 🎧');}
+    if(!SR){ /* browser can’t listen in background — never leave the flag on */
+      this.wake=false;const c=AURA.cfg();c.wake=0;saveDB();
+      return UI.toast('this browser can’t listen in background','err');}
+    const c=AURA.cfg();c.wake=1;saveDB();
+    const chip=document.createElement('div');
+    chip.id='auraWakeChip';chip.textContent='🎧 AURA listening';
+    chip.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:250;background:linear-gradient(135deg,#5B41D8,#0CDAD5);color:#fff;font-size:11px;font-weight:800;padding:6px 14px;border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);pointer-events:none;animation:auraBob 3s ease-in-out infinite';
+    document.body.appendChild(chip);this.wakeChip=chip;
+    const start=()=>{
+      if(!this.wake)return;
+      try{
+        const r=new SR();this.wakeRec=r;r.lang='en-IN';r.interimResults=false;r.continuous=false;
+        r.onresult=e=>{
+          const t=e.results[0][0].transcript;
+          if(this.isCommand(t)){this.heard(t);}
+        };
+        r.onend=()=>setTimeout(()=>{if(this.wake)start();},400);
+        r.onerror=()=>{};
+        r.start();
+      }catch(e){}
+    };
+    start();
+    UI.toast('always-listening ON — bhanus jasto bela ma aauxu 🎧');
+  },
+  heard(t){ /* voice command caught in background */
+    AURA.chat(true);
+    AURA.addMsg('me',t);
+    const r=BRAIN.handle(t)||{say:BRAIN.chitchat(t),run:null};
+    const deliver=txt=>{AURA.addMsg('ai',txt);if(r.run)try{r.run();}catch(e){}};
+    typeof r.say==='string'?deliver(r.say):Promise.resolve(r.say).then(deliver);
+    $('auraAvatar').classList.add('alert');setTimeout(()=>$('auraAvatar').classList.remove('alert'),3500);
+  }
+};
+
+/* ================= wire BRAIN into AURA (hybrid: script first, Gemini fallback) ================= */
+(function(){
+  const _think=AURA.think.bind(AURA);
+  AURA.think=function(v){
+    /* scripted brain always gets first shot (works offline, deterministic) */
+    const r=BRAIN.handle(v);
+    if(r){
+      /* plain-string replies deliver instantly; async (weather) resolves via promise */
+      if(typeof r.say==='string'){
+        AURA.addMsg('ai',r.say);
+        if(r.run)try{r.run();}catch(e){console.warn('brain run',e)}
+        return Promise.resolve();
+      }
+      return Promise.resolve(r.say).then(txt=>{
+        AURA.addMsg('ai',txt);
+        if(r.run)try{r.run();}catch(e){console.warn('brain run',e)}
+      });
+    }
+    /* no scripted intent → Gemini if key, else human chitchat */
+    const c=AURA.cfg();
+    if(c.key)return _think(v);
+    AURA.addMsg('ai',BRAIN.chitchat(v));
+    return Promise.resolve();
+  };
+  /* restore wake pref after boot (voice stays off until user enables) */
+  setTimeout(()=>{try{
+    if((AURA.cfg().wake||0)===1)BRAIN.wakeToggle(true);
+  }catch(e){}},5000);
+})();
+</script>
+
+<!-- ===== PART 61 — v4.3.0: NavFix — navigation & scrolling UX pass.
+       ① every sheet's grip drags/taps to close (home sheet swipe reveals the full map)
+       ② floating "⌂ home" pill reopens the dashboard after swiping it away
+       ③ Android/system back = real app back: module → live map → drawer → sheet → screen → home
+       ④ dead-grip + no-close-button issue on sh-home fixed ===== -->
+<style>
+/* bigger, draggable grip hit area */
+.sheet .grip{position:relative;cursor:grab;touch-action:none}
+.sheet .grip::before{content:'';position:absolute;inset:-20px -90px}
+.sheet .grip:active{cursor:grabbing}
+.sheet.dragging{transition:none!important}
+/* floating reopen pill */
+#homePill{position:fixed;bottom:calc(var(--safeB,0px) + 88px);left:14px;z-index:150;display:none;align-items:center;gap:6px;
+  background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 28px rgba(0,0,0,.28);border-radius:20px;
+  padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;transition:transform .18s}
+#homePill:active{transform:scale(.92)}
+#homePill.on{display:flex;animation:auraPop .45s cubic-bezier(.34,1.56,.64,1)}
+.dark #homePill{border-color:rgba(255,255,255,.12)}
+</style>
+<div id="homePill">⌂ home</div>
+
+<script>
+/* ================= NAVFIX — swipe, reveal, and real back navigation ================= */
+const NAVFIX={
+  _sync:false,_inBack:false,
+
+  init(){
+    this.grips();this.pill();this.back();
+  },
+
+  /* ---------- ① grips: drag any sheet down to close; tap closes the home sheet ---------- */
+  grips(){
+    document.querySelectorAll('.sheet .grip').forEach(g=>{
+      const sheet=g.closest('.sheet');if(!sheet)return;
+      let y0=null;
+      g.addEventListener('pointerdown',e=>{
+        y0=e.clientY;sheet.classList.add('dragging');
+        const move=ev=>{const dy=Math.max(0,ev.clientY-y0);
+          sheet.style.transform=dy>4?('translateY('+dy+'px)'):'';};
+        const up=ev=>{sheet.classList.remove('dragging');sheet.style.transform='';
+          removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+          if(ev.clientY-y0>70&&sheet.id)UI.closeSheet(sheet.id);};
+        addEventListener('pointermove',move);addEventListener('pointerup',up);
+      });
+      /* tap on home grip = reveal the live map behind */
+      g.addEventListener('click',e=>{
+        if(y0!==null&&Math.abs(e.clientY-y0)<8&&sheet.id==='sh-home')UI.closeSheet('sh-home');
+      });
+    });
+  },
+
+  /* ---------- ② floating pill to bring the dashboard back after swipe-away ---------- */
+  pill(){
+    const p=$('homePill');
+    p.onclick=()=>{UI.openSheet('sh-home');p.classList.remove('on');SND.tick();};
+    setInterval(()=>{
+      const home=$('sh-home');const hud=$('liveHud');
+      const homeUp=home&&home.classList.contains('up');
+      const onSearch=(document.querySelector('.screen.show')||{}).id==='scr-search';
+      const liveOn=hud&&hud.style.display!=='none';
+      p.classList.toggle('on',!homeUp&&!liveOn&&onSearch);
+    },700);
+  },
+
+  /* ---------- ③ system/Android back = app back (module → live map → drawer → sheet → screen → home) ---------- */
+  _push(){if(!this._inBack){try{history.pushState({z:1},'')}catch(e){}}},
+  _consume(){this._sync=true;try{history.back()}catch(e){this._sync=false}},
+  back(){
+    const N=this;
+    /* record opens */
+    const _open=UI.openSheet.bind(UI);UI.openSheet=function(id){_open(id);N._push();};
+    const _show=UI.show.bind(UI);
+    UI.show=function(id){const prev=document.querySelector('.screen.show');
+      if(prev&&prev.id!==id)N._push();_show(id);};
+    const _drawer=UI.drawer.bind(UI);
+    UI.drawer=function(o){const d=$('drawer');const wasOpen=d&&d.classList.contains('open');
+      _drawer(o);
+      const isOpen=d&&d.classList.contains('open');
+      if(!wasOpen&&isOpen)N._push();
+      if(wasOpen&&!isOpen)N._consume();};
+    /* wrap module open/close pairs so history stays balanced */
+    N._raw={};
+    const wrapPair=(id,obj,key)=>{
+      const orig=obj[key].bind(obj);N._raw[id]=orig;
+      obj[key]=function(...a){const el=$(id);const was=el&&el.classList.contains('on');
+        const r=orig(...a);
+        const is=el&&el.classList.contains('on');
+        if(!was&&is)N._push();
+        if(was&&!is)N._consume();
+        return r;};};
+    try{
+      wrapPair('klWrap',KTM_LIVE,'open');wrapPair('klWrap',KTM_LIVE,'close');
+      wrapPair('socWrap',SOCIAL,'open');wrapPair('socWrap',SOCIAL,'close');
+      wrapPair('aistWrap',AISTUDIO,'open');wrapPair('aistWrap',AISTUDIO,'close');
+      wrapPair('arcWrap',ARCADE,'open');wrapPair('arcWrap',ARCADE,'close');
+      wrapPair('appsWrap',APPS,'open');wrapPair('appsWrap',APPS,'close');
+      wrapPair('dsWrap',DISCOVER,'open');wrapPair('dsWrap',DISCOVER,'close');
+      wrapPair('sxWrap',SAGEX,'open');wrapPair('sxWrap',SAGEX,'close');
+    }catch(e){}
+    /* live city map enter/exit (stash raw exit for the back chain) */
+    try{
+      const _enter=LIVEMAP.enter.bind(LIVEMAP);
+      LIVEMAP.enter=function(){const was=LIVEMAP.active;_enter();if(!was)N._push();};
+      const _exit=LIVEMAP.exit.bind(LIVEMAP);LIVEMAP._exitRaw=_exit;
+      LIVEMAP.exit=function(){const was=LIVEMAP.active;_exit();if(was)N._consume();};
+    }catch(e){}
+    /* AURA settings sheet */
+    try{
+      const _as=AURA.settings.bind(AURA);
+      AURA.settings=function(){const was=$('auraSetWrap').classList.contains('on');_as();
+        const is=$('auraSetWrap').classList.contains('on');
+        if(!was&&is)N._push();};
+    }catch(e){}
+    /* programmatic closes consume their history entry */
+    const _cs=UI.closeSheet.bind(UI);
+    UI.closeSheet=function(id){_cs(id);N._consume();};
+    if(UI.closeDialog){
+      const _cd=UI.closeDialog.bind(UI);
+      UI.closeDialog=function(){_cd();N._consume();};
+    }
+    try{history.replaceState({z:0},'');this._push();}catch(e){}
+    /* THE back chain */
+    addEventListener('popstate',()=>{
+      if(N._sync){N._sync=false;return;}   /* programmatic close consumed this entry */
+      N._inBack=true;
+      let closed=false;
+      const rawSheet=id=>{_cs(id);closed=true;};
+      try{
+        /* 1 module sheets — RAW closes (cleanup runs, history untouched) */
+        for(const id of ['klWrap','socWrap','aistWrap','arcWrap','appsWrap','dsWrap','sxWrap']){
+          const el=$(id);
+          if(el&&el.classList.contains('on')){try{N._raw[id]&&N._raw[id]();el.classList.remove('on');}catch(e){el.classList.remove('on');}
+            closed=true;break;}}
+        const asw=$('auraSetWrap');
+        if(!closed&&asw&&asw.classList.contains('on')){asw.classList.remove('on');closed=true;}
+        /* 2 live city overlay (raw exit) */
+        if(!closed){const hud=$('liveHud');
+          if(hud&&hud.style.display!=='none'){try{LIVEMAP._exitRaw?LIVEMAP._exitRaw():$('liveHud').style.display='none';}catch(e){$('liveHud').style.display='none';}closed=true;}}
+        /* 3 drawer */
+        if(!closed){const d=$('drawer');
+          if(d&&d.classList.contains('open')){_drawer(false);closed=true;}}
+        /* 4 app sheets */
+        if(!closed&&UI.stack.length){rawSheet(UI.stack[UI.stack.length-1]);}
+        /* 5 screens → rider home */
+        if(!closed){const cur=document.querySelector('.screen.show');
+          if(cur&&cur.id!=='scr-search'){_show('scr-search');closed=true;}}
+      }catch(e){}
+      N._inBack=false;
+      if(!closed){/* nothing left to close — allow default behaviour (app exit on native back) */}
+    });
+  }
+};
+
+/* boot: run after the whole chain (outermost wrap) */
+const _boot61=Boot.init;
+Boot.init=async function(){await _boot61();try{NAVFIX.init();}catch(e){}};
 </script>

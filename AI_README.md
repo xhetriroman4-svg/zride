@@ -7,6 +7,33 @@
 > (every feature by part), `docs/CODE_MAP.md` (file map + add-a-module recipe),
 > `docs/CONTINUE_PROMPT.md` (the copy-paste prompt for a brand-new chat).
 
+## v4.3.0 — Aura brain edition (2026-12-26)
+
+**The offline AI brain (p60) — works with NO API key, in Nepali and English:**
+- **BRAIN** — scripted intelligence wrapped into AURA: 40 intents (rides, food, wallet, weather,
+  BS date, time, FX, theme, music, personas, dating, jobs, help, SOS, small talk…), a romanized-
+  Nepali normalizer ("gari dey/garideu/gara/garna" → one token), multi-turn slot filling — the
+  exact flow the user asked for: "malai ride book gari dey" → "Kata jane?" → "thamel" → route +
+  fare → "ha" → **Rider.order() actually books the trip**; "malai momo khana man chha" → dish
+  question → cart filled at the real restaurant. Human-like randomized Nepali-English replies.
+- **Always-listening wake mode** — mic stays on (opt-in, AURA settings 🎧 toggle): say
+  "malai food book gari dey" from any screen and AURA hears, replies, and does it. Command-gated
+  (ignores non-commands); auto-restarts recognition; survives reloads via cfg.
+- **Hybrid**: scripted brain answers first (instant, offline); only unmatched inputs go to
+  Gemini (now **gemini-2.5-flash** by default — old 1.5/2.0 models auto-upgrade; any model name
+  typeable in settings). No key → human-like offline chitchat fallback.
+- **NavFix (p61)** — every sheet's grip DRAGS DOWN to close (home sheet now swipeable to reveal
+  the full map + tap-grip to close + "⌂ home" floating pill to reopen); **Android/system back is
+  real app-back**: module → live map → drawer → sheet → screen → home (history-balanced pushes).
+- Two long-hidden bugs fixed: catastrophic-backtracking regex (page freeze on longer inputs) and
+  a `setInterval(…,0)` landmine in city chat (now RT connects in sandbox), plus the citylife
+  weather card reading non-existent `CITY.wx`/`loadWeather` (now uses `CITY.weather` data).
+
+**Verified:** `test_v43.sh` 39/39 (ride flow → real booking, food → real cart, wallet top-up,
+BS date, live weather reply, FX/theme/music/persona by voice, wake gate, grip/pill, back chain,
+6 screens' back buttons, scrollables) + `test_v4.sh` 44/44 + `test_v35.sh` 31/31 regressions,
+65 script blocks parse, zero console errors on fresh boot.
+
 ## v4.2.0 — Aura edition (2026-12-26)
 
 **New modules (6 parts, p54–p59):**
@@ -51,19 +78,21 @@
 
 ## 0. NEW-CHAT QUICK START (read this, then continue)
 
-**State at handoff**: v4.2.0 (versionCode 12) — everything up to v4.1 (see below) PLUS the Aura
-edition (p54–p59): AURA the Gemini-powered AI guide (voice, vision, stuck detection, app control),
-FX effects engine (snow/rain/fire/lightning/magic + 3D tilt + tap bursts), Arcade (6 new games),
-Apps (notes/calc/focus/memos/torch/convert), Discover (Apple-style 3D scroll showcase), HUB5
-wiring. All 63 script blocks syntax-checked; `test_v42.sh` (33) + `test_v4.sh` (44) + `test_v35.sh`
-(31) green, zero console errors on fresh boot, dashboard = 39 tiles. See `PROJECT_STATUS.md` §4
-for the pending roadmap (KTM POI scraping, AURA brain deepening).
+**State at handoff**: v4.3.0 (versionCode 13) — everything up to v4.2 (see below) PLUS the Aura
+brain edition (p60–p61): the offline scripted BRAIN (40 Nepali/English intents, multi-turn ride &
+food booking flows that drive the real app), always-listening wake mode, Gemini default upgraded
+to gemini-2.5-flash (any model name typeable), and NavFix (grip drag-to-close + home sheet swipe
+reveals the map + "⌂ home" pill + full Android back chain). All 65 script blocks parse;
+`test_v43.sh` (39) + `test_v4.sh` (44) + `test_v35.sh` (31) green, zero console errors on fresh
+boot, dashboard = 39 tiles. The repo is pushed to GitHub (`xhetriroman4-svg/zride`, main) —
+`docs/CONTINUE_PROMPT.md` is the copy-paste prompt to continue from it in a new chat. See
+`PROJECT_STATUS.md` §4 for the pending roadmap.
 
 **Verify in 60 seconds** (do this before touching anything):
 ```bash
 cd /home/z/my-project && python3 scripts/build_app.py   # → "OK index.html ~1.8 MB, all 125 key ids present"
-bash scripts/test_v42.sh 2>&1 | grep -E '^==|✗|SUITE'   # → all 33 checks, no ✗
-android-sdk/build-tools/34.0.0/aapt2 dump badging app/build/Zride.apk | grep ^package  # → versionCode='12' versionName='4.2.0'
+bash scripts/test_v43.sh 2>&1 | grep -E '^==|✗|SUITE'   # → all 39 checks, no ✗
+android-sdk/build-tools/34.0.0/aapt2 dump badging app/build/Zride.apk | grep ^package  # → versionCode='13' versionName='4.3.0'
 ```
 If all pass, the checkpoint is intact — build on it. If not, re-run `bash scripts/build_apk.sh`.
 

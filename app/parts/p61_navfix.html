@@ -1,0 +1,157 @@
+<!-- ===== PART 61 — v4.3.0: NavFix — navigation & scrolling UX pass.
+       ① every sheet's grip drags/taps to close (home sheet swipe reveals the full map)
+       ② floating "⌂ home" pill reopens the dashboard after swiping it away
+       ③ Android/system back = real app back: module → live map → drawer → sheet → screen → home
+       ④ dead-grip + no-close-button issue on sh-home fixed ===== -->
+<style>
+/* bigger, draggable grip hit area */
+.sheet .grip{position:relative;cursor:grab;touch-action:none}
+.sheet .grip::before{content:'';position:absolute;inset:-20px -90px}
+.sheet .grip:active{cursor:grabbing}
+.sheet.dragging{transition:none!important}
+/* floating reopen pill */
+#homePill{position:fixed;bottom:calc(var(--safeB,0px) + 88px);left:14px;z-index:150;display:none;align-items:center;gap:6px;
+  background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 28px rgba(0,0,0,.28);border-radius:20px;
+  padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;transition:transform .18s}
+#homePill:active{transform:scale(.92)}
+#homePill.on{display:flex;animation:auraPop .45s cubic-bezier(.34,1.56,.64,1)}
+.dark #homePill{border-color:rgba(255,255,255,.12)}
+</style>
+<div id="homePill">⌂ home</div>
+
+<script>
+/* ================= NAVFIX — swipe, reveal, and real back navigation ================= */
+const NAVFIX={
+  _sync:false,_inBack:false,
+
+  init(){
+    this.grips();this.pill();this.back();
+  },
+
+  /* ---------- ① grips: drag any sheet down to close; tap closes the home sheet ---------- */
+  grips(){
+    document.querySelectorAll('.sheet .grip').forEach(g=>{
+      const sheet=g.closest('.sheet');if(!sheet)return;
+      let y0=null;
+      g.addEventListener('pointerdown',e=>{
+        y0=e.clientY;sheet.classList.add('dragging');
+        const move=ev=>{const dy=Math.max(0,ev.clientY-y0);
+          sheet.style.transform=dy>4?('translateY('+dy+'px)'):'';};
+        const up=ev=>{sheet.classList.remove('dragging');sheet.style.transform='';
+          removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+          if(ev.clientY-y0>70&&sheet.id)UI.closeSheet(sheet.id);};
+        addEventListener('pointermove',move);addEventListener('pointerup',up);
+      });
+      /* tap on home grip = reveal the live map behind */
+      g.addEventListener('click',e=>{
+        if(y0!==null&&Math.abs(e.clientY-y0)<8&&sheet.id==='sh-home')UI.closeSheet('sh-home');
+      });
+    });
+  },
+
+  /* ---------- ② floating pill to bring the dashboard back after swipe-away ---------- */
+  pill(){
+    const p=$('homePill');
+    p.onclick=()=>{UI.openSheet('sh-home');p.classList.remove('on');SND.tick();};
+    setInterval(()=>{
+      const home=$('sh-home');const hud=$('liveHud');
+      const homeUp=home&&home.classList.contains('up');
+      const onSearch=(document.querySelector('.screen.show')||{}).id==='scr-search';
+      const liveOn=hud&&hud.style.display!=='none';
+      p.classList.toggle('on',!homeUp&&!liveOn&&onSearch);
+    },700);
+  },
+
+  /* ---------- ③ system/Android back = app back (module → live map → drawer → sheet → screen → home) ---------- */
+  _push(){if(!this._inBack){try{history.pushState({z:1},'')}catch(e){}}},
+  _consume(){this._sync=true;try{history.back()}catch(e){this._sync=false}},
+  back(){
+    const N=this;
+    /* record opens */
+    const _open=UI.openSheet.bind(UI);UI.openSheet=function(id){_open(id);N._push();};
+    const _show=UI.show.bind(UI);
+    UI.show=function(id){const prev=document.querySelector('.screen.show');
+      if(prev&&prev.id!==id)N._push();_show(id);};
+    const _drawer=UI.drawer.bind(UI);
+    UI.drawer=function(o){const d=$('drawer');const wasOpen=d&&d.classList.contains('open');
+      _drawer(o);
+      const isOpen=d&&d.classList.contains('open');
+      if(!wasOpen&&isOpen)N._push();
+      if(wasOpen&&!isOpen)N._consume();};
+    /* wrap module open/close pairs so history stays balanced */
+    N._raw={};
+    const wrapPair=(id,obj,key)=>{
+      const orig=obj[key].bind(obj);N._raw[id]=orig;
+      obj[key]=function(...a){const el=$(id);const was=el&&el.classList.contains('on');
+        const r=orig(...a);
+        const is=el&&el.classList.contains('on');
+        if(!was&&is)N._push();
+        if(was&&!is)N._consume();
+        return r;};};
+    try{
+      wrapPair('klWrap',KTM_LIVE,'open');wrapPair('klWrap',KTM_LIVE,'close');
+      wrapPair('socWrap',SOCIAL,'open');wrapPair('socWrap',SOCIAL,'close');
+      wrapPair('aistWrap',AISTUDIO,'open');wrapPair('aistWrap',AISTUDIO,'close');
+      wrapPair('arcWrap',ARCADE,'open');wrapPair('arcWrap',ARCADE,'close');
+      wrapPair('appsWrap',APPS,'open');wrapPair('appsWrap',APPS,'close');
+      wrapPair('dsWrap',DISCOVER,'open');wrapPair('dsWrap',DISCOVER,'close');
+      wrapPair('sxWrap',SAGEX,'open');wrapPair('sxWrap',SAGEX,'close');
+    }catch(e){}
+    /* live city map enter/exit (stash raw exit for the back chain) */
+    try{
+      const _enter=LIVEMAP.enter.bind(LIVEMAP);
+      LIVEMAP.enter=function(){const was=LIVEMAP.active;_enter();if(!was)N._push();};
+      const _exit=LIVEMAP.exit.bind(LIVEMAP);LIVEMAP._exitRaw=_exit;
+      LIVEMAP.exit=function(){const was=LIVEMAP.active;_exit();if(was)N._consume();};
+    }catch(e){}
+    /* AURA settings sheet */
+    try{
+      const _as=AURA.settings.bind(AURA);
+      AURA.settings=function(){const was=$('auraSetWrap').classList.contains('on');_as();
+        const is=$('auraSetWrap').classList.contains('on');
+        if(!was&&is)N._push();};
+    }catch(e){}
+    /* programmatic closes consume their history entry */
+    const _cs=UI.closeSheet.bind(UI);
+    UI.closeSheet=function(id){_cs(id);N._consume();};
+    if(UI.closeDialog){
+      const _cd=UI.closeDialog.bind(UI);
+      UI.closeDialog=function(){_cd();N._consume();};
+    }
+    try{history.replaceState({z:0},'');this._push();}catch(e){}
+    /* THE back chain */
+    addEventListener('popstate',()=>{
+      if(N._sync){N._sync=false;return;}   /* programmatic close consumed this entry */
+      N._inBack=true;
+      let closed=false;
+      const rawSheet=id=>{_cs(id);closed=true;};
+      try{
+        /* 1 module sheets — RAW closes (cleanup runs, history untouched) */
+        for(const id of ['klWrap','socWrap','aistWrap','arcWrap','appsWrap','dsWrap','sxWrap']){
+          const el=$(id);
+          if(el&&el.classList.contains('on')){try{N._raw[id]&&N._raw[id]();el.classList.remove('on');}catch(e){el.classList.remove('on');}
+            closed=true;break;}}
+        const asw=$('auraSetWrap');
+        if(!closed&&asw&&asw.classList.contains('on')){asw.classList.remove('on');closed=true;}
+        /* 2 live city overlay (raw exit) */
+        if(!closed){const hud=$('liveHud');
+          if(hud&&hud.style.display!=='none'){try{LIVEMAP._exitRaw?LIVEMAP._exitRaw():$('liveHud').style.display='none';}catch(e){$('liveHud').style.display='none';}closed=true;}}
+        /* 3 drawer */
+        if(!closed){const d=$('drawer');
+          if(d&&d.classList.contains('open')){_drawer(false);closed=true;}}
+        /* 4 app sheets */
+        if(!closed&&UI.stack.length){rawSheet(UI.stack[UI.stack.length-1]);}
+        /* 5 screens → rider home */
+        if(!closed){const cur=document.querySelector('.screen.show');
+          if(cur&&cur.id!=='scr-search'){_show('scr-search');closed=true;}}
+      }catch(e){}
+      N._inBack=false;
+      if(!closed){/* nothing left to close — allow default behaviour (app exit on native back) */}
+    });
+  }
+};
+
+/* boot: run after the whole chain (outermost wrap) */
+const _boot61=Boot.init;
+Boot.init=async function(){await _boot61();try{NAVFIX.init();}catch(e){}};
+</script>

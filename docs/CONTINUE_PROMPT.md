@@ -1,44 +1,68 @@
-# CONTINUE PROMPT — copy everything below this line into a NEW chat
+# CONTINUE PROMPT — copy everything below the line into a NEW chat
 
 ---
 
-Clone my Zride app and continue developing it.
+Continue developing my Zride app — the repo is on GitHub at
+**github.com/xhetriroman4-svg/zride** (public, so cloning needs no token).
 
-**1. Get the code** (replace `YOUR_PAT` with your GitHub personal access token; if the repo is already public you can drop the token part):
+**1. Get the code:**
 ```
-cd /home/z/my-project && rm -rf app scripts tools docs *.md && \
-git clone https://YOUR_PAT@github.com/xhetriroman4-svg/zride.git . && git log --oneline -3
+cd /home/z/my-project && rm -rf app scripts tools docs *.md .env && \
+git clone https://github.com/xhetriroman4-svg/zride.git . && git log --oneline -3
 ```
-If the clone says the directory isn't empty, run `git clone https://github.com/xhetriroman4-svg/zride.git /tmp/zride && cp -r /tmp/zride/. .` instead. Everything lives in `app/parts/` (59 part files) — one `python3 scripts/build_app.py` rebuilds the single-file `app/index.html`.
+(If the clone complains the directory isn't empty: `git clone https://github.com/xhetriroman4-svg/zride.git /tmp/zride && cp -r /tmp/zride/. .`)
+Everything lives in `app/parts/` (61 part files). One `python3 scripts/build_app.py` rebuilds the
+single-file `app/index.html` (~1.8 MB, all 125 key ids).
 
-**2. Know the project instantly** — read these three files first, in this order:
-1. `docs/FEATURES.md` — every feature ever built, part by part (59 parts → one app)
-2. `docs/CODE_MAP.md` — where every piece of code lives + how to add a module correctly
-3. `PROJECT_STATUS.md` — current state (v4.2.0, versionCode 12) + what's pending
+**2. Know the project instantly — read these three, in order:**
+1. `AI_README.md` — full handoff: vision, conventions, every version's feature list, gotchas
+2. `docs/FEATURES.md` — every feature ever built, part by part (61 parts)
+3. `docs/CODE_MAP.md` — where every piece of code lives + the add-a-module recipe + the
+   gotchas list (module object names, CITY.weather shadowing, regex rules, curly-quote trap)
 
-It's "Zride" — a Kathmandu super-app (rides, food, jobs, dating, live city map, social, AI studio, games, tools) built as a parts-pipeline into ONE offline-first self-contained index.html, wrapped in an Android WebView APK. Core stack: pure JS modules (`const MOD={init,open}`), Leaflet/OSM maps, MQTT/PeerJS realtime, no paid APIs.
+It's "Zride" — a Kathmandu super-app (rides, food, jobs, dating, live city map, social, AI
+studio, games, tools, offline AI brain) built as a parts pipeline into ONE self-contained
+index.html, wrapped in an Android WebView APK. Pure JS modules (`const MOD={init,open,close}`),
+Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.3.0 (versionCode 13)**.
 
-**3. Verify the checkpoint before touching anything** (should print all-OK):
+**3. Verify the checkpoint before touching anything:**
 ```
-cd /home/z/my-project && python3 scripts/build_app.py    # → "OK index.html …, all 125 key ids present"
-node -e "const s=[...fs=require('fs').readFileSync('app/index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)];let b=0;s.forEach(x=>{try{new Function(x[1])}catch(e){b++}});console.log(b?'BAD':'all '+s.length+' scripts parse OK')"
-bash scripts/test_v42.sh   # 33 checks; then bash scripts/test_v4.sh (44) and scripts/test_v35.sh (31)
+cd /home/z/my-project && python3 scripts/build_app.py     # → "OK index.html …, all 125 key ids present"
+bash scripts/test_v43.sh 2>&1 | grep -E '^==|✗|SUITE'      # → 39 checks green
+# then bash scripts/test_v4.sh (44) and scripts/test_v35.sh (31) — must stay green too
 ```
 
-**4. Rules while developing**
-- Edit part files only (`app/parts/pNN_*.html`), never the built `app/index.html`; rebuild with `scripts/build_app.py`.
-- Follow the hub pattern: newest wiring lives in `p59_hub5.html` (DASH.tiles / DRAWER.render / ASSIST.send / Boot.init wraps) — see `docs/CODE_MAP.md` for the exact recipe.
-- Every new feature MUST be added to `docs/FEATURES.md` + `AI_README.md` state block + `PROJECT_STATUS.md`, bump `versionCode` in `app/android/AndroidManifest.xml`, extend the newest test suite, and keep ALL suites green with zero console errors.
-- AURA (p54) is the in-app AI: Gemini BYO key (settings sheet), voice, camera/screen vision, stuck detection, and a command protocol that can drive the whole app — route any new "AI controls the app" work through `AURA.cmd()`.
+**4. The AI brain (read this before any AI-related work)**
+- `BRAIN` (p60) is the offline scripted AI: 40 Nepali/English intents + multi-turn slot filling,
+  wired into `AURA.think()` — scripted answers always run FIRST (offline, instant); only
+  unmatched inputs go to Gemini (default **gemini-2.5-flash**, key in AURA ⚙️ settings).
+- It can drive the whole app: ride booking end-to-end (`Rider.pickResult` + `Rider.order()`),
+  food cart (`CART.add` + `FOOD.openRest`), wallet, FX, theme, navigation, persona chat.
+- Always-listening wake mode: AURA settings → 🎧 toggle (`BRAIN.wakeToggle`).
+- To add AI control over a NEW feature: add an intent to `BRAIN.intents()` (regex + say + run)
+  — see existing entries for the pattern; keep regexes linear (NO `(.+){0,26}`).
+
+**5. Rules while developing**
+- Edit part files only, never the built index.html; rebuild with `scripts/build_app.py`.
+- Follow the hub pattern; the newest wiring hub is `p59_hub5.html` (`docs/CODE_MAP.md` recipe).
+- After building, ALWAYS open the page in a browser and check console errors — node's syntax
+  check is not sufficient (it passed a curly-quote error the browser rejected).
+- Every new feature MUST be added to `docs/FEATURES.md` + `AI_README.md` + `PROJECT_STATUS.md`,
+  bump `versionCode` in `app/android/AndroidManifest.xml`, extend the newest test suite, and
+  keep ALL suites green with zero console errors (standing user rule).
 - Never add demo/simulation wording to user-visible text; keep everything offline-capable.
 
-**5. Pending roadmap** (from `PROJECT_STATUS.md` §4): real Kathmandu POI scraping (OSM shops/jobs per location with call/WhatsApp links), a "brain" upgrade for AURA (deeper auto-control), then your next idea.
+**6. Publishing to GitHub** — ask me for my personal access token (GitHub → Settings →
+Developer settings → Personal access tokens) and push with:
+`git push --force https://<TOKEN>@github.com/xhetriroman4-svg/zride.git main`
+(The repo history starts from my local restore commits; force-push is expected.)
 
-After finishing any work: commit (`git add -A && git commit -m "Zride v… — …"`) and push to `origin main`.
+**7. Pending roadmap** (`PROJECT_STATUS.md` §4): real Kathmandu POI data on the map (OSM
+scrape: shops/jobs with call & WhatsApp buttons) → more BRAIN command verbs (edit listings,
+post jobs, khata entries, schedule rides) → AURA proactive role coaching.
 
 ---
 
 ## How to use this prompt
-1. In a fresh chat, paste the whole block above (from "Clone my Zride app…").
-2. Replace `YOUR_PAT` — create one at github.com → Settings → Developer settings → Personal access tokens (repo scope). Optional: ask the chat session to push after each milestone, which keeps GitHub authoritative.
-3. What the receiving session will do: clone → read the three docs → run the 60-second verify → continue exactly from the checkpoint with full knowledge of conventions and history.
+Paste the block above into a fresh chat. It clones the public repo (no token needed), reads
+the docs, runs the 60-second verify, and continues exactly from the v4.3.0 checkpoint.

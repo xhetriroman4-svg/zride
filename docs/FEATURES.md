@@ -75,7 +75,7 @@ add/change a feature — it is the memory of the project.
 | p52 | BIZ role entry |
 | p53 | role wiring, emergency tile, SOS→dispatch feed |
 
-## Aura edition v4.2 (p54–p59) — NEW
+## Aura edition v4.2 (p54–p59)
 | Part | Features |
 |---|---|
 | p54 | **AURA** — AI brain: Gemini chat (BYO free key, visible settings), voice talk (speech synthesis) & listen (recognition), eyes (camera + screen share → frame → Gemini vision), watches clicks/screens, stuck detection (45 s idle / errors → proactive help), offline rule-based guide, command driver: open/back/drawer/theme/wallet/fx; anime SVG avatar with blink/talk/glow/aura-ring |
@@ -83,10 +83,16 @@ add/change a feature — it is the memory of the project.
 | p56 | **Arcade** — 6 new games: Whack-a-Momo, KTM Runner, Pong vs AI, Space Defense, Mini-Mines (flag on long-press), Word KTM; shared high-score board |
 | p57 | **Apps** — Notes (search/pin), Calculator (guarded eval), Pomodoro (work/rest ring), Voice memos (MediaRecorder), Torch (+strobe), Converter (incl. tola/ana) |
 | p58 | **Discover** — Apple-style 3D scroll showcase: rotating 3D phone, parallax orbs, sticky horizontal 3D card strip, IO reveals, count-up stats, SVG draw, starfield canvas |
-| p59 | hub5 wiring: 4 new tiles (AURA, Discover, Arcade, Apps), drawer rows, assistant intents, version strings v4.2.0 |
+| p59 | hub5 wiring: 4 new tiles (AURA, Discover, Arcade, Apps), drawer rows, assistant intents, version strings |
+
+## Aura brain edition v4.3 (p60–p61) — NEW
+| Part | Features |
+|---|---|
+| p60 | **BRAIN** — the offline scripted AI (no API needed): 40 intents in Nepali + English, romanized-Nepali normalizer, multi-turn slot filling that drives the real app ("malai ride book gari dey" → "kata jane?" → "thamel" → fare → "ha" → Rider.order() books the trip; "malai momo khana man chha" → real restaurant cart), live-data replies (weather via met.no, BS date, wallet balance), FX/theme/navigation by voice, persona chat opener, human-like randomized replies + offline chitchat fallback; **always-listening wake mode** (opt-in 🎧 toggle: mic stays on, command-gated, auto-restart); Gemini fallback for unmatched inputs (default gemini-2.5-flash; old models auto-upgrade; any model name typeable) |
+| p61 | **NavFix** — grip drag-to-close on every sheet (home sheet swipes/taps down to reveal the full map), floating "⌂ home" pill to reopen the dashboard, and the full **Android/system back chain** (module → live map → drawer → sheet → screen → home) with history-balanced push/consume |
 
 ## Cross-cutting
 - Android WebView APK pipeline (`scripts/build_apk.sh`, versionCode **12**, signed with `scripts/zride.keystore`)
-- Test suites: `test_v35.sh` (31), `test_v4.sh` (44), `test_v42.sh` (33) — all green, zero console errors on fresh boot
+- Test suites: `test_v35.sh` (31), `test_v4.sh` (44), `test_v42.sh` (33), `test_v43.sh` (39) — all green, zero console errors on fresh boot
 - Design references: `app/design/ref_home42.png`, `ref_aura42.png`, `ref_fx42.png`, `ref_discover42.png`
 - De-demo sweep (`scripts/dedemo_sweep.py`) keeps user-facing text product-grade

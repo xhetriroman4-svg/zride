@@ -263,7 +263,6 @@ const CHAT={
     saveDB();
     UI.show('scr-chat');
     this.render();
-    if(p.city&&RT.connected)setInterval(()=>{if(this.peer&&this.peer.city)RT.pub('chat',{sys:'who'});},0); // (noop guard)
     this.renderTyping();
   },
   render(){

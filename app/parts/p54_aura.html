@@ -126,8 +126,9 @@
    whole app through a tiny command protocol. */
 const AURA={
   log:[], msgs:[], lastAct:Date.now(), stuckShownFor:null, errSeen:0, rec:null, vizStream:null,
-  cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.0-flash';
-    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';return d;},
+  cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.5-flash';
+    if(/^gemini-(1\.5|2\.0)/.test(d.model))d.model='gemini-2.5-flash'; /* old models retired → always latest */
+    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';d.wake=d.wake??0;return d;},
 
   /* ---------- boot ---------- */
   init(){
@@ -365,13 +366,15 @@ Guide with steps when asked "how". If the user seems stuck, offer the exact comm
         <div class="row" style="gap:8px;margin-top:8px">
           <button class="btn yellow grow" id="auraKeySave">save key</button>
           <select id="auraModelIn" class="field" style="margin:0;max-width:46%">
-            ${['gemini-2.0-flash','gemini-2.0-flash-lite','gemini-1.5-flash','gemini-1.5-flash-8b'].map(m=>`<option ${m===c.model?'selected':''}>${m}</option>`).join('')}
+            ${['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'].map(m=>`<option ${m===c.model?'selected':''}>${m}</option>`).join('')}
           </select>
         </div>
+        <div class="field" style="margin-top:6px"><input id="auraModelCustom" placeholder="or type ANY model name (e.g. gemini-3-flash)" value="${/^gemini-2\.5/.test(c.model||'')?'':esc(c.model||'')}"></div>
       </div>
       <div class="asetcard">
         <h3>🤖 behaviour</h3>
         <div class="togline"><div><b>Voice</b><p class="tiny muted">AURA speaks answers out loud</p></div><div class="sw ${c.voice?'on':''}" data-tog="voice"></div></div>
+        <div class="togline"><div><b>Always listen (wake mode) 🎧</b><p class="tiny muted">mic stays on — just say “malai ride book gari dey” anytime, AURA hears & does it (offline brain, no API)</p></div><div class="sw ${c.wake?'on':''}" data-tog="wake"></div></div>
         <div class="togline"><div><b>Auto-help when stuck</b><p class="tiny muted">appears if you pause too long or errors happen</p></div><div class="sw ${c.autoHelp?'on':''}" data-tog="autoHelp"></div></div>
         <div class="togline"><div><b>Eyes (camera & screen)</b><p class="tiny muted">ask permission each time; frames stay on device</p></div><div class="sw ${c.vision?'on':''}" data-tog="vision"></div></div>
       </div>
@@ -389,11 +392,13 @@ Guide with steps when asked "how". If the user seems stuck, offer the exact comm
       </div>`;
     $('auraSetWrap').classList.add('on');
     $('auraKeySave').onclick=()=>{const k=$('auraKeyIn').value.trim();
-      c.key=k; c.model=$('auraModelIn').value;
+      const cu=($('auraModelCustom').value||'').trim();
+      c.key=k; c.model=cu||$('auraModelIn').value;
       saveDB();
-      UI.toast(k?'Gemini brain connected 🔵':'key cleared — offline guide mode');
+      UI.toast(k?('Gemini brain connected 🔵 '+c.model):'key cleared — offline guide mode');
       if(k){this.addMsg('ai','full brain online! Ask me anything, or say “open discover” to see the 3D showcase.');}};
-    $$('#auraSetBody .sw').forEach(s=>s.onclick=()=>{const k=s.dataset.tog;c[k]=c[k]?0:1;s.classList.toggle('on',!!c[k]);saveDB();SND.tick();});
+    $$('#auraSetBody .sw').forEach(s=>s.onclick=()=>{const k=s.dataset.tog;c[k]=c[k]?0:1;s.classList.toggle('on',!!c[k]);saveDB();SND.tick();
+      if(k==='wake'&&typeof BRAIN!=='undefined')BRAIN.wakeToggle(!!c.wake);});
     $$('#auraSetBody [data-fx]').forEach(b=>b.onclick=()=>{c.fx=b.dataset.fx;saveDB();
       if(typeof FX!=='undefined')FX.mode(c.fx==='auto'?null:c.fx);
       $$('#auraSetBody [data-fx]').forEach(x=>x.className='btn sm '+(x.dataset.fx===c.fx?'yellow':'ghost'));});

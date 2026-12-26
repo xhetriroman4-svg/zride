@@ -1,9 +1,9 @@
-# PROJECT STATUS — Zride v4.2.0 (Aura edition)
+# PROJECT STATUS — Zride v4.3.0 (Aura brain edition)
 
 > Written 2026-12-26. §1 records how this tree was originally recovered after the sandbox
-> recycle; §2–§3 were then extended the same day with the v4.2 build (p54–p59). Read `AI_README.md`
-> first for architecture and conventions (parts pipeline, module pattern, DB/UI/S/HUB idioms),
-> then `docs/FEATURES.md` + `docs/CODE_MAP.md`.
+> recycle; §2–§3 were extended the same day with v4.2 (p54–p59) and v4.3 (p60–p61). Read
+> `AI_README.md` first for architecture and conventions (parts pipeline, module pattern,
+> DB/UI/S/HUB idioms), then `docs/FEATURES.md` + `docs/CODE_MAP.md`.
 
 ## 1. How this tree was produced (recovery pipeline)
 
@@ -29,7 +29,7 @@ fell back to this), `jsQR.js` 256885 (jsdelivr jsqr@1.4.0), `leaflet.*` from the
 
 ## 2. Current state (what is in this tree)
 
-**Zride v4.2.0 "Aura edition" — versionCode 12, versionName 4.2.0, all 59 parts present:**
+**Zride v4.3.0 "Aura brain edition" — versionCode 13, versionName 4.3.0, all 61 parts present:**
 
 | Layer | Parts | Content |
 | --- | --- | --- |
@@ -38,7 +38,8 @@ fell back to this), `jsQR.js` 256885 (jsdelivr jsqr@1.4.0), `leaflet.*` from the
 | v4.0 | p42–p48 | NPC engine (12 personas, no API), Date swipe, Kathmandu Live group chat (20 AI locals), Social suite, AI Studio (4 generators + BYO-API + plans), SageX scroll site, hub4 |
 | v4.0.1 | p49 | beauty pass (tinted tiles, glass sheets, gradient CTAs/bubbles, dark-neon AI Studio) |
 | v4.1 | p50–p53 | role select at onboarding (rider/driver/worker/business/responder), responder MDT console, BIZ role entry, wiring (build order, DB defaults, emergency tile grant) |
-| **v4.2 (new)** | p54–p59 | **AURA** Gemini AI guide (voice, vision, stuck detection, app control, offline fallback), **FX** effects engine (snow/rain/fire/lightning/magic, 3D tilt, tap bursts), **Arcade** (6 new games + score board), **Apps** (notes/calc/pomodoro/memos/torch/converter), **Discover** (Apple-style 3D scroll showcase), hub5 wiring (39 tiles) |
+| **v4.3 (new)** | p60–p61 | **BRAIN** offline scripted AI (40 Nepali/English intents, multi-turn ride/food booking, wake mode, Gemini 2.5 fallback), **NavFix** (grip drag-to-close, home-sheet map reveal + pill, Android back chain) |
+| v4.2 | p54–p59 | **AURA** Gemini AI guide (voice, vision, stuck detection, app control, offline fallback), **FX** effects engine (snow/rain/fire/lightning/magic, 3D tilt, tap bursts), **Arcade** (6 new games + score board), **Apps** (notes/calc/pomodoro/memos/torch/converter), **Discover** (Apple-style 3D scroll showcase), hub5 wiring (39 tiles) |
 
 Key v4.1 fixes carried over: module z-index 220, `pointer-events:none` on closed sheets,
 `CHAT.inbox()` → `scr-msgs`, `Boot.switchRole` persisting `DB.role`, `WORKER.leave()`,
@@ -48,7 +49,16 @@ Key v4.1 fixes carried over: module z-index 220, `pointer-events:none` on closed
 ## 3. Verification performed (all green)
 
 - `python3 scripts/build_app.py` → **OK, all 125 key ids present** (app/index.html ≈ 1.8 MB)
-- `node` syntax pass → **63/63 script blocks parse**
+- `node` syntax pass → **65/65 script blocks parse** + browser boot check (the browser is the
+  real gate: node passed a curly-quote SyntaxError the browser rejected)
+- `bash scripts/test_v43.sh` → **39/39** (Nepali ride conversation → real booking, food → cart,
+  balance/top-up, BS date, live weather reply, FX/theme/music/persona by voice, wake gate +
+  toggle, grip close → pill → reopen, Android back closes module then returns home, 6 screens'
+  back buttons, all scrollables, v4.2 regression)
+- Bugs found & fixed this release: catastrophic-backtracking regex in ride intent (page
+  freeze), `setInterval(…,0)` landmine in city chat, `CITY.wx/loadWeather` mismatch in
+  citylife weather card, `Commerce`→`FOOD` object name, ride ctx intent-id mismatch,
+  `pick()` on non-array say strings
 - `bash scripts/test_v42.sh` → **33/33** (avatar, chat, settings + key save, offline brain, app
   control via commands — theme/wallet/fx/open, tracking log, all FX modes + burst, all 6 arcade
   boards, notes, calculator guard, pomodoro ring, converter, torch, discover sections/3D phone/
@@ -66,8 +76,8 @@ not occur in a fresh session.
 
 ## 4. Pending work — the roadmap
 
-From the last unanswered request, the **AI agent "brain" is now built** (AURA p54: monitor,
-track, talk/listen/see, navigate & control, settings for the Gemini key). Still open from that
+The AI agent "brain" is now built twice over: AURA p54 (Gemini voice/vision/app-control) and
+BRAIN p60 (offline scripted Nepali intents + wake mode, v4.3). Still open from the earlier
 request:
 
 > Real Kathmandu map data: scrape OSM (Overpass — endpoints already vendored) for real shops,
@@ -75,11 +85,11 @@ request:
 > show them on the map with job/shop icon, title, details, contacts, call & WhatsApp buttons.
 
 Suggested build order (see `docs/CODE_MAP.md` for the add-a-module recipe):
-1. **p60 — KTM POI dataset**: pre-baked OSM scrape (`scripts/scrape_ktm_pois.py` → bundled data
+1. **p62 — KTM POI dataset**: pre-baked OSM scrape (`scripts/scrape_ktm_pois.py` → bundled data
    module, no runtime scraping) with real shops/jobs per location, rendered as markers/cards
    with `tel:` and `https://wa.me/977…` actions.
-2. **p61 — AURA brain deepening**: teach `AURA.cmd()` more verbs (edit listings, post jobs,
-   schedule rides, khata entries), plus proactive suggestions per role.
+2. **p63 — BRAIN deepening**: more intent verbs (edit listings, post jobs, schedule rides,
+   khata entries, bus tickets), plus proactive role coaching.
 3. Keep all suites green, bump versionCode, update `docs/FEATURES.md` + `AI_README.md` + this file
    after every change (this is a standing rule).
 

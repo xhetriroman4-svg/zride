@@ -76,7 +76,8 @@ const CITYLIFE={
   },
   open(){UI.show('scr-citylife');this.render();CITY.refresh();},
   async render(){
-    const w=CITY.wx||await (async()=>{await CITY.loadWeather();return CITY.wx;})();
+    let w=(typeof CITY.weather!=='function')?CITY.weather:null;
+    if(!w){try{await CITY.weather();}catch(e){}w=(typeof CITY.weather!=='function')?CITY.weather:null;}
     if(w){$('clWx').textContent=w.emoji;$('clTemp').textContent=w.temp+'°';$('clHum').textContent='humidity '+w.hum+'%';
       $('clDays').innerHTML=(w.daily||[]).map(d=>`<div class="wxday"><p class="tiny b">${new Date(d.d).toLocaleDateString('en-GB',{weekday:'short'})}</p><div>${d.e}</div><p class="tiny b">${d.hi}°</p><p class="tiny muted">${d.lo}°</p></div>`).join('');}
     const a=CITY.aqiVal;

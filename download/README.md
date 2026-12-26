@@ -1,7 +1,5 @@
-Zride v4.2.0 "Aura edition" deliverables (versionCode 12):
-- Zride.apk — signed Android app (AURA AI guide, FX, Arcade, Apps, Discover)
-- index.html — full single-file app (~1.8 MB, 63 scripts, all 125 key ids)
-- Zride-v4.2-source.zip — 59 parts + vendor + android + scripts + all docs + design refs
-- design_ref_*42.png — the 4 new AI design references
-- zride_v4.2_*.png — live screenshots (dashboard+FX, AURA chat, Discover)
+Zride v4.3.0 "Aura brain edition" deliverables (versionCode 13):
+- Zride.apk — signed Android app with the OFFLINE AI brain (Nepali commands book real rides), wake mode, back navigation
+- index.html — full single-file app (61 parts, 65 scripts)
+- Zride-v4.3-source.zip — every part + vendor + android + scripts + all docs + design refs
 - ../docs/CONTINUE_PROMPT.md — copy-paste prompt for continuing in a new chat

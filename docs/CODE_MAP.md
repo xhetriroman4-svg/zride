@@ -8,7 +8,7 @@ Where every piece of code lives, and the rules for changing it. Read together wi
 ```
 app/
   index.html          ← BUILT single-file app (never edit by hand — regenerate)
-  parts/p01…p59.html  ← THE SOURCE. Each part = <style> + markup + <script> module
+  parts/p01…p61.html  ← THE SOURCE. Each part = <style> + markup + <script> module
   vendor/             ← leaflet, mqtt.min.js, peerjs.min.js, qrcode.min.js (qrcode-generator@1.4.4!), jsQR.js
   android/            ← manifest (versionCode 12 / 4.2.0), MainActivity (permissions), icons
   design/ref_*.png    ← AI design references (v1.5 set + v4.2 set)
@@ -35,6 +35,8 @@ recovered/            ← raw JSON of both source chats + replay log (recovery e
 | `SND.tick()`, `esc()` | sound + HTML-escape helpers |
 | `DASH` / `DRAWER` / `ASSIST` / `Boot` | dashboard, side nav, assistant bar, boot chain |
 | `HUB3` / `HUB4` / `HUB5` | wiring layers — each wraps DASH.tiles, DRAWER.render, ASSIST.send, Boot.init |
+| `BRAIN` (p60) | offline scripted AI — wraps `AURA.think`; intents + multi-turn ctx + wake mode |
+| `NAVFIX` (p61) | grip drag-to-close, home pill, Android back chain — wraps UI.openSheet/show/dialog + module opens |
 
 ## How to add a module (the p54–p59 pattern)
 1. Create `app/parts/pNN_name.html` with `const NAME={init(){},open(){},close(){}}`, a full-screen sheet `z-index:220`, class `on` toggling.
@@ -62,3 +64,12 @@ Key stored in `DB.aura.key` (AURA settings sheet) or `DB.apiKeys.gemini` (AI Stu
 - qrcode.min.js must be qrcode-generator@1.4.4 (`createSvgTag` API) — npm `qrcode` 404s
 - Never add "demo/simulation" wording to user-visible text (de-demo is a hard direction)
 - AURA/FX init before `await _prev()` (they need loadDB + their own DOM); hub wiring after
+- Module object names (for BRAIN intents / AURA.cmd): FOOD (not "Commerce"), BROWSER, CONNECT,
+  CITYLIFE, TOOLS, FUN, DATE, KTM_LIVE, SOCIAL, AISTUDIO, SAGEX, ARCADE, APPS, DISCOVER, LIVE**MAP**
+  (not "LIVE"), Rider (ride booking: `Rider.pickResult(point)` then `Rider.order()`)
+- NEVER write nested quantifier regexes like `(.+){0,26}` — catastrophic backtracking froze the
+  page (use `.{0,26}`); never `setInterval(fn,0)` (floods the event loop)
+- `CITY.weather` is a METHOD until the first fetch succeeds, then it becomes the DATA object —
+  always `typeof CITY.weather!=='function'`-guard reads (citylife card now does this)
+- curly quotes ‘’ inside JS string DELIMITERS = SyntaxError in browser (node check may pass;
+  the browser boot is the real gate — always open the page after building)
