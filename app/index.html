@@ -1631,7 +1631,7 @@ input,textarea,select{font:inherit;color:inherit}
       <div class="lrow" id="setSwitchRole"><div class="lic yellow"><svg class="ic"><use href="#i-power"/></svg></div><div class="grow"><h4>Switch role</h4><p class="small muted">Rider, driver or worker — one account</p></div><svg class="ic sm muted"><use href="#i-chev"/></svg></div>
       <div class="lrow" id="setReset"><div class="lic"><svg class="ic" style="color:var(--red)"><use href="#i-refresh"/></svg></div><div class="grow"><h4>Reset app data</h4><p class="small muted">Clear rides, wallet and preferences</p></div></div>
     </div>
-    <p class="foot-note">Zride v1.5.0 • Kathmandu edition • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
+    <p class="foot-note">Zride v4.4.0 • Kathmandu edition • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
   </div>
 </section>
 
@@ -1673,7 +1673,7 @@ input,textarea,select{font:inherit;color:inherit}
   <div class="sbody">
     <div class="center" style="margin:8px 0 16px">
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg class="ic lg" style="stroke:#14181D"><use href="#i-bolt"/></svg></div>
-      <h3>Zride v1.5.0</h3><p class="small muted">Kathmandu super-app edition</p>
+      <h3>Zride v4.4.0</h3><p class="small muted">Kathmandu super-app edition</p>
     </div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">One app, every service</h4><p class="small muted">Zride is a Kathmandu-first super app: rides, cycle-courier delivery, food ordering, local shops, quick errands, an odd-jobs marketplace, professional services, a worker hub, achievements and an admin console — all on one map.</p></div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">100% free map stack</h4><p class="small muted">Map tiles &amp; data © OpenStreetMap contributors (ODbL). Address search: Nominatim. Routing &amp; ETA: public OSRM routing. No proprietary map SDK, no API keys, no paid services.</p></div>
@@ -1754,7 +1754,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="dnav" id="drawerNav"></div>
     <div class="dfoot">
       <div class="switchrow" style="border:0"><div class="grow"><h4 class="small">Dark mode</h4></div><div class="toggle" id="tglDarkDrawer"><i></i></div></div>
-      <p class="tiny muted" style="padding:6px 2px">Zride v1.5.0 • Kathmandu • Maps © OpenStreetMap</p>
+      <p class="tiny muted" style="padding:6px 2px">Zride v4.4.0 • Kathmandu • Maps © OpenStreetMap</p>
     </div>
   </div>
 </div>
@@ -2666,7 +2666,7 @@ const MAP={
     if(this.stopMk._icon)this.stopMk._icon.style.display='';},
   hideAll(){['pickupMk','destMk','stopMk'].forEach(k=>{const m=this[k];if(m&&m._icon)m._icon.style.display='none';});this.clearRoute();},
   fitRoute(coords,pad=70){try{this.map.fitBounds(L.latLngBounds(coords),{padding:[pad,pad]});}catch(e){}},
-  fly(pos,z=14.5){this.map.flyTo([pos.lat,pos.lng],z,{duration:.8});},
+  fly(pos,z=14.5){if(!pos||typeof pos.lat!=='number'||typeof pos.lng!=='number')return;this.map.flyTo([pos.lat,pos.lng],z,{duration:.8});},
   carMarker(d){ // create/update idle driver marker
     let m=this.carMks.get(d.id);
     if(!m){m=L.marker([d.lat,d.lng],{icon:this.carIcon(d.color,d.kind),zIndexOffset:600,interactive:false}).addTo(this.map);this.carMks.set(d.id,m);}
@@ -2763,7 +2763,7 @@ const DRAWER={
       {id:'admin',ic:'i-shield',t:'Admin console',s:'Demo platform overview'},
       {id:'settings',ic:'i-gear',t:'Settings',s:'Appearance, notifications'},
       {id:'switch',ic:'i-power',t:'Switch to '+({rider:'Driver',driver:'Worker',worker:'Rider'})[this.nextRole()]+' mode',s:'One account, many roles'},
-      {id:'about',ic:'i-info',t:'About Zride',s:'v1.5.0 • Kathmandu edition'}
+      {id:'about',ic:'i-info',t:'About Zride',s:'v4.4.0 • 3D icon edition'}
     ];
     if(role==='worker')return [...w,...r.filter(x=>['activity','wallet','safety','profile'].includes(x.id)),...common.filter(x=>!['activity'].includes(x.id))];
     return role==='rider'?[...r,...common]:[...d,...common];
@@ -7660,6 +7660,7 @@ const LIVEMAP={
     this.actors.forEach(a=>{if(!this.filters[a.role])return;this.marker(a);});
   },
   marker(a){
+    if(typeof a.lat!=='number'||typeof a.lng!=='number')return null; /* live actor without a fix yet */
     let m=this.markers.get(a.id);
     const ico=this.roleIcon[a.role];
     const html=`<div class="car-mk idle" style="transform:scale(.8)"><div class="carbody" style="width:30px;height:30px;border-color:${ico[1]};font-size:14px;line-height:30px">${ico[0]}</div></div>`;
@@ -7722,13 +7723,13 @@ const CITY={
   weather:null,aqi:null,_wxAt:0,_aqAt:0,_nbCache:{},_nbAt:{},
   async refresh(){this.weather();await this.aqi();},
   async weather(){
-    if(Date.now()-this._wxAt<10*60000&&this.weather)return;
+    if(Date.now()-this._wxAt<10*60000&&this.wx)return;
     try{
       const j=await GEO.fetchJSON('https://api.open-meteo.com/v1/forecast?latitude=27.7172&longitude=85.3240&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FKathmandu&forecast_days=5');
       const c=j.current||{};
       const w={temp:Math.round(c.temperature_2m),hum:c.relative_humidity_2m,code:c.weather_code,
         emoji:this.wCode(c.weather_code),daily:(j.daily?.time||[]).slice(0,5).map((d,i)=>({d,hi:Math.round(j.daily.temperature_2m_max[i]),lo:Math.round(j.daily.temperature_2m_min[i]),e:this.wCode(j.daily.weather_code[i])}))};
-      this.weather=w;this._wxAt=Date.now();
+      this.wx=w;this._wxAt=Date.now();
       const el=$('clWx');if(el)el.textContent=`${w.emoji} ${w.temp}°C`;
     }catch(e){}
   },
@@ -7941,8 +7942,8 @@ const CITYLIFE={
   },
   open(){UI.show('scr-citylife');this.render();CITY.refresh();},
   async render(){
-    let w=(typeof CITY.weather!=='function')?CITY.weather:null;
-    if(!w){try{await CITY.weather();}catch(e){}w=(typeof CITY.weather!=='function')?CITY.weather:null;}
+    let w=CITY.wx||null;
+    if(!w){try{await CITY.weather();}catch(e){}w=CITY.wx||null;}
     if(w){$('clWx').textContent=w.emoji;$('clTemp').textContent=w.temp+'°';$('clHum').textContent='humidity '+w.hum+'%';
       $('clDays').innerHTML=(w.daily||[]).map(d=>`<div class="wxday"><p class="tiny b">${new Date(d.d).toLocaleDateString('en-GB',{weekday:'short'})}</p><div>${d.e}</div><p class="tiny b">${d.hi}°</p><p class="tiny muted">${d.lo}°</p></div>`).join('');}
     const a=CITY.aqiVal;
@@ -8103,7 +8104,11 @@ const CITYLIFE={
 .vbtn{width:58px;height:58px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer}
 .vbtn.end{background:#E5484D;color:#fff}
 .vbtn.mut{background:rgba(255,255,255,.16);color:#fff}
-.ctr-msgs{display:flex;flex-direction:column;height:200px;overflow-y:auto;padding:4px 2px}
+.ctr-msgs{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 2px}
+#chtInput{font-size:16px} /* 16px stops mobile keyboard auto-zoom */
+.inbox-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.thr-del{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:10px;border:0;background:rgba(229,72,77,.1);color:var(--red);font-size:15px;font-weight:800;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.thr-del:active{transform:scale(.86);background:rgba(229,72,77,.22)}
 </style>
 
 <!-- ===== CONNECT — companion finder ===== -->
@@ -8414,14 +8419,43 @@ const CHAT={
   inbox(){
     const ths=this.threads();
     UI.show('scr-msgs');
-    $('msgThreads').innerHTML=ths.length?ths.map(t=>`
-      <div class="jobcard" data-t="${t.id}">
+    const ago=ts=>{const d=new Date(ts||Date.now()),n=new Date();
+      if(d.toDateString()===n.toDateString())return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+      const days=Math.floor((n-d)/864e5);return days<1?'yesterday':days+'d ago';};
+    $('msgThreads').innerHTML=ths.length?`
+      <div class="inbox-top">
+        <span class="small b">${ths.length} chat${ths.length>1?'s':''}</span>
+        <button class="btn sm ghost" id="clrAllChats" style="color:var(--red);border-color:rgba(229,72,77,.35)">🧹 clear all</button>
+      </div>`+
+      ths.map(t=>`
+      <div class="jobcard" data-t="${t.id}" style="position:relative;padding-right:44px">
+        <button class="thr-del" data-d="${t.id}" title="delete this chat">✕</button>
         <div class="jtop"><h4>${t.emoji||'💬'} ${esc(t.name)}</h4>
         ${t.unread?'<span class="tag urgent">'+t.unread+' new</span>':''}</div>
-        <p class="tiny muted">${esc((t.msgs[t.msgs.length-1]||{}).t||'…')}</p></div>`).join('')
+        <p class="tiny muted">${esc((t.msgs[t.msgs.length-1]||{}).t||'…')}</p>
+        <p class="tiny muted" style="opacity:.75">${(t.msgs||[]).length} messages • ${ago(t.last||t.ts)}</p></div>`).join('')
       :'<div class="empty"><h3>No chats yet</h3><p class="small">Match on Connect or chat with a seller in Bazaar.</p></div>';
-    $$('#msgThreads .jobcard').forEach(c=>c.onclick=()=>{const t=ths.find(x=>x.id===c.dataset.t);
+    /* open a chat (delete button clicks never reach here) */
+    $$('#msgThreads .jobcard').forEach(c=>c.onclick=e=>{
+      if(e.target.closest('.thr-del'))return;
+      const t=ths.find(x=>x.id===c.dataset.t);if(!t)return;
       CHAT.open({id:t.id,name:t.name,emoji:t.emoji,peer:!t.city,city:t.city,isNPC:t.isNPC,pid:t.pid});});
+    /* delete one chat */
+    $$('#msgThreads .thr-del').forEach(b=>b.onclick=e=>{e.stopPropagation();CHAT.delThread(b.dataset.d);});
+    /* clear every chat — two taps, no accidental wipes */
+    const clr=$('clrAllChats');
+    if(clr){let armed=false;
+      clr.onclick=()=>{
+        if(!armed){armed=true;clr.textContent='tap again to wipe ALL chats';
+          clr.style.background='rgba(229,72,77,.12)';SND.tick();
+          setTimeout(()=>{if(clr.isConnected){armed=false;clr.textContent='🧹 clear all';clr.style.background='';}},2600);
+          return;}
+        DB.threads=[];saveDB();CHAT.inbox();UI.toast('all chats cleared 🧹');SND.tick();};}
+  },
+  delThread(id){
+    DB.threads=DB.threads.filter(t=>t.id!==id);
+    if(this.peer&&this.peer.id===id)this.peer=null;
+    saveDB();this.inbox();UI.toast('chat deleted 🗑️');SND.tick();
   }
 };
 
@@ -26249,27 +26283,43 @@ const RESPONDER={
   border-radius:14px;padding:8px 12px;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;transform:translateX(8px);transition:.3s;pointer-events:none}
 #auraAvatar .aura-hint.on{opacity:1;transform:translateX(0)}
 /* ---------- chat panel ---------- */
-#auraChat{position:fixed;right:12px;bottom:calc(var(--bsh,0px) + 12px);z-index:245;width:min(360px,calc(100vw - 24px));max-height:min(520px,68vh);
-  background:var(--surface);border:1px solid rgba(0,0,0,.08);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.32);
-  display:none;flex-direction:column;overflow:hidden}
+#auraChat{position:fixed;right:8px;bottom:calc(var(--bsh,0px) + 10px);z-index:320;width:min(380px,calc(100vw - 16px));
+  /* grow to 560px but always shrink to fit the space above an open bottom sheet —
+     without the clamp the header (with its buttons) gets pushed off-screen when --bsh is large */
+  max-height:clamp(240px,calc(72vh - var(--bsh,0px) - 24px),560px);
+  background:var(--surface);border:1px solid rgba(0,0,0,.12);border-radius:22px;
+  box-shadow:0 24px 64px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.05);display:none;flex-direction:column;overflow:hidden}
+@supports (height:1dvh){#auraChat{max-height:clamp(240px,calc(100dvh - var(--bsh,0px) - 24px),560px)}}
 #auraChat.on{display:flex;animation:auraSheet .32s cubic-bezier(.34,1.56,.64,1)}
 @keyframes auraSheet{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
-.aurahead{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);color:#fff}
-.aurahead .grow h3{color:#fff;margin:0;font-size:15px}.aurahead .grow p{color:rgba(255,255,255,.85);margin:0;font-size:11px}
-#auraMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:44vh;background:var(--bg)}
+#auraChat.min{max-height:none} /* minimized = header bar only */
+#auraChat.min #auraMsgs,#auraChat.min .aurain,#auraChat.min #auraViz{display:none}
+#auraChat.min .aurahead{cursor:pointer}
+.aurahead{display:flex;align-items:center;gap:8px;padding:10px;background:linear-gradient(135deg,#5B41D8,#7B5CFF 55%,#0CDAD5);color:#fff;user-select:none}
+.aurahead .grow{min-width:0}
+.aurahead .grow h3{color:#fff;margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aurahead .grow p{color:rgba(255,255,255,.85);margin:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abtn{flex:none;width:36px;height:36px;border-radius:12px;border:0;background:rgba(255,255,255,.18);color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;padding:0}
+.abtn:active{transform:scale(.86);background:rgba(255,255,255,.34)}
+.abtn svg{width:18px;height:18px;stroke:currentColor}
+#auraMsgs{flex:1 1 auto;min-height:90px;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg);scrollbar-width:thin}
+@supports (height:1dvh){#auraMsgs{max-height:46dvh}}
+.aurain{flex:none;display:flex;gap:8px;padding:10px;background:var(--surface);border-top:1px solid rgba(0,0,0,.06)}
 .a-msg{max-width:86%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .a-msg.me{align-self:flex-end;background:var(--grad-main);color:#fff;border-bottom-right-radius:5px}
 .a-msg.ai{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:5px}
 .a-msg.ai b{color:var(--violet2)}
 .a-cmd{font-size:11px;color:var(--teal);font-weight:700;margin-top:4px;display:flex;align-items:center;gap:6px}
-.aurain{display:flex;gap:8px;padding:10px;background:var(--surface);border-top:1px solid rgba(0,0,0,.06)}
 .aurain .field{flex:1;margin:0}
+#auraInput{font-size:16px} /* 16px stops iOS/Android auto-zoom on focus */
 #auraViz{display:none;padding:8px 12px;background:#0d1117}
 #auraViz.on{display:flex;gap:10px;align-items:center}
 #auraViz video{width:120px;height:80px;border-radius:10px;background:#000;object-fit:cover}
 #auraViz .col{display:flex;flex-direction:column;gap:6px}
 /* ---------- settings sheet ---------- */
-.auraset-sheet{position:fixed;inset:0;background:var(--bg);z-index:230;display:none;flex-direction:column}
+.auraset-sheet{position:fixed;inset:0;background:var(--bg);z-index:340;display:none;flex-direction:column}
 .auraset-sheet.on{display:flex}
 .aset-body{flex:1;overflow-y:auto;padding:14px 16px 40px}
 .asetcard{background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
@@ -26290,12 +26340,14 @@ const RESPONDER={
 </div>
 
 <div id="auraChat">
-  <div class="aurahead">
-    <svg width="34" height="40" viewBox="0 0 60 72"><use href="#auraFaceUse"/></svg>
+  <div class="aurahead" id="auraHeadBar">
+    <svg width="28" height="33" viewBox="0 0 60 72" style="flex:none"><use href="#auraFaceUse"/></svg>
     <div class="grow"><h3 id="auraTitle">AURA</h3><p id="auraSub">your Zride guide — I can see, hear & drive the app</p></div>
-    <button class="ibtn" id="auraVizBtn" title="camera / screen" style="background:rgba(255,255,255,.16);color:#fff">👁️</button>
-    <button class="ibtn" id="auraSetBtn" title="settings" style="background:rgba(255,255,255,.16);color:#fff">⚙️</button>
-    <button class="ibtn" id="auraX" style="background:rgba(255,255,255,.16);color:#fff">✕</button>
+    <button class="abtn" id="auraMin" title="minimize chat"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <button class="abtn" id="auraClr" title="clear this chat"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-7 1-6M9 7V4h6v3"/></svg></button>
+    <button class="abtn" id="auraVizBtn" title="camera / screen eyes"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="abtn" id="auraSetBtn" title="settings"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.2 3a6.8 6.8 0 0 1 2.6 1.1l3.1-.7.9 1.6-2 2.4a7 7 0 0 1 0 2.9l2 2.4-.9 1.6-3.1-.7a6.8 6.8 0 0 1-2.6 1.1l-1.2 3h-1.8"/></svg></button>
+    <button class="abtn" id="auraX" title="close chat"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div id="auraViz"><video id="auraVizVid" autoplay muted playsinline></video>
     <div class="col">
@@ -26359,6 +26411,9 @@ const AURA={
     $('auraSend').onclick=()=>this.send();
     $('auraMic').onclick=()=>this.mic();
     $('auraX').onclick=()=>this.chat(false);
+    $('auraMin').onclick=()=>this.min();
+    $('auraClr').onclick=()=>this.clear();
+    $('auraHeadBar').onclick=e=>{if(!e.target.closest('button'))this.min();};
     $('auraSetBtn').onclick=()=>this.settings();
     $('auraVizBtn').onclick=()=>{const v=$('auraViz');const on=v.classList.toggle('on');
       if(on&&window.innerWidth<420){this.chat(true);}
@@ -26410,7 +26465,16 @@ const AURA={
   hint(t){const h=$('auraHint');h.textContent=t;h.classList.add('on');setTimeout(()=>h.classList.remove('on'),4200);},
 
   /* ---------- chat ---------- */
-  chat(on){$('auraChat').classList.toggle('on',!!on);if(on)this.paintMsgs();},
+  chat(on){const el=$('auraChat');el.classList.toggle('on',!!on);
+    if(on){el.classList.remove('min');this.paintMsgs();}},
+  min(){ /* collapse to a docked bar — messages are kept */
+    const el=$('auraChat');const now=!el.classList.contains('min');
+    el.classList.toggle('min',now);
+    $('auraSub').textContent=now?'minimized — tap this bar to expand':'your Zride guide — I can see, hear & drive the app';
+    SND.tick();},
+  clear(){ /* wipe this chat's history */
+    this.msgs=[];try{DB.auraMsgs=[];saveDB();}catch(e){}
+    this.paintMsgs();UI.toast('AURA chat cleared 🧹');SND.tick();},
   toggle(){this.chat(!this.chatOpen());},
   paintMsgs(){
     const b=$('auraMsgs');
@@ -27610,7 +27674,7 @@ const HUB5={
     const _items=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){
       const arr=_items(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.3.0 • Aura brain edition • Kathmandu';});
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.4.0 • 3D icon edition • Kathmandu';});
       return arr;
     };
   }
@@ -27881,8 +27945,8 @@ const BRAIN={
 
   async wx(){
     try{
-      if(!CITY.weather||typeof CITY.weather==='function'){try{await CITY.weather();}catch(e){try{await CITY.refresh();}catch(e2){}}}
-      const w=CITY.weather;
+      if(typeof CITY.weather==='function'){try{await CITY.weather();}catch(e){}}
+      const w=CITY.wx;
       return (w&&typeof w==='object')?w:null;
     }catch(e){return null;}
   },
@@ -28118,4 +28182,149 @@ const NAVFIX={
 /* boot: run after the whole chain (outermost wrap) */
 const _boot61=Boot.init;
 Boot.init=async function(){await _boot61();try{NAVFIX.init();}catch(e){}};
+</script>
+
+<!-- ===== PART 62 — v4.4.0: 3D ICONS — every dashboard tile & quick chip becomes a glossy 3D squircle
+       (gradient body + top gloss + inner bevel + floor shadow + press physics), built from the
+       app's own icon language; plus the global mobile-responsive sweep. ===== -->
+<style>
+/* --- 3D dashboard tiles (the squircle body is drawn by each ic3d symbol; dtic is just the stage) --- */
+.dash-tile .dtic{width:46px;height:46px;border-radius:15px;background:none;box-shadow:none;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.dash-tile .dtic svg.d3{width:46px;height:46px;filter:drop-shadow(0 5px 9px rgba(43,31,105,.34));
+  transition:filter .18s,transform .18s}
+.dash-tile:active .dtic{transform:translateY(2.5px) scale(.95)}
+.dash-tile:active .dtic svg.d3{filter:drop-shadow(0 2px 4px rgba(43,31,105,.28))}
+/* tiles without a 3D glyph yet keep their emoji on a 3D squircle */
+.dash-tile .dtic.emoji3d{background:linear-gradient(160deg,var(--c1,#C9B6FF),var(--c2,#5B41D8));font-size:21px;
+  text-shadow:0 2px 2px rgba(0,0,0,.25);
+  box-shadow:0 7px 16px rgba(43,31,105,.26),0 2px 5px rgba(43,31,105,.2),
+    inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.18)}
+/* --- 3D quick chips (Delivery / Intercity / …) --- */
+.qtile .q3{width:34px;height:34px;border-radius:11.5px;display:flex;align-items:center;justify-content:center;
+  transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+.qtile .q3.full{background:none;box-shadow:none;padding:0}
+.qtile .q3.full svg.d3{width:34px;height:34px;filter:drop-shadow(0 4px 7px rgba(43,31,105,.3))}
+.qtile .q3:not(.full){background:linear-gradient(160deg,var(--c1,#B9C4D8),var(--c2,#8D9AB5));
+  box-shadow:0 5px 11px rgba(43,31,105,.24),inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -2.5px 5px rgba(0,0,0,.16)}
+.qtile .q3 svg{color:#fff}
+.qtile .q3:not(.full) .ic{width:18px;height:18px}
+.qtile:active .q3{transform:translateY(2px) scale(.94)}
+/* --- global mobile sweep --- */
+html,body{overflow-x:hidden}
+@media (max-width:359px){
+  .dash-grid{grid-template-columns:repeat(3,1fr)}
+  .dash-tile .dtic,.dash-tile .dtic svg.d3{width:42px;height:42px;border-radius:13.5px}
+}
+@media (max-width:420px){
+  .quickrow{gap:7px}
+  .qtile{padding:10px 4px;font-size:11.5px}
+}
+</style>
+
+<!-- 3D icon set: gradient squircle + gloss + bevel + white glyph (reuses the app's own icon paths) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g3-rides" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F06B1F"/></linearGradient>
+    <linearGradient id="g3-delivery" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#9FE8A8"/><stop offset="1" stop-color="#2FA455"/></linearGradient>
+    <linearGradient id="g3-food" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFC48A"/><stop offset="1" stop-color="#F4693B"/></linearGradient>
+    <linearGradient id="g3-jobs" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#CDB9FF"/><stop offset="1" stop-color="#6F4BD8"/></linearGradient>
+    <linearGradient id="g3-errands" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#9AD4FF"/><stop offset="1" stop-color="#2E7CF6"/></linearGradient>
+    <linearGradient id="g3-shops" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFB9D2"/><stop offset="1" stop-color="#E5417C"/></linearGradient>
+    <linearGradient id="g3-services" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#8CEBD9"/><stop offset="1" stop-color="#0FA595"/></linearGradient>
+    <linearGradient id="g3-pool" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#B4D0FF"/><stop offset="1" stop-color="#4A6FE3"/></linearGradient>
+    <linearGradient id="g3-bus" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFD6DF"/><stop offset="1" stop-color="#E34B87"/></linearGradient>
+    <linearGradient id="g3-tours" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#AEF3B4"/><stop offset="1" stop-color="#22A06B"/></linearGradient>
+    <linearGradient id="g3-explore" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#D4C2FF"/><stop offset="1" stop-color="#5B41D8"/></linearGradient>
+    <linearGradient id="g3-date" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFA9C2"/><stop offset="1" stop-color="#E0447B"/></linearGradient>
+    <linearGradient id="g3-ktmlive" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#96EDDF"/><stop offset="1" stop-color="#0B9E8E"/></linearGradient>
+    <linearGradient id="g3-social" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFB9D2"/><stop offset="1" stop-color="#D93A6E"/></linearGradient>
+    <linearGradient id="g3-aistudio" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#D4C2FF"/><stop offset="1" stop-color="#7B5CFF"/></linearGradient>
+    <linearGradient id="g3-sagex" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset="1" stop-color="#F5A623"/></linearGradient>
+    <linearGradient id="g3-arcade" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#B4D0FF"/><stop offset="1" stop-color="#3D5FD9"/></linearGradient>
+    <linearGradient id="g3-apps" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#9AD4FF"/><stop offset="1" stop-color="#2E7CF6"/></linearGradient>
+    <linearGradient id="g3-discover" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#D4C2FF"/><stop offset="1" stop-color="#5B41D8"/></linearGradient>
+    <linearGradient id="g3-emergency" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFA9A9"/><stop offset="1" stop-color="#E5484D"/></linearGradient>
+    <linearGradient id="g3-intercity" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#B4D0FF"/><stop offset="1" stop-color="#4A6FE3"/></linearGradient>
+    <linearGradient id="g3-schedule" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFC48A"/><stop offset="1" stop-color="#F4693B"/></linearGradient>
+    <linearGradient id="g3-promos" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset="1" stop-color="#F5A623"/></linearGradient>
+
+    <!-- ===== symbols: body + shade + gloss + bevel + glyph ===== -->
+    <symbol id="ic3d-car" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-rides)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-car"/></g></symbol>
+    <symbol id="ic3d-box" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-delivery)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-box"/></g></symbol>
+    <symbol id="ic3d-food" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-food)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M2 12h20"/><path d="M9 7c0-1.4 1-1.4 1-2.8M14 7c0-1.4 1-1.4 1-2.8"/></g></symbol>
+    <symbol id="ic3d-gear" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-jobs)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-gear"/></g></symbol>
+    <symbol id="ic3d-bike" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-errands)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="6" cy="16.5" r="3.4"/><circle cx="18" cy="16.5" r="3.4"/><path d="M6 16.5L10 9h4.5l4.5 7.5M10 9l3.5 7.5M13 9h-3M17.5 9.5l1.5-1.5"/></g></symbol>
+    <symbol id="ic3d-shop" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-shops)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 4h16l1.5 4.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5z"/><path d="M6 13v7h12v-7M10 20v-4h4"/></g></symbol>
+    <symbol id="ic3d-case" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-services)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="8" width="18" height="11" rx="2.5"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></g></symbol>
+    <symbol id="ic3d-user" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-pool)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-user"/></g></symbol>
+    <symbol id="ic3d-bus" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-bus)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-van"/></g></symbol>
+    <symbol id="ic3d-pin" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-tours)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-pin"/></g></symbol>
+    <symbol id="ic3d-city" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-explore)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-city"/></g></symbol>
+    <symbol id="ic3d-heart" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-date)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 20s-7.5-4.7-9.3-9.3C1.4 7.4 3.4 4.5 6.4 4.5c2 0 3.6 1.1 4.4 2.7.8-1.6 2.4-2.7 4.4-2.7 3 0 5 2.9 3.7 6.2C19.5 15.3 12 20 12 20z"/></g></symbol>
+    <symbol id="ic3d-mtn" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-ktmlive)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 18l7-11 4 6 2-3 5 8z"/><circle cx="17" cy="5" r="1.8"/></g></symbol>
+    <symbol id="ic3d-play" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-social)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></g></symbol>
+    <symbol id="ic3d-wand" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-aistudio)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M5 19L15 9"/><path d="M14 3.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M19.5 9.5l.6 1.2 1.2.6-1.2.6-.6 1.2-.6-1.2-1.2-.6 1.2-.6z"/></g></symbol>
+    <symbol id="ic3d-bolt" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-sagex)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-bolt"/></g></symbol>
+    <symbol id="ic3d-pad" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-arcade)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 10v4M6 12h4"/><circle cx="15.5" cy="11" r=".7"/><circle cx="17.5" cy="13" r=".7"/></g></symbol>
+    <symbol id="ic3d-grid" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-apps)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></symbol>
+    <symbol id="ic3d-orb" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-discover)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="10.5" ry="3.8" transform="rotate(-18 12 12)"/></g></symbol>
+    <symbol id="ic3d-alert" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-emergency)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-alert"/></g></symbol>
+    <symbol id="ic3d-train" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-intercity)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10h12"/><circle cx="9.5" cy="14.8" r=".6"/><circle cx="14.5" cy="14.8" r=".6"/><path d="M8.5 21l1.8-2.5M15.5 21l-1.8-2.5M4.5 8l2.5.8M19.5 8l-2.5.8"/></g></symbol>
+    <symbol id="ic3d-cal" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-schedule)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-cal"/></g></symbol>
+    <symbol id="ic3d-tag" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-promos)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-tag"/></g></symbol>
+  </defs>
+</svg>
+
+<script>
+/* ================= ICONS3D — turns every dashboard tile & quick chip into a 3D icon ================= */
+const ICONS3D={
+  /* tile id → [gradient id, glyph symbol] */
+  map:{rides:'ic3d-car',delivery:'ic3d-box',food:'ic3d-food',jobs:'ic3d-gear',errands:'ic3d-bike',
+    shops:'ic3d-shop',services:'ic3d-case',pool:'ic3d-user',bus:'ic3d-bus',tours:'ic3d-pin',
+    explore:'ic3d-city',date:'ic3d-heart',ktmlive:'ic3d-mtn',social:'ic3d-play',aistudio:'ic3d-wand',
+    sagex:'ic3d-bolt',arcade:'ic3d-pad',apps:'ic3d-grid',discover:'ic3d-orb',emergency:'ic3d-alert',
+    fx:'ic3d-bolt',fun:'ic3d-play',health:'ic3d-user',wallet:'ic3d-tag',browser:'ic3d-orb'},
+  /* quick chips (by button id) → [c1, c2, glyph] */
+  qmap:{qDelivery:['#9FE8A8','#2FA455','ic3d-box'],qIntercity:['#B4D0FF','#4A6FE3','ic3d-train'],
+    qSchedule:['#FFC48A','#F4693B','ic3d-cal'],qPromos:['#FFE59A','#F5A623','ic3d-tag']},
+  /* deterministic pastel pair for any tile not in the map (keeps emoji, still 3D) */
+  fallback(id){const p=[['#FFD08A','#F06B1F'],['#9FE8A8','#2FA455'],['#CDB9FF','#6F4BD8'],['#9AD4FF','#2E7CF6'],['#FFB9D2','#E5417C'],['#8CEBD9','#0FA595']];
+    let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;
+    return p[h%p.length];},
+  apply(){
+    /* dashboard tiles */
+    $$('#dashGrid .dash-tile').forEach(t=>{
+      const dt=t.querySelector('.dtic');if(!dt||dt.querySelector('.d3'))return;
+      const g=this.map[t.dataset.t];
+      if(g){ /* the symbol draws the whole 3D squircle — drop the flat inline colour */
+        dt.style.removeProperty('background');
+        dt.innerHTML=`<svg class="d3" viewBox="0 0 48 48" aria-hidden="true"><use href="#${g}"/></svg>`;}
+      else{ /* unknown tile: keep its emoji on a 3D gradient squircle */
+        const f=this.fallback(t.dataset.t||'x');
+        t.style.setProperty('--c1',f[0]);t.style.setProperty('--c2',f[1]);
+        dt.style.background='linear-gradient(160deg,var(--c1),var(--c2))';
+        dt.classList.add('emoji3d');}
+    });
+    /* quick chips (Delivery / Intercity / Schedule / Promos + extras) */
+    $$('.quickrow .qtile').forEach(q=>{
+      if(q.querySelector('.q3'))return;
+      const old=q.querySelector('svg');if(!old)return;
+      const chip=document.createElement('span');chip.className='q3';
+      const cfg=this.qmap[q.id];
+      if(cfg){chip.classList.add('full');
+        chip.innerHTML=`<svg class="d3" viewBox="0 0 48 48" aria-hidden="true"><use href="#${cfg[2]}"/></svg>`;}
+      else{chip.appendChild(old);}
+      q.replaceChild(chip,old);
+    });
+  },
+  init(){
+    /* re-apply after every dashboard render (DASH.render or any part that redraws the grid) */
+    const _r=DASH.render.bind(DASH);
+    DASH.render=()=>{_r();try{this.apply();}catch(e){}};
+    try{new MutationObserver(()=>{try{this.apply();}catch(e){}}).observe($('dashGrid'),{childList:true});}catch(e){}
+  }
+};
+window.addEventListener('load',()=>{try{ICONS3D.init();ICONS3D.apply();}catch(e){}});
 </script>

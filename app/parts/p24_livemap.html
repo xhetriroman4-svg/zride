@@ -118,6 +118,7 @@ const LIVEMAP={
     this.actors.forEach(a=>{if(!this.filters[a.role])return;this.marker(a);});
   },
   marker(a){
+    if(typeof a.lat!=='number'||typeof a.lng!=='number')return null; /* live actor without a fix yet */
     let m=this.markers.get(a.id);
     const ico=this.roleIcon[a.role];
     const html=`<div class="car-mk idle" style="transform:scale(.8)"><div class="carbody" style="width:30px;height:30px;border-color:${ico[1]};font-size:14px;line-height:30px">${ico[0]}</div></div>`;
@@ -180,13 +181,13 @@ const CITY={
   weather:null,aqi:null,_wxAt:0,_aqAt:0,_nbCache:{},_nbAt:{},
   async refresh(){this.weather();await this.aqi();},
   async weather(){
-    if(Date.now()-this._wxAt<10*60000&&this.weather)return;
+    if(Date.now()-this._wxAt<10*60000&&this.wx)return;
     try{
       const j=await GEO.fetchJSON('https://api.open-meteo.com/v1/forecast?latitude=27.7172&longitude=85.3240&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FKathmandu&forecast_days=5');
       const c=j.current||{};
       const w={temp:Math.round(c.temperature_2m),hum:c.relative_humidity_2m,code:c.weather_code,
         emoji:this.wCode(c.weather_code),daily:(j.daily?.time||[]).slice(0,5).map((d,i)=>({d,hi:Math.round(j.daily.temperature_2m_max[i]),lo:Math.round(j.daily.temperature_2m_min[i]),e:this.wCode(j.daily.weather_code[i])}))};
-      this.weather=w;this._wxAt=Date.now();
+      this.wx=w;this._wxAt=Date.now();
       const el=$('clWx');if(el)el.textContent=`${w.emoji} ${w.temp}°C`;
     }catch(e){}
   },

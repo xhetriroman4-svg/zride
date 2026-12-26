@@ -23,7 +23,7 @@ single-file `app/index.html` (~1.8 MB, all 125 key ids).
 It's "Zride" — a Kathmandu super-app (rides, food, jobs, dating, live city map, social, AI
 studio, games, tools, offline AI brain) built as a parts pipeline into ONE self-contained
 index.html, wrapped in an Android WebView APK. Pure JS modules (`const MOD={init,open,close}`),
-Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.3.0 (versionCode 13)**.
+Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.4.0 (versionCode 13)**.
 
 **3. Verify the checkpoint before touching anything:**
 ```
@@ -65,4 +65,4 @@ post jobs, khata entries, schedule rides) → AURA proactive role coaching.
 
 ## How to use this prompt
 Paste the block above into a fresh chat. It clones the public repo (no token needed), reads
-the docs, runs the 60-second verify, and continues exactly from the v4.3.0 checkpoint.
+the docs, runs the 60-second verify, and continues exactly from the v4.4.0 checkpoint.

@@ -4,7 +4,7 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v4.3.0 "Aura brain edition"** (versionCode 13) · **61 parts** · 39 dashboard
+**Current version: v4.4.0 "3D icon edition"** (versionCode 14) · **62 parts** · 39 dashboard
 tiles · 6 roles (Rider / Driver / Worker / Business / Responder / +AURA the AI guide)
 
 Free stack throughout: Leaflet/OSM maps, MQTT/PeerJS realtime, Web Speech, and AI via the
@@ -18,6 +18,7 @@ user's own free-tier keys (Gemini etc.) — no backend required.
 | Everything v2–v3.5 | live city map (236 actors + real users), city life (BS calendar, bills, AQI), connect (companion finder + WebRTC video), fun hub, in-app browser, feed, bazaar, community blood donors, khata ledger, health, QR tools, stay, academy, sports, market watch, vault, Sarkar services |
 | SageX v4 | NPC chat engine (12 personas, zero API), Date swipe, Kathmandu Live public chat (20 AI locals), Social suite (feed/reels/watch/music), AI Studio (image/text/music/video + BYO-API + plans), SageX scroll site, role system with responder MDT console |
 | **Aura v4.2** | **AURA** — Gemini-powered AI guide that talks, listens, sees (camera/screen), senses when you're stuck and can drive the whole app · **FX** effects (snow, fire, lightning, magic) · **Arcade** (6 new games) · **Apps** (notes, calculator, pomodoro, voice memos, torch, converter) · **Discover** — Apple-style 3D scroll showcase |
+| **3D icon edition v4.4** | **Every dashboard tile & quick chip is now a glossy 3D squircle icon** (gradient body + gloss + bevel + press physics, built from the app's own glyph language) · **AURA chat box rebuilt**: visible header with clear minimize / clear-chat / close buttons, always fits the screen (clamped above open sheets), reliably scrollable · **Chats (Messages) can now be deleted**: ✕ per chat + tap-twice "clear all" · mobile responsive sweep (320/360/390/414 px, no horizontal scroll, 16px inputs = no keyboard zoom) · weather fetch self-destruct bug fixed |
 | **Aura brain v4.3** | **BRAIN** — offline scripted AI (no API!): understands Nepali + English commands by text or voice and *does* them — "malai ride book gari dey" books the actual ride; always-listening wake mode; Gemini (2.5-flash) when online · full Android back navigation + swipe-down sheets |
 
 ## Structure

@@ -1,4 +1,4 @@
-# PROJECT STATUS — Zride v4.3.0 (Aura brain edition)
+# PROJECT STATUS — Zride v4.4.0 (3D icon edition)
 
 > Written 2026-12-26. §1 records how this tree was originally recovered after the sandbox
 > recycle; §2–§3 were extended the same day with v4.2 (p54–p59) and v4.3 (p60–p61). Read
@@ -29,7 +29,12 @@ fell back to this), `jsQR.js` 256885 (jsdelivr jsqr@1.4.0), `leaflet.*` from the
 
 ## 2. Current state (what is in this tree)
 
-**Zride v4.3.0 "Aura brain edition" — versionCode 13, versionName 4.3.0, all 61 parts present:**
+**Zride v4.4.0 "3D icon edition" — versionCode 14, versionName 4.4.0, all 62 parts present:**
+
+v4.4 changes: 3D icons on every dashboard tile & quick chip (p62 `ICONS3D`); AURA chat panel
+rebuilt (minimize / clear / close buttons, always-fully-visible clamp, scrollable messages);
+Messages can be deleted individually or all at once; responsive sweep verified at 320/360/390;
+weather self-overwrite + LatLng guards fixed. Test suites: v44 + v43 + v4 + v35 all green.
 
 | Layer | Parts | Content |
 | --- | --- | --- |

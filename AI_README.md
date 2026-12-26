@@ -7,6 +7,18 @@
 > (every feature by part), `docs/CODE_MAP.md` (file map + add-a-module recipe),
 > `docs/CONTINUE_PROMPT.md` (the copy-paste prompt for a brand-new chat).
 
+## v4.4.0 — 3D icon edition (2026-12-26)
+**User-visible:** dashboard tiles & quick chips are glossy 3D squircle icons (22 hand-built SVG
+symbols `#ic3d-*` in p62; unknown tiles get an emoji-on-gradient fallback) · AURA chat panel
+rebuilt — z-index 320, settings sheet 340, big labeled SVG header buttons (minimize / clear /
+eyes / settings / close), `max-height:clamp(...)` so the header never leaves the screen when a
+bottom sheet is open, dvh units, messages always scrollable · Messages screen: per-chat ✕
+delete + tap-twice "clear all", thread counts & timestamps, flexible chat log height · global
+responsive sweep (no horizontal overflow 320–414px, 3-column grid under 360px, 16px inputs).
+**Bugs fixed:** `CITY.weather()` overwrote itself with its data (second refresh threw — data
+now lives in `CITY.wx`); `MAP.fly` / livemap markers guarded against undefined coords.
+**Parts:** 62 (`p62_icons3d.html`). versionCode 14, versionName 4.4.0.
+
 ## v4.3.0 — Aura brain edition (2026-12-26)
 
 **The offline AI brain (p60) — works with NO API key, in Nepali and English:**
@@ -78,7 +90,8 @@ BS date, live weather reply, FX/theme/music/persona by voice, wake gate, grip/pi
 
 ## 0. NEW-CHAT QUICK START (read this, then continue)
 
-**State at handoff**: v4.3.0 (versionCode 13) — everything up to v4.2 (see below) PLUS the Aura
+**State at handoff**: v4.4.0 (versionCode 14) — everything up to v4.3 (see below) PLUS the 3D
+icon edition, the AURA chat-box rebuild, chat management and the responsive sweep.
 brain edition (p60–p61): the offline scripted BRAIN (40 Nepali/English intents, multi-turn ride &
 food booking flows that drive the real app), always-listening wake mode, Gemini default upgraded
 to gemini-2.5-flash (any model name typeable), and NavFix (grip drag-to-close + home sheet swipe
@@ -92,7 +105,7 @@ boot, dashboard = 39 tiles. The repo is pushed to GitHub (`xhetriroman4-svg/zrid
 ```bash
 cd /home/z/my-project && python3 scripts/build_app.py   # → "OK index.html ~1.8 MB, all 125 key ids present"
 bash scripts/test_v43.sh 2>&1 | grep -E '^==|✗|SUITE'   # → all 39 checks, no ✗
-android-sdk/build-tools/34.0.0/aapt2 dump badging app/build/Zride.apk | grep ^package  # → versionCode='13' versionName='4.3.0'
+android-sdk/build-tools/34.0.0/aapt2 dump badging app/build/Zride.apk | grep ^package  # → versionCode='14' versionName='4.4.0'
 ```
 If all pass, the checkpoint is intact — build on it. If not, re-run `bash scripts/build_apk.sh`.
 

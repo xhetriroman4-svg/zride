@@ -93,7 +93,7 @@ const MAP={
     if(this.stopMk._icon)this.stopMk._icon.style.display='';},
   hideAll(){['pickupMk','destMk','stopMk'].forEach(k=>{const m=this[k];if(m&&m._icon)m._icon.style.display='none';});this.clearRoute();},
   fitRoute(coords,pad=70){try{this.map.fitBounds(L.latLngBounds(coords),{padding:[pad,pad]});}catch(e){}},
-  fly(pos,z=14.5){this.map.flyTo([pos.lat,pos.lng],z,{duration:.8});},
+  fly(pos,z=14.5){if(!pos||typeof pos.lat!=='number'||typeof pos.lng!=='number')return;this.map.flyTo([pos.lat,pos.lng],z,{duration:.8});},
   carMarker(d){ // create/update idle driver marker
     let m=this.carMks.get(d.id);
     if(!m){m=L.marker([d.lat,d.lng],{icon:this.carIcon(d.color,d.kind),zIndexOffset:600,interactive:false}).addTo(this.map);this.carMks.set(d.id,m);}
@@ -190,7 +190,7 @@ const DRAWER={
       {id:'admin',ic:'i-shield',t:'Admin console',s:'Demo platform overview'},
       {id:'settings',ic:'i-gear',t:'Settings',s:'Appearance, notifications'},
       {id:'switch',ic:'i-power',t:'Switch to '+({rider:'Driver',driver:'Worker',worker:'Rider'})[this.nextRole()]+' mode',s:'One account, many roles'},
-      {id:'about',ic:'i-info',t:'About Zride',s:'v1.5.0 • Kathmandu edition'}
+      {id:'about',ic:'i-info',t:'About Zride',s:'v4.4.0 • 3D icon edition'}
     ];
     if(role==='worker')return [...w,...r.filter(x=>['activity','wallet','safety','profile'].includes(x.id)),...common.filter(x=>!['activity'].includes(x.id))];
     return role==='rider'?[...r,...common]:[...d,...common];

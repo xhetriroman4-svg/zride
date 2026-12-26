@@ -1,0 +1,144 @@
+<!-- ===== PART 62 — v4.4.0: 3D ICONS — every dashboard tile & quick chip becomes a glossy 3D squircle
+       (gradient body + top gloss + inner bevel + floor shadow + press physics), built from the
+       app's own icon language; plus the global mobile-responsive sweep. ===== -->
+<style>
+/* --- 3D dashboard tiles (the squircle body is drawn by each ic3d symbol; dtic is just the stage) --- */
+.dash-tile .dtic{width:46px;height:46px;border-radius:15px;background:none;box-shadow:none;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.dash-tile .dtic svg.d3{width:46px;height:46px;filter:drop-shadow(0 5px 9px rgba(43,31,105,.34));
+  transition:filter .18s,transform .18s}
+.dash-tile:active .dtic{transform:translateY(2.5px) scale(.95)}
+.dash-tile:active .dtic svg.d3{filter:drop-shadow(0 2px 4px rgba(43,31,105,.28))}
+/* tiles without a 3D glyph yet keep their emoji on a 3D squircle */
+.dash-tile .dtic.emoji3d{background:linear-gradient(160deg,var(--c1,#C9B6FF),var(--c2,#5B41D8));font-size:21px;
+  text-shadow:0 2px 2px rgba(0,0,0,.25);
+  box-shadow:0 7px 16px rgba(43,31,105,.26),0 2px 5px rgba(43,31,105,.2),
+    inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.18)}
+/* --- 3D quick chips (Delivery / Intercity / …) --- */
+.qtile .q3{width:34px;height:34px;border-radius:11.5px;display:flex;align-items:center;justify-content:center;
+  transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+.qtile .q3.full{background:none;box-shadow:none;padding:0}
+.qtile .q3.full svg.d3{width:34px;height:34px;filter:drop-shadow(0 4px 7px rgba(43,31,105,.3))}
+.qtile .q3:not(.full){background:linear-gradient(160deg,var(--c1,#B9C4D8),var(--c2,#8D9AB5));
+  box-shadow:0 5px 11px rgba(43,31,105,.24),inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -2.5px 5px rgba(0,0,0,.16)}
+.qtile .q3 svg{color:#fff}
+.qtile .q3:not(.full) .ic{width:18px;height:18px}
+.qtile:active .q3{transform:translateY(2px) scale(.94)}
+/* --- global mobile sweep --- */
+html,body{overflow-x:hidden}
+@media (max-width:359px){
+  .dash-grid{grid-template-columns:repeat(3,1fr)}
+  .dash-tile .dtic,.dash-tile .dtic svg.d3{width:42px;height:42px;border-radius:13.5px}
+}
+@media (max-width:420px){
+  .quickrow{gap:7px}
+  .qtile{padding:10px 4px;font-size:11.5px}
+}
+</style>
+
+<!-- 3D icon set: gradient squircle + gloss + bevel + white glyph (reuses the app's own icon paths) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g3-rides" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F06B1F"/></linearGradient>
+    <linearGradient id="g3-delivery" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#9FE8A8"/><stop offset="1" stop-color="#2FA455"/></linearGradient>
+    <linearGradient id="g3-food" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFC48A"/><stop offset="1" stop-color="#F4693B"/></linearGradient>
+    <linearGradient id="g3-jobs" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#CDB9FF"/><stop offset="1" stop-color="#6F4BD8"/></linearGradient>
+    <linearGradient id="g3-errands" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#9AD4FF"/><stop offset="1" stop-color="#2E7CF6"/></linearGradient>
+    <linearGradient id="g3-shops" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFB9D2"/><stop offset="1" stop-color="#E5417C"/></linearGradient>
+    <linearGradient id="g3-services" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#8CEBD9"/><stop offset="1" stop-color="#0FA595"/></linearGradient>
+    <linearGradient id="g3-pool" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#B4D0FF"/><stop offset="1" stop-color="#4A6FE3"/></linearGradient>
+    <linearGradient id="g3-bus" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFD6DF"/><stop offset="1" stop-color="#E34B87"/></linearGradient>
+    <linearGradient id="g3-tours" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#AEF3B4"/><stop offset="1" stop-color="#22A06B"/></linearGradient>
+    <linearGradient id="g3-explore" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#D4C2FF"/><stop offset="1" stop-color="#5B41D8"/></linearGradient>
+    <linearGradient id="g3-date" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFA9C2"/><stop offset="1" stop-color="#E0447B"/></linearGradient>
+    <linearGradient id="g3-ktmlive" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#96EDDF"/><stop offset="1" stop-color="#0B9E8E"/></linearGradient>
+    <linearGradient id="g3-social" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFB9D2"/><stop offset="1" stop-color="#D93A6E"/></linearGradient>
+    <linearGradient id="g3-aistudio" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#D4C2FF"/><stop offset="1" stop-color="#7B5CFF"/></linearGradient>
+    <linearGradient id="g3-sagex" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset="1" stop-color="#F5A623"/></linearGradient>
+    <linearGradient id="g3-arcade" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#B4D0FF"/><stop offset="1" stop-color="#3D5FD9"/></linearGradient>
+    <linearGradient id="g3-apps" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#9AD4FF"/><stop offset="1" stop-color="#2E7CF6"/></linearGradient>
+    <linearGradient id="g3-discover" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#D4C2FF"/><stop offset="1" stop-color="#5B41D8"/></linearGradient>
+    <linearGradient id="g3-emergency" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFA9A9"/><stop offset="1" stop-color="#E5484D"/></linearGradient>
+    <linearGradient id="g3-intercity" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#B4D0FF"/><stop offset="1" stop-color="#4A6FE3"/></linearGradient>
+    <linearGradient id="g3-schedule" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFC48A"/><stop offset="1" stop-color="#F4693B"/></linearGradient>
+    <linearGradient id="g3-promos" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset="1" stop-color="#F5A623"/></linearGradient>
+
+    <!-- ===== symbols: body + shade + gloss + bevel + glyph ===== -->
+    <symbol id="ic3d-car" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-rides)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-car"/></g></symbol>
+    <symbol id="ic3d-box" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-delivery)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-box"/></g></symbol>
+    <symbol id="ic3d-food" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-food)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M2 12h20"/><path d="M9 7c0-1.4 1-1.4 1-2.8M14 7c0-1.4 1-1.4 1-2.8"/></g></symbol>
+    <symbol id="ic3d-gear" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-jobs)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-gear"/></g></symbol>
+    <symbol id="ic3d-bike" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-errands)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="6" cy="16.5" r="3.4"/><circle cx="18" cy="16.5" r="3.4"/><path d="M6 16.5L10 9h4.5l4.5 7.5M10 9l3.5 7.5M13 9h-3M17.5 9.5l1.5-1.5"/></g></symbol>
+    <symbol id="ic3d-shop" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-shops)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 4h16l1.5 4.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5c.3 1.2-.7 2.5-2 2.5s-2.3-1.3-2-2.5z"/><path d="M6 13v7h12v-7M10 20v-4h4"/></g></symbol>
+    <symbol id="ic3d-case" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-services)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="8" width="18" height="11" rx="2.5"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></g></symbol>
+    <symbol id="ic3d-user" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-pool)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-user"/></g></symbol>
+    <symbol id="ic3d-bus" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-bus)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-van"/></g></symbol>
+    <symbol id="ic3d-pin" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-tours)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-pin"/></g></symbol>
+    <symbol id="ic3d-city" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-explore)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-city"/></g></symbol>
+    <symbol id="ic3d-heart" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-date)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 20s-7.5-4.7-9.3-9.3C1.4 7.4 3.4 4.5 6.4 4.5c2 0 3.6 1.1 4.4 2.7.8-1.6 2.4-2.7 4.4-2.7 3 0 5 2.9 3.7 6.2C19.5 15.3 12 20 12 20z"/></g></symbol>
+    <symbol id="ic3d-mtn" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-ktmlive)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 18l7-11 4 6 2-3 5 8z"/><circle cx="17" cy="5" r="1.8"/></g></symbol>
+    <symbol id="ic3d-play" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-social)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></g></symbol>
+    <symbol id="ic3d-wand" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-aistudio)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M5 19L15 9"/><path d="M14 3.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M19.5 9.5l.6 1.2 1.2.6-1.2.6-.6 1.2-.6-1.2-1.2-.6 1.2-.6z"/></g></symbol>
+    <symbol id="ic3d-bolt" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-sagex)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-bolt"/></g></symbol>
+    <symbol id="ic3d-pad" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-arcade)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 10v4M6 12h4"/><circle cx="15.5" cy="11" r=".7"/><circle cx="17.5" cy="13" r=".7"/></g></symbol>
+    <symbol id="ic3d-grid" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-apps)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></symbol>
+    <symbol id="ic3d-orb" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-discover)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="10.5" ry="3.8" transform="rotate(-18 12 12)"/></g></symbol>
+    <symbol id="ic3d-alert" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-emergency)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-alert"/></g></symbol>
+    <symbol id="ic3d-train" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-intercity)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10h12"/><circle cx="9.5" cy="14.8" r=".6"/><circle cx="14.5" cy="14.8" r=".6"/><path d="M8.5 21l1.8-2.5M15.5 21l-1.8-2.5M4.5 8l2.5.8M19.5 8l-2.5.8"/></g></symbol>
+    <symbol id="ic3d-cal" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-schedule)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-cal"/></g></symbol>
+    <symbol id="ic3d-tag" viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="url(#g3-promos)"/><rect x="2.5" y="28" width="43" height="17.5" rx="13.5" fill="#000" opacity=".07"/><ellipse cx="24" cy="10.5" rx="13" ry="5.5" fill="#fff" opacity=".26"/><rect x="5" y="5" width="38" height="38" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/><g transform="translate(12,12)" style="color:#fff;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-tag"/></g></symbol>
+  </defs>
+</svg>
+
+<script>
+/* ================= ICONS3D — turns every dashboard tile & quick chip into a 3D icon ================= */
+const ICONS3D={
+  /* tile id → [gradient id, glyph symbol] */
+  map:{rides:'ic3d-car',delivery:'ic3d-box',food:'ic3d-food',jobs:'ic3d-gear',errands:'ic3d-bike',
+    shops:'ic3d-shop',services:'ic3d-case',pool:'ic3d-user',bus:'ic3d-bus',tours:'ic3d-pin',
+    explore:'ic3d-city',date:'ic3d-heart',ktmlive:'ic3d-mtn',social:'ic3d-play',aistudio:'ic3d-wand',
+    sagex:'ic3d-bolt',arcade:'ic3d-pad',apps:'ic3d-grid',discover:'ic3d-orb',emergency:'ic3d-alert',
+    fx:'ic3d-bolt',fun:'ic3d-play',health:'ic3d-user',wallet:'ic3d-tag',browser:'ic3d-orb'},
+  /* quick chips (by button id) → [c1, c2, glyph] */
+  qmap:{qDelivery:['#9FE8A8','#2FA455','ic3d-box'],qIntercity:['#B4D0FF','#4A6FE3','ic3d-train'],
+    qSchedule:['#FFC48A','#F4693B','ic3d-cal'],qPromos:['#FFE59A','#F5A623','ic3d-tag']},
+  /* deterministic pastel pair for any tile not in the map (keeps emoji, still 3D) */
+  fallback(id){const p=[['#FFD08A','#F06B1F'],['#9FE8A8','#2FA455'],['#CDB9FF','#6F4BD8'],['#9AD4FF','#2E7CF6'],['#FFB9D2','#E5417C'],['#8CEBD9','#0FA595']];
+    let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;
+    return p[h%p.length];},
+  apply(){
+    /* dashboard tiles */
+    $$('#dashGrid .dash-tile').forEach(t=>{
+      const dt=t.querySelector('.dtic');if(!dt||dt.querySelector('.d3'))return;
+      const g=this.map[t.dataset.t];
+      if(g){ /* the symbol draws the whole 3D squircle — drop the flat inline colour */
+        dt.style.removeProperty('background');
+        dt.innerHTML=`<svg class="d3" viewBox="0 0 48 48" aria-hidden="true"><use href="#${g}"/></svg>`;}
+      else{ /* unknown tile: keep its emoji on a 3D gradient squircle */
+        const f=this.fallback(t.dataset.t||'x');
+        t.style.setProperty('--c1',f[0]);t.style.setProperty('--c2',f[1]);
+        dt.style.background='linear-gradient(160deg,var(--c1),var(--c2))';
+        dt.classList.add('emoji3d');}
+    });
+    /* quick chips (Delivery / Intercity / Schedule / Promos + extras) */
+    $$('.quickrow .qtile').forEach(q=>{
+      if(q.querySelector('.q3'))return;
+      const old=q.querySelector('svg');if(!old)return;
+      const chip=document.createElement('span');chip.className='q3';
+      const cfg=this.qmap[q.id];
+      if(cfg){chip.classList.add('full');
+        chip.innerHTML=`<svg class="d3" viewBox="0 0 48 48" aria-hidden="true"><use href="#${cfg[2]}"/></svg>`;}
+      else{chip.appendChild(old);}
+      q.replaceChild(chip,old);
+    });
+  },
+  init(){
+    /* re-apply after every dashboard render (DASH.render or any part that redraws the grid) */
+    const _r=DASH.render.bind(DASH);
+    DASH.render=()=>{_r();try{this.apply();}catch(e){}};
+    try{new MutationObserver(()=>{try{this.apply();}catch(e){}}).observe($('dashGrid'),{childList:true});}catch(e){}
+  }
+};
+window.addEventListener('load',()=>{try{ICONS3D.init();ICONS3D.apply();}catch(e){}});
+</script>

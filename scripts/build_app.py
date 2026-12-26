@@ -24,7 +24,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
          # v4.2.0 — AURA AI, FX, Arcade, Apps, Discover, Hub5
          'p54_aura.html','p55_fx.html','p56_arcade.html','p57_apps.html','p58_discover.html','p59_hub5.html',
          # v4.3.0
-         'p60_brain.html','p61_navfix.html']
+         'p60_brain.html','p61_navfix.html',
+         # v4.4.0
+         'p62_icons3d.html']
 
 def vendor(name):
     return (V/name).read_text()

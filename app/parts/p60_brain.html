@@ -252,8 +252,8 @@ const BRAIN={
 
   async wx(){
     try{
-      if(!CITY.weather||typeof CITY.weather==='function'){try{await CITY.weather();}catch(e){try{await CITY.refresh();}catch(e2){}}}
-      const w=CITY.weather;
+      if(typeof CITY.weather==='function'){try{await CITY.weather();}catch(e){}}
+      const w=CITY.wx;
       return (w&&typeof w==='object')?w:null;
     }catch(e){return null;}
   },
