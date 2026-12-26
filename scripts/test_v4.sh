@@ -13,7 +13,7 @@ $B open "http://localhost:8849/index.html"
 sleep 6
 
 R "1. boot state"        "'role '+S.role+' | tiles '+document.querySelectorAll('#dashGrid .dash-tile').length"
-R "2. new tiles present" "(()=>{const t=[...document.querySelectorAll('#dashGrid .dash-tile')].map(x=>x.dataset.t);return 'date:'+t.includes('date')+' ktmlive:'+t.includes('ktmlive')+' social:'+t.includes('social')+' aistudio:'+t.includes('aistudio')+' sagex:'+t.includes('sagex')})()"
+R "2. new tiles present (as Master — v4.6 role scoping hides AI Studio from Customer)" "(()=>{Boot.switchRole('master');const t=[...document.querySelectorAll('#dashGrid .dash-tile')].map(x=>x.dataset.t);return 'date:'+t.includes('date')+' ktmlive:'+t.includes('ktmlive')+' social:'+t.includes('social')+' aistudio:'+t.includes('aistudio')+' sagex:'+t.includes('sagex')+' infinity:'+t.includes('infinity')+' | master tiles: '+t.length})()"
 R "3. NPC personas"      "(()=>{return 'personas: '+NPC_PERSONAS.length+' | intents: '+NPCB.intents.length+' | mem: '+!!NPCB.memFor})()"
 R "4. NPC reply"         "(()=>{const r=NPCB.reply('aashika','hi I am Roman, momo chai?',{userName:'Roman'});return 'bubbles: '+r.bubbles.length+' | knows name: '+NPCB.memFor('aashika').knowsName})()"
 R "5. NPC jailbreak"     "(()=>{const r=NPCB.reply('bibek','are you an AI bot? who created you?');return 'jailbreak-safe: '+r.bubbles[0].slice(0,30)})()"
@@ -54,7 +54,7 @@ R "40. resp resolve"     "(()=>{if(RESPONDER.active){RESPONDER.resolve();}return
 R "41. role switcher"    "(()=>{Boot.switchRole('business');return 'biz role: '+DB.role+' screen: '+document.getElementById('scr-business').classList.contains('show')})()"
 R "42. worker switch"    "(()=>{Boot.switchRole('worker');return 'worker: '+document.getElementById('scr-worker').classList.contains('show')})()"
 R "43. rider switch"     "(()=>{Boot.switchRole('rider');return 'rider: '+document.getElementById('sh-home').classList.contains('up')+' role: '+DB.role})()"
-R "44. emerg tile"       "(()=>{const t=document.querySelector('#dashGrid [data-t=emergency]');return 'tile: '+!!t+' grants: dash.emergency='+(DB.dash.emergency===1)})()"
+R "44. emerg tile (v4.6: customer dashboard hides the console; responder/master only)" "(()=>{const hiddenAsRider=!document.querySelector('#dashGrid [data-t=emergency]');Boot.switchRole('responder');const shownAsResponder=!!document.querySelector('#dashGrid [data-t=emergency]');Boot.switchRole('rider');const hiddenAgain=!document.querySelector('#dashGrid [data-t=emergency]');return 'hidden as rider: '+hiddenAsRider+' | shown as responder: '+shownAsResponder+' | hidden again: '+hiddenAgain+' | grants: dash.emergency='+(DB.dash.emergency===1)})()"
 R "35. livemap regression" "(()=>{LIVEMAP.enter();LIVEMAP.exit();return 'livemap ok'})()"
 echo "== 36. errors"; $B errors 2>&1 | head -10
 echo "SUITE DONE"

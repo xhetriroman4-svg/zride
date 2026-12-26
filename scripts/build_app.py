@@ -30,7 +30,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
          # v4.4.0
          'p62_icons3d.html',
          # v4.5.0 — Command Hub (palette, workspaces, timeline)
-         'p63_superhub.html']
+         'p63_superhub.html',
+         # v4.6.0 — Account Galaxy (8 account types, scoped dashboards) + Infinity Lab
+         'p64_onboard.html','p65_infinity.html']
 
 def vendor(name):
     return (V/name).read_text()
@@ -96,7 +98,9 @@ checks=['scr-auth','sh-home','sh-plan','sh-trip','sh-rate','sh-receipt','sh-dhom
         'scr-date','dtCard','dtYes','klWrap','klLog','klInput','socWrap','socTabs','socBody',
         'aistWrap','aistTabs','aistBody','sxWrap','sxStrip',
         # v4.5.0
-        'hubWrap','hubTabs','hubBody','hubSearch']
+        'hubWrap','hubTabs','hubBody','hubSearch',
+        # v4.6.0
+        'authStep0','authRoles','galaxyDetail','scr-infinity','infTabs','infBody','infCount','wNext','wSkip']
 missing=[c for c in checks if f'id="{c}"' not in html]
 if missing: sys.exit('MISSING IDS: '+', '.join(missing))
 print(f'OK index.html {len(html)/1024:.0f} KB, all {len(checks)} key ids present')

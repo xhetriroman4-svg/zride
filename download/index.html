@@ -1277,31 +1277,59 @@ input,textarea,select{font:inherit;color:inherit}
   <button class="wallet-chip" id="topWallet"><svg class="ic"><use href="#i-wallet"/></svg><span id="topWalletBal">Rs. 500</span></button>
 </div>
 
-<!-- ===== AUTH ===== -->
+<!-- ===== AUTH — welcome → phone → OTP → account galaxy (v4.6.0) ===== -->
 <section class="screen" id="scr-auth">
-  <div class="sbody" style="display:flex;flex-direction:column;justify-content:center">
-    <div class="center" style="margin-bottom:26px">
-      <div style="width:74px;height:74px;border-radius:20px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(255,210,0,.35)"><svg class="ic" style="width:40px;height:40px;stroke:#14181D;stroke-width:2.4"><use href="#i-bolt"/></svg></div>
-      <h1 style="font-size:26px">Welcome to Z<b style="color:var(--yellow2)">ride</b></h1>
-      <p class="muted small" style="margin-top:5px">Tap a button, get a ride — in minutes.</p>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div>
+  <div class="sbody" style="display:flex;flex-direction:column;justify-content:flex-start">
+    <div id="authStep0">
+      <div class="wslide on">
+        <div class="wart">🛰️</div>
+        <h1 class="center">One app for your <span style="background:linear-gradient(90deg,#7B5CFF,#FF6B9D,#FFC24B);-webkit-background-clip:text;background-clip:text;color:transparent">whole city</span></h1>
+        <p class="center">Rides, food, jobs, shops, health, government services, social, games and AI — Kathmandu in your pocket.</p>
+      </div>
+      <div class="wslide">
+        <div class="wart">👑</div>
+        <h1 class="center">Choose your world</h1>
+        <p class="center">Eight account types, each with its own smart dashboard. Pick what you need today — or go <b>Master</b> and unlock everything.</p>
+      </div>
+      <div class="wslide">
+        <div class="wart">🤖</div>
+        <h1 class="center">AI copilots built in</h1>
+        <p class="center">AURA and the offline Nepali BRAIN book rides, order food and run the app for you — even with zero internet.</p>
+      </div>
+      <div class="wdots" id="wDots"><i class="on"></i><i></i><i></i></div>
+      <button class="btn yellow" id="wNext">Continue</button>
+      <button class="wskip" id="wSkip">Skip intro</button>
     </div>
-    <div id="authStep1">
-      <div class="field"><svg class="ic"><use href="#i-phone"/></svg><input id="authPhone" type="tel" inputmode="numeric" placeholder="Phone number" maxlength="12"></div>
-      <button class="btn yellow" id="authSend">Continue</button>
-      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>We'll send you a standard OTP verification code.</p>
+    <div id="authStep1" style="display:none">
+      <div class="center" style="margin-bottom:22px">
+        <div style="width:74px;height:74px;border-radius:20px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(255,210,0,.35)"><svg class="ic" style="width:40px;height:40px;stroke:#14181D;stroke-width:2.4"><use href="#i-bolt"/></svg></div>
+        <h1 style="font-size:25px">Create your account</h1>
+        <p class="muted small" style="margin-top:5px">Start with your phone number — it takes 20 seconds.</p>
+      </div>
+      <div class="field" style="gap:10px">
+        <span class="pill" style="flex:none;font-weight:800;color:var(--violet,#5B41D8)">+977</span>
+        <svg class="ic" style="flex:none"><use href="#i-phone"/></svg>
+        <input id="authPhone" type="tel" inputmode="numeric" placeholder="98X XXX XXXX" maxlength="12" style="font-size:17px;font-weight:700;letter-spacing:.5px">
+      </div>
+      <button class="btn yellow" id="authSend">Send verification code</button>
+      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>Demo build — no real SMS is sent.</p>
     </div>
     <div id="authStep2" style="display:none">
       <p class="center small muted" style="margin-bottom:10px">Code sent to <b id="authPhoneEcho"></b></p>
       <div class="field" style="justify-content:center"><input id="authOtp" type="tel" inputmode="numeric" placeholder="• • • •" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:10px"></div>
       <button class="btn yellow" id="authVerify">Verify &amp; continue</button>
       <p class="center small muted" style="margin-top:10px"><a class="link" id="authBack">Change number</a></p>
+      <p class="foot-note center">Demo build — the verification code is <b>1234</b>.</p>
     </div>
     <div id="authStep3" style="display:none">
-      <p class="center b" style="font-size:17px;margin-bottom:12px">How will you use Zride?</p>
-      <button class="btn yellow" id="roleRider" style="margin-bottom:10px">🚗 Ride — I need rides</button>
-      <button class="btn ghost" id="roleDriver" style="margin-bottom:10px">🚕 Drive &amp; earn</button>
-      <button class="btn ghost" id="roleWorker">🚲 Work — jobs, errands &amp; gigs</button>
-      <p class="foot-note">One account, many roles — switch anytime from the menu.</p>
+      <p class="center b" style="font-size:18px;margin-bottom:4px">Choose your world 🌌</p>
+      <p class="center muted small" style="margin-bottom:12px">Every account gets its own smart dashboard. Tap <b>i</b> to see what unlocks.</p>
+      <div id="authRoles"></div>
+      <div id="galaxyDetail" style="display:none"></div>
+      <button class="btn yellow" id="roleRider" style="display:none;margin-bottom:10px">🚗 Ride — I need rides</button>
+      <button class="btn ghost" id="roleDriver" style="display:none;margin-bottom:10px">🚕 Drive &amp; earn</button>
+      <button class="btn ghost" id="roleWorker" style="display:none">🚲 Work — jobs, errands &amp; gigs</button>
     </div>
   </div>
 </section>
@@ -28892,4 +28920,790 @@ Boot.init=async function(){
   await _boot6();
   try{SH.init();}catch(e){console.warn('SH init:',e&&e.message);}
 };
+</script>
+
+<!-- ===== PART 64 — v4.6.0: ACCOUNT GALAXY — 8 account types, role-scoped dashboards,
+     welcome carousel, Master account, SageX first-run tour, aurora onboarding ========= -->
+<style>
+/* ---------- aurora onboarding backdrop ---------- */
+#scr-auth{overflow:hidden}
+#scr-auth .sbody{position:relative;z-index:2;overflow-y:auto;max-height:100%;padding-bottom:28px;justify-content:flex-start!important;padding-top:7vh}
+.aurora{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+.aurora i:nth-child(1){width:56vh;height:56vh;left:-14vh;top:-10vh;background:radial-gradient(circle,#7B5CFF,transparent 70%);animation:aur1 11s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:48vh;height:48vh;right:-12vh;top:22vh;background:radial-gradient(circle,#FF6B9D,transparent 70%);animation:aur2 13s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:44vh;height:44vh;left:8vh;bottom:-12vh;background:radial-gradient(circle,#FFC24B,transparent 70%);animation:aur3 9s ease-in-out infinite alternate}
+.aurora i:nth-child(4){width:34vh;height:34vh;right:16vh;bottom:6vh;background:radial-gradient(circle,#4BD2FF,transparent 70%);animation:aur1 12s ease-in-out infinite alternate-reverse}
+@keyframes aur1{to{transform:translate(9vh,7vh) scale(1.15)}}
+@keyframes aur2{to{transform:translate(-7vh,-6vh) scale(1.12)}}
+@keyframes aur3{to{transform:translate(6vh,-9vh) scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.aurora i{animation:none}}
+/* floating sparkle dots */
+.aurora b{position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.75);animation:twk 3s ease-in-out infinite}
+.aurora b:nth-child(5){left:18%;top:24%}.aurora b:nth-child(6){left:78%;top:14%;animation-delay:.7s}
+.aurora b:nth-child(7){left:64%;top:66%;animation-delay:1.3s}.aurora b:nth-child(8){left:30%;top:78%;animation-delay:2s}
+@keyframes twk{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.95;transform:scale(1.4)}}
+
+/* ---------- welcome carousel ---------- */
+.wslide{display:none;text-align:center;animation:wIn .5s cubic-bezier(.2,.8,.2,1)}
+.wslide.on{display:block}
+@keyframes wIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.wart{width:118px;height:118px;margin:0 auto 16px;border-radius:34px;display:flex;align-items:center;justify-content:center;font-size:58px;
+  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.04));
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 50px -18px rgba(123,92,255,.55),inset 0 1px 0 rgba(255,255,255,.25);
+  animation:wBob 3.4s ease-in-out infinite}
+@keyframes wBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+.wslide h1{font-size:25px;line-height:1.15}
+.wslide p{color:var(--ink2,#5B6472);font-size:13.5px;line-height:1.6;max-width:330px;margin:10px auto 0}
+.wdots{display:flex;gap:7px;justify-content:center;margin:20px 0 16px}
+.wdots i{width:7px;height:7px;border-radius:99px;background:var(--line,#D9DEE7);transition:all .3s}
+.wdots i.on{width:22px;background:linear-gradient(90deg,var(--violet,#5B41D8),var(--blue,#3DB4DA))}
+.wskip{background:none;border:0;width:100%;margin-top:10px;font-size:12px;color:var(--ink3,#8A93A3);font-weight:700;cursor:pointer}
+.dark .wslide p{color:rgba(255,255,255,.66)}
+
+/* ---------- account galaxy ---------- */
+.galWrap{position:relative}
+.galaxy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 6px}
+.gcard{position:relative;border-radius:20px;padding:14px 12px 12px;text-align:left;background:var(--surface2,#F3F5F9);
+  border:1.5px solid transparent;cursor:pointer;overflow:hidden;transition:transform .18s cubic-bezier(.34,1.56,.64,1),border-color .2s,box-shadow .2s;
+  animation:gIn .55s cubic-bezier(.2,.8,.2,1) both}
+.gcard:nth-child(1){animation-delay:.02s}.gcard:nth-child(2){animation-delay:.06s}.gcard:nth-child(3){animation-delay:.10s}
+.gcard:nth-child(4){animation-delay:.14s}.gcard:nth-child(5){animation-delay:.18s}.gcard:nth-child(6){animation-delay:.22s}
+.gcard:nth-child(7){animation-delay:.26s}.gcard:nth-child(8){animation-delay:.30s}
+@keyframes gIn{from{opacity:0;transform:translateY(22px) scale(.92)}to{opacity:1;transform:none}}
+.gcard:active{transform:scale(.94)}
+.gcard.on{border-color:var(--violet,#5B41D8);box-shadow:0 12px 30px -12px rgba(91,65,216,.5)}
+.gcard .gc-ic{width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:23px;margin-bottom:8px;
+  box-shadow:0 10px 20px -8px rgba(0,0,0,.4);position:relative}
+.gcard.on .gc-ic::after{content:'';position:absolute;inset:-5px;border-radius:19px;border:2px solid rgba(255,255,255,.65);animation:gpulse 1.6s ease-in-out infinite}
+@keyframes gpulse{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.3;transform:scale(1.08)}}
+.gcard h4{font-size:14px;display:flex;align-items:center;gap:6px}
+.gcard p{font-size:10.5px;line-height:1.35;margin-top:3px}
+.gcard .gc-info{position:absolute;top:9px;right:9px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.14);color:#fff;
+  font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+.dark .gcard{background:rgba(255,255,255,.05)}
+.galDetail{border-radius:20px;padding:16px;margin:4px 0 10px;background:linear-gradient(150deg,rgba(91,65,216,.10),rgba(61,180,218,.06));
+  border:1px solid rgba(91,65,216,.28);animation:wIn .35s ease}
+.galDetail h4{font-size:15px;display:flex;gap:8px;align-items:center}
+.galDetail ul{list-style:none;margin:10px 0 0}
+.galDetail li{font-size:12px;padding:5px 0 5px 24px;position:relative;color:var(--ink2,#5B6472)}
+.dark .galDetail li{color:rgba(255,255,255,.78)}
+.galDetail li::before{content:'✦';position:absolute;left:2px;color:var(--violet,#5B41D8);font-weight:900}
+.galDetail .gd-go{margin-top:12px;width:100%}
+/* master crown chip on home */
+.mchip{display:none;align-items:center;gap:6px;background:linear-gradient(90deg,#FFD200,#FF9800);color:#14181D;font-size:10.5px;font-weight:900;
+  padding:5px 10px;border-radius:99px;box-shadow:0 8px 18px -6px rgba(255,180,0,.6);letter-spacing:.3px}
+.mchip.on{display:inline-flex}
+/* ---------- SageX first-run tour ---------- */
+.sxTour{position:absolute;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:22px;
+  background:rgba(5,5,10,.72);backdrop-filter:blur(8px);animation:wIn .4s ease}
+.sxTour .stcard{max-width:400px;width:100%;border-radius:26px;padding:24px;background:linear-gradient(165deg,rgba(30,28,48,.96),rgba(18,18,30,.96));
+  border:1px solid rgba(123,92,255,.4);color:#fff;box-shadow:0 30px 70px -20px rgba(123,92,255,.6)}
+.sxTour h3{font-size:20px;display:flex;gap:10px;align-items:center}
+.sxTour p{font-size:13px;color:rgba(255,255,255,.75);line-height:1.6;margin-top:10px}
+.sxTour ul{list-style:none;margin-top:10px}
+.sxTour li{font-size:12.5px;color:rgba(255,255,255,.85);padding:5px 0 5px 24px;position:relative}
+.sxTour li::before{content:'✦';position:absolute;left:2px;color:#FFC24B}
+.sxTour .row{display:flex;gap:10px;margin-top:16px}
+.sxTour .st1{flex:1;padding:12px;border-radius:14px;border:0;font-weight:800;font-size:13px;cursor:pointer;background:rgba(255,255,255,.1);color:#fff}
+.sxTour .st2{flex:1.4;padding:12px;border-radius:14px;border:0;font-weight:800;font-size:13px;cursor:pointer;
+  background:linear-gradient(90deg,#7B5CFF,#9F7CFF);color:#fff;box-shadow:0 10px 26px -8px rgba(123,92,255,.8)}
+.sxHomePill{position:fixed;right:16px;bottom:18px;z-index:310;display:none;align-items:center;gap:8px;border:0;cursor:pointer;
+  background:linear-gradient(90deg,#FFD200,#FF9800);color:#14181D;font-weight:900;font-size:13px;padding:12px 18px;border-radius:99px;
+  box-shadow:0 14px 34px -8px rgba(255,150,0,.65);animation:wBob 2.6s ease-in-out infinite}
+.sxHomePill.on{display:inline-flex}
+</style>
+
+<script>
+/* ============================================================
+   GALAXY — account types, scoping, onboarding flow (v4.6.0)
+   ============================================================ */
+const GALAXY={
+  /* ---------- 1. account type registry ---------- */
+  init(){
+    /* new account types join the existing five first-class roles */
+    Object.assign(ROLES.DEFS,{
+      entertainment:{ic:'🎮',t:'Entertainment',s:'Games, social, dating, music & city fun',bg:'linear-gradient(140deg,#FF6B9D,#B14BF4)',tile:{bg:'#FFD9E6',hue:5}},
+      ai:{ic:'🤖',t:'AI Tools',s:'AI Studio, AURA, generators & smart helpers',bg:'linear-gradient(140deg,#7B5CFF,#4BD2FF)',tile:{bg:'#E2DBFF',hue:6}},
+      master:{ic:'👑',t:'Master',s:'Everything — all roles, all modules, one account',bg:'linear-gradient(140deg,#FFD200,#FF9800)',tile:{bg:'#FFE9B8',hue:7}}
+    });
+    /* the consumer card is presented as "Customer" (internal id stays 'rider' for
+       backward compatibility with switchRole / tests / saved data) */
+    ROLES.DEFS.rider={ic:'🛍️',t:'Customer',s:'Rides, food, shopping, services — live easy',bg:'linear-gradient(140deg,#5B41D8,#3DB4DA)',tile:{bg:'#BFE3FF',hue:0}};
+    ROLES.list=function(){return ['rider','driver','worker','business','responder','entertainment','ai','master'];};
+
+    /* ---------- 2. role → dashboard scopes (whitelist; master = everything) ---------- */
+    const CUST=['hub','rides','delivery','food','errands','shops','services','pool','bus','tours','explore',
+      'aura','discover','arcade','apps','sagex','social','feed','fun','date','ktmlive','browser','citylife',
+      'connect','msgs','nearby','community','khata','health','gov','stay','sports','academy','livemap','infinity'];
+    this.SCOPES={
+      rider:CUST,customer:CUST,
+      driver:['hub','rides','explore','aura','apps','discover','tools','health','academy','msgs','nearby','infinity'],
+      worker:['hub','jobs','errands','delivery','market','academy','tools','health','aura','apps','explore','msgs','nearby','community','browser','infinity'],
+      business:['hub','shops','food','market','bazaar','khata','academy','tools','aura','apps','explore','msgs','nearby','community','browser','gov','infinity'],
+      responder:['hub','emergency','health','community','explore','aura','tools','msgs','nearby','browser'],
+      entertainment:['hub','arcade','fun','date','ktmlive','social','feed','browser','sagex','discover','explore','aura','apps','sports','msgs','connect'],
+      ai:['hub','aura','aistudio','tools','apps','browser','discover','sagex','vault','infinity'],
+      master:null
+    };
+
+    /* ---------- 3. outermost dashboard filter ---------- */
+    const _t=DASH.tiles.bind(DASH);
+    DASH.tiles=function(){
+      let base=_t();
+      const sc=GALAXY.SCOPES[DB.role];
+      if(sc)base=base.filter(t=>sc.includes(t.id));
+      return base;
+    };
+    /* emergency console tile is responder/master only (grant may persist in DB.dash) */
+    const _dr=DASH.render.bind(DASH);
+    DASH.render=function(){
+      _dr();
+      if(!['responder','master'].includes(DB.role)){
+        $$('#dashGrid [data-t=emergency]').forEach(t=>t.remove());
+      }
+      GALAXY.masterChip();
+    };
+
+    /* master unlocks the emergency console too */
+    const _gt=ROLES.grantTile.bind(ROLES);
+    ROLES.grantTile=function(role){_gt(role);
+      if(role==='master'&&!DB.dash.emergency)DB.dash.emergency=1;};
+
+    /* ---------- 4. role entry routing + welcome experiences ---------- */
+    const _en=ROLES.enter.bind(ROLES);
+    ROLES.enter=function(role){
+      if(role==='master'){Rider.enter();GALAXY.welcome('master');return;}
+      if(role==='entertainment'){Rider.enter();GALAXY.welcome('entertainment');return;}
+      if(role==='ai'){Rider.enter();GALAXY.welcome('ai');return;}
+      if(role==='rider'){
+        Rider.enter();
+        if(DB._sxIntro){DB._sxIntro=false;saveDB();
+          setTimeout(()=>{SAGEX.open();GALAXY.tour();},650);}
+        return;
+      }
+      return _en(role);
+    };
+    /* Boot.start passes through ROLES.enter already; make sure the fallback path
+       (old saves without ROLES) still routes new roles */
+    const _bs=Boot.start.bind(Boot);
+    Boot.start=function(role){
+      if(!ROLES.DEFS[role])role='rider';
+      _bs(role);
+    };
+
+    /* ---------- 5. switchRole rebuilt: every account type supported ---------- */
+    Boot.switchRole=function(force){
+      if(S.trip&&S.role==='rider'&&S.trip.phase!=='rated'){UI.toast('Finish or cancel your current ride first','err');return;}
+      const cur=S.role;
+      if(typeof ROLES!=='undefined'&&ROLES.leave)ROLES.leave(cur);
+      const target=force||DRAWER.nextRole();
+      if(!ROLES.DEFS[target])target='rider';
+      DB.role=target;DB._lastRole=cur==='rider'?'rider':cur;saveDB();
+      if(typeof ROLES!=='undefined'&&ROLES.grantTile)ROLES.grantTile(target);
+      ROLES.enter(target);
+      DASH.render();
+      const hi={driver:'Driver mode — go online to receive orders 🚕',worker:'Worker mode — check your offers 🚲',
+        rider:'Customer mode — where to? 🛍️',business:'Business mode — your shop awaits 🏪',
+        responder:'Emergency unit on duty 🚑',entertainment:'Entertainment mode — let’s play 🎮',
+        ai:'AI Tools mode — your studio is ready 🤖',master:'Master mode — every module unlocked 👑'}[target];
+      UI.toast(hi||ROLES.DEFS[target].t+' mode');
+    };
+
+    /* ---------- 6. onboarding carousel + galaxy auth ---------- */
+    this.auth();
+    /* ---------- 7. SageX first-run tour ---------- */
+    this.sagexWire();
+    /* ---------- 8. About version + BRAIN verbs ---------- */
+    const _vi=DRAWER.items.bind(DRAWER);
+    DRAWER.items=function(role){const arr=_vi(role);
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.6.0 • account galaxy edition • Kathmandu';});return arr;};
+    try{
+      const _bi=BRAIN.intents.bind(BRAIN);
+      BRAIN.intents=function(){const a=_bi();
+        a.unshift(
+          {id:'gal_roles',re:/(account type|change account|role menu|master account|kaun sa account|account kotha)/,
+            say:['Account Galaxy kholidiye 👑 — 8 tharaka account chhan!'],run:()=>GALAXY.openMenu()},
+          {id:'gal_infinity',re:/(infinity|branch|decision helper|radar|scenario|capsule)/,
+            say:['Infinity Lab kholidiye 🧪 — decision, radar, scenario sabai!'],run:()=>INF.open()}
+        );return a;};
+    }catch(e){}
+    DASH.render();
+  },
+
+  /* ---------- auth: carousel → phone → OTP → galaxy ---------- */
+  auth(){
+    if(!$('authStep0'))return;
+    const slides=$$('#scr-auth .wslide');let cur=0;
+    const dots=$$('#wDots i');
+    const show=i=>{cur=i;slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+      dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+      $('wNext').textContent=i<slides.length-1?'Continue':'Create my account';SND.tick();};
+    $('wNext').onclick=()=>{cur<slides.length-1?show(cur+1):this.toPhone();};
+    $('wSkip').onclick=()=>this.toPhone();
+    /* honest demo label on the OTP step (no backend in this build) */
+    const note=$('authStep2')&&$('authStep2').querySelector('.foot-note');
+    if(note)note.innerHTML='Demo build — the verification code is <b>1234</b>.';
+  },
+  toPhone(){
+    $('authStep0').style.display='none';$('authStep1').style.display='';
+    try{$('authPhone').focus();}catch(e){}
+    SND.done();
+  },
+
+  /* ---------- galaxy cards on the auth step 3 ---------- */
+  initAuth(){
+    const host=$('authStep3');if(!host)return;
+    if(!$('authRoles')){const box=document.createElement('div');box.id='authRoles';
+      host.insertBefore(box,host.firstChild);}
+    this.renderAuthCards();
+    ['roleRider','roleDriver','roleWorker'].forEach(id=>{const el=$(id);if(el)el.style.display='none';});
+  },
+  renderAuthCards(){
+    const host=$('authRoles');if(!host)return;
+    host.innerHTML=`<div class="galWrap"><div class="galaxy">`+ROLES.list().map(r=>{
+      const d=ROLES.DEFS[r];
+      return `<button class="gcard" data-role="${r}" id="rc-${r}">
+        <span class="gc-info" data-info="${r}" aria-label="About ${d.t}">i</span>
+        <div class="gc-ic" style="background:${d.bg}">${d.ic}</div>
+        <h4 class="b">${d.t}</h4><p class="muted">${d.s}</p></button>`;}).join('')+`</div>
+      <div id="galaxyDetail" style="display:none"></div>
+      <p class="foot-note" style="margin-top:2px">One account — switch or upgrade anytime from the ☰ menu. Master unlocks every module.</p></div>`;
+    $$('#authRoles .gcard').forEach(c=>c.onclick=e=>{
+      if(e.target.closest('.gc-info')){e.stopPropagation();GALAXY.detail(e.target.closest('.gc-info').dataset.info);return;}
+      $$('#authRoles .gcard').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');SND.tick();
+      const role=c.dataset.role;
+      /* first account creation → Customer lands on SageX intro, others on their world */
+      DB._sxIntro=(role==='rider');
+      ROLES.select(role);
+    });
+  },
+  /* detail panel: what this account unlocks */
+  detail(role){
+    const d=ROLES.DEFS[role];if(!d)return;
+    const FEATS={
+      rider:['Ride booking with live fares & bargaining','Food, grocery & parcel delivery','Shops, services, tours, bus & pool','SageX city website + AURA AI guide','Personal khata, health & government services'],
+      driver:['Online/offline driver console on the live map','Order offers, route tracking & fare breakdown','Daily & weekly earnings dashboard','Ratings, documents & vehicle profile'],
+      worker:['Odd jobs, gigs & errand offers near you','Skill-based matching & quotes','Task earnings, ratings & work history','Academy to learn new income skills'],
+      business:['Shop or restaurant dashboard with live orders','Menu / catalog editor & inventory','Sales records, khata & profit tracking','Bazaar & marketplace storefront'],
+      responder:['Ambulance / police / fire dispatch console','Live SOS queue with citizen locations','Hospital & blood network access','Priority routing on the city map'],
+      entertainment:['Arcade with 6+ games & score boards','Social feed, reels & watch','Dating swipe & Kathmandu Live chat','Browser, Discover & city fun'],
+      ai:['AI Studio — images, text, music & more','AURA voice guide that runs the app','Offline Nepali BRAIN (40+ intents)','Smart tools, vault & BYO-API support'],
+      master:['Every module from all 7 account types','Role switching without losing data','Infinity Lab: decisions, radar & scenarios','Priority tiles, crown badge & full dashboard']
+    }[role]||[];
+    const dd=$('galaxyDetail');
+    dd.innerHTML=`<div class="galDetail"><h4><span style="font-size:22px">${d.ic}</span> ${d.t} account</h4>
+      <ul>${FEATS.map(f=>`<li>${f}</li>`).join('')}</ul>
+      <button class="btn yellow gd-go" id="gdGo">Choose ${d.t} →</button></div>`;
+    dd.style.display='';
+    $('gdGo').onclick=()=>{
+      $$('#authRoles .gcard').forEach(x=>x.classList.toggle('on',x.dataset.role===role));
+      SND.tick();DB._sxIntro=(role==='rider');ROLES.select(role);
+    };
+    dd.scrollIntoView({behavior:'smooth',block:'nearest'});
+    SND.tick();
+  },
+
+  /* ---------- welcome experiences after entering a world ---------- */
+  welcome(kind){
+    const W={
+      master:{t:'👑 Master account activated',b:'Every module is unlocked — rides, work, business, emergency, entertainment, AI and the Infinity Lab. Switch roles anytime from the ☰ menu; your wallet, history and data stay shared.',
+        go:[['Open Infinity Lab',()=>INF.open()],['Explore home',()=>UI.closeDialog()]]},
+      entertainment:{t:'🎮 Entertainment world',b:'Games, social, dating and city fun — your dashboard is tuned for play. Your account still keeps wallet & history.',
+        go:[['Open Arcade',()=>ARCADE.open()],['Browse Discover',()=>DISCOVER.open()]]},
+      ai:{t:'🤖 AI Tools world',b:'AI Studio, AURA and the offline Nepali BRAIN are at your command. Generate, ask, create.',
+        go:[['Open AI Studio',()=>AISTUDIO.open('tools')],['Talk to AURA',()=>AURA.toggle()]]}
+    }[kind];
+    if(!W)return;
+    DIALOGS.generic(W.t,`<p class="small" style="line-height:1.6;color:var(--ink2,#5B6472)">${W.b}</p>
+      <div class="row" style="gap:10px;margin-top:14px">${W.go.map((g,i)=>`<button class="btn ${i?'ghost':'yellow'}" data-wg="${i}">${g[0]}</button>`).join('')}</div>`);
+    $$('[data-wg]').forEach(b=>b.onclick=()=>{UI.closeDialog();W.go[+b.dataset.wg][1]();});
+  },
+
+  /* ---------- master crown chip on the home sheet ---------- */
+  masterChip(){
+    const hello=document.querySelector('#sh-home .hello');if(!hello)return;
+    let chip=$('masterChip');
+    if(!chip){chip=document.createElement('span');chip.id='masterChip';chip.className='mchip';chip.innerHTML='👑 MASTER';
+      hello.insertBefore(chip,hello.firstChild.nextSibling||null);}
+    chip.classList.toggle('on',DB.role==='master');
+  },
+
+  /* ---------- account switcher sheet includes all 8 types ---------- */
+  openMenu(){UI.drawer(true);if(typeof ROLES!=='undefined'&&ROLES.renderMenu)ROLES.renderMenu();},
+
+  /* ---------- SageX first-run tour (Customer world) ---------- */
+  sagexWire(){
+    const _open=SAGEX.open.bind(SAGEX);
+    SAGEX.open=function(){
+      _open();
+      if(DB.role==='rider'&&DB._sxIntro){DB._sxIntro=false;saveDB();GALAXY.tour();}
+      else if(DB._sxHomePill){GALAXY.pill(true);}
+    };
+    const _close=SAGEX.close.bind(SAGEX);
+    SAGEX.close=function(){_close();GALAXY.pill(false);};
+  },
+  tour(){
+    const w=$('sxWrap');if(!w||$('sxTour'))return;
+    const el=document.createElement('div');el.id='sxTour';el.className='sxTour';
+    el.innerHTML=`<div class="stcard"><h3>✨ Welcome to SageX</h3>
+      <p>SageX is <b>the website inside Zride</b> — your scroll-story of everything this super-app can do.</p>
+      <ul><li><b>Features</b> — rides, delivery, shops & city life, animated</li>
+      <li><b>AI</b> — the generators & copilots you can use today</li>
+      <li><b>Society</b> — how the city connects on one app</li>
+      <li><b>Pricing</b> — free forever, Sage+ optional</li></ul>
+      <p style="margin-top:10px">Scroll, explore… and when you are done, the golden button takes you to your home screen.</p>
+      <div class="row"><button class="st1" id="sxTskip">Skip to Home</button>
+      <button class="st2" id="sxTgo">Explore the site</button></div></div>`;
+    w.appendChild(el);
+    $('sxTgo').onclick=()=>{el.remove();GALAXY.pill(true);SND.done();
+      UI.toast('Scroll the site — tap 🏠 when ready');};
+    $('sxTskip').onclick=()=>{el.remove();this.exitToHome();};
+    SND.ping();
+  },
+  pill(on){const p=$('sxHomePill');if(p)p.classList.toggle('on',!!on);DB._sxHomePill=!!on;},
+  exitToHome(){
+    this.pill(false);
+    if(SAGEX.close)SAGEX.close();
+    UI.toast('Welcome home 🏠 — your Customer dashboard');
+    SND.done();
+  },
+  /* the floating pill lives outside sxWrap so it survives re-renders */
+  pillEl(){
+    if($('sxHomePill'))return;
+    const b=document.createElement('button');b.id='sxHomePill';b.className='sxHomePill';
+    b.innerHTML='🏠 Go to Home';b.onclick=()=>GALAXY.exitToHome();
+    document.body.appendChild(b);
+  }
+};
+/* inject the floating pill as soon as the body exists */
+document.addEventListener('DOMContentLoaded',()=>GALAXY.pillEl());
+
+/* boot hook — outermost: galaxy last so it can wrap everything above it */
+const _boot7=Boot.init;
+Boot.init=async function(){
+  await _boot7();
+  GALAXY.init();
+  /* re-render the auth cards as galaxy cards (AUTH.init ran p50's originals earlier) */
+  GALAXY.initAuth();
+  /* fresh users always meet the full flow: welcome → phone → OTP → galaxy */
+  if(!DB.onboarded){GALAXY.pillEl();}
+};
+</script>
+
+<!-- ===== PART 65 — v4.6.0: INFINITY LAB — Future Branch Explorer, Opportunity Radar,
+     Cross-Module Scenario Lab, Context Capsules, Experiment Notebook, Knowledge Constellation ========= -->
+<style>
+/* Infinity Lab */
+.inftabs{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 2px;scrollbar-width:none}
+.inftabs::-webkit-scrollbar{display:none}
+.inftabs button{flex:none;border:0;background:var(--surface2,#F3F5F9);border-radius:99px;padding:8px 13px;font-size:12px;font-weight:800;color:var(--ink2,#5B6472);cursor:pointer;white-space:nowrap}
+.inftabs button.on{background:linear-gradient(90deg,var(--violet,#5B41D8),var(--blue,#3DB4DA));color:#fff;box-shadow:0 8px 18px -6px rgba(91,65,216,.5)}
+.infcard{border-radius:18px;padding:14px;background:var(--surface,#fff);border:1px solid var(--line,#E7EBF1);margin-bottom:10px}
+.dark .infcard{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09)}
+.infcard h4{font-size:14px;display:flex;align-items:center;gap:8px}
+.infcard .sub{font-size:11px;color:var(--ink3,#8A93A3);margin-top:2px}
+.infwin{border-radius:14px;padding:10px 12px;background:linear-gradient(90deg,rgba(255,210,0,.16),rgba(255,152,0,.08));border:1px solid rgba(255,180,0,.4);font-size:12.5px;margin-top:8px}
+.infrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line,#E7EBF1);font-size:12.5px}
+.infrow:last-child{border-bottom:0}
+.infrow .grow{flex:1}
+.infbar{height:8px;border-radius:99px;background:var(--surface2,#F3F5F9);overflow:hidden}
+.infbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet,#5B41D8),var(--blue,#3DB4DA))}
+.inflab{font-size:11px;font-weight:800;color:var(--ink3,#8A93A3);text-transform:uppercase;letter-spacing:.6px;margin:10px 0 4px}
+.infslider{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:5px 0}
+.infslider input[type=range]{flex:1;accent-color:var(--violet,#5B41D8)}
+.infslider b{min-width:76px;text-align:right;font-variant-numeric:tabular-nums}
+.infnode{cursor:pointer}
+.constwrap{background:radial-gradient(500px 260px at 50% 0%,rgba(123,92,255,.14),transparent 70%),var(--surface,#fff);border:1px solid var(--line,#E7EBF1);border-radius:18px;overflow:hidden}
+.dark .constwrap{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.09)}
+.infpill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:99px;background:rgba(91,65,216,.12);color:var(--violet,#5B41D8)}
+.capsuleCard{border-radius:18px;padding:14px;color:#fff;margin-bottom:10px;background:linear-gradient(150deg,#241E44,#3A2A6E);border:1px solid rgba(123,92,255,.4)}
+.capsuleCard h4{font-size:14px}
+.capsuleCard p{font-size:11.5px;color:rgba(255,255,255,.72);margin-top:4px;line-height:1.5}
+.radarCard{border-radius:16px;padding:12px;background:var(--surface,#fff);border:1px solid var(--line,#E7EBF1);margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.dark .radarCard{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09)}
+.radarCard .rc-ic{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:19px}
+.radarCard h5{font-size:13px}
+.radarCard p{font-size:11px;color:var(--ink3,#8A93A3);margin-top:2px;line-height:1.45}
+</style>
+
+<section class="screen" id="scr-infinity">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-infinity"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Infinity Lab 🧪</h2><p class="small muted">decision tools no other app dares to combine</p></div>
+    <div class="spacer"></div>
+    <span class="infpill" id="infCount">0 saved</span>
+  </div>
+  <div class="inftabs" id="infTabs">
+    <button data-it="branch" class="on">🌳 Branches</button>
+    <button data-it="radar">📡 Radar</button>
+    <button data-it="lab">⚖️ Scenario</button>
+    <button data-it="capsule">📦 Capsules</button>
+    <button data-it="note">📓 Experiments</button>
+    <button data-it="web">🕸️ Constellation</button>
+  </div>
+  <div class="sbody" id="infBody"></div>
+</section>
+
+<script>
+/* ============================================================
+   INF — Infinity Lab (all offline, deterministic, honest labels)
+   ============================================================ */
+const INF={
+  tab:'branch',
+  data(){DB.infinity=DB.infinity||{branches:[],scenarios:[],capsules:[],experiments:[],links:[],radarOff:[]};return DB.infinity;},
+  init(){
+    if($('infTabs')._bound)return;$('infTabs')._bound=1;
+    $$('#infTabs button').forEach(b=>b.onclick=()=>{this.tab=b.dataset.it;SND.tick();
+      $$('#infTabs button').forEach(x=>x.classList.toggle('on',x===b));this.render();});
+    /* dashboard tile — inserted before Explore */
+    const _t=DASH.tiles.bind(DASH);
+    DASH.tiles=function(){const base=_t();const d=DB.dash||{};
+      if(d.infinity===0)return base;
+      const out=[...base];
+      const ix=out.findIndex(x=>x.id==='explore');
+      const tile={id:'infinity',show:d.infinity??1,t:'Infinity Lab',ic:'🧪',bg:'linear-gradient(140deg,#7B5CFF,#4BD2FF)',run:()=>INF.open()};
+      if(d.infinity===0)return out;
+      ix>=0?out.splice(ix,0,tile):out.unshift(tile);
+      return out;};
+    /* drawer row */
+    const _dr=DRAWER.render.bind(DRAWER);
+    DRAWER.render=function(){_dr();const nav=$('drawerNav');
+      if(nav&&!$$('[data-nav=infrow]',nav).length){
+        nav.insertAdjacentHTML('beforeend',`<div class="lrow" data-nav="infrow"><div class="lic">🧪</div><div class="grow"><h4>Infinity Lab</h4><p>branches • radar • scenarios • capsules</p></div>${UI.ic('i-chev','sm muted')}</div>`);
+        $$('[data-nav=infrow]',nav)[0].onclick=()=>{UI.drawer(false);INF.open();};}};
+    /* NAVFIX android-back integration */
+    const _o=this.open.bind(this),_c=this.close.bind(this);
+    this.open=function(t){const was=$('scr-infinity').classList.contains('show');_o(t);
+      const is=$('scr-infinity').classList.contains('show');
+      if(!was&&is&&typeof NAVFIX!=='undefined')NAVFIX._push();};
+    this.close=function(){const was=$('scr-infinity').classList.contains('show');_c();
+      const is=$('scr-infinity').classList.contains('show');
+      if(was&&!is&&typeof NAVFIX!=='undefined')NAVFIX._consume();};
+    /* Escape closes the lab */
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&$('scr-infinity').classList.contains('show')){e.stopPropagation();this.close();}});
+  },
+  open(tab){UI.show('scr-infinity');if(tab){this.tab=tab;
+    $$('#infTabs button').forEach(x=>x.classList.toggle('on',x.dataset.it===tab));}
+    this.render();},
+  close(){UI.hide('scr-infinity');},
+  render(){
+    const b=$('infBody');if(!b)return;
+    const d=this.data();
+    const n=d.branches.length+d.scenarios.length+d.capsules.length+d.experiments.length;
+    $('infCount').textContent=n+' saved';
+    b.scrollTop=0;
+    ({branch:()=>this.rBranch(),radar:()=>this.rRadar(),lab:()=>this.rLab(),
+      capsule:()=>this.rCapsule(),note:()=>this.rNote(),web:()=>this.rWeb()})[this.tab]();
+  },
+  head(btn,title,sub){
+    return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div><h3 class="b" style="font-size:16px">${title}</h3><p class="tiny muted">${sub}</p></div>${btn||''}</div>`;
+  },
+
+  /* ============ 1. FUTURE BRANCH EXPLORER ============ */
+  branchScore(br){return (br.benefit*20)-(br.risk*15)-(br.cost/1000)*2+(br.conf*0.2);},
+  rBranch(){
+    const d=this.data();
+    const cards=d.branches.map(b=>{
+      const ranked=[...b.branches].map(x=>({...x,sc:this.branchScore(x)})).sort((a,b2)=>b2.sc-a.sc);
+      const win=ranked[0];
+      return `<div class="infcard"><h4>🌳 ${esc(b.t)}</h4><p class="sub">${b.branches.length} branches • ${new Date(b.ts).toLocaleDateString()}</p>
+        ${b.picked?`<p class="tiny" style="color:#0AA863;margin-top:4px">✔ chosen: ${esc(b.picked)}</p>`:''}
+        <div class="infwin">🏆 <b>${esc(win.name)}</b> scores highest — benefit ${win.benefit}/5, risk ${win.risk}/5, Rs ${fmt(win.cost)}, confidence ${win.conf}%</div>
+        ${ranked.map(x=>`<div class="infrow"><div class="grow"><b>${esc(x.name)}</b><div class="infbar" style="margin-top:4px"><i style="width:${Math.max(6,Math.min(100,x.sc*0.9))}%"></i></div></div>
+          <span class="tiny muted">Rs ${fmt(x.cost)} • ${x.days}d • ${x.conf}%</span>
+          ${b.picked?'':`<button class="tiny b" style="border:0;background:rgba(91,65,216,.12);color:var(--violet,#5B41D8);border-radius:8px;padding:5px 9px;cursor:pointer" data-pick="${b.id}|${esc(x.name)}">choose</button>`}
+        </div>`).join('')}
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="tiny b" style="border:0;background:rgba(61,180,218,.14);color:#2380A8;border-radius:8px;padding:6px 10px;cursor:pointer" data-plan="${b.id}">🗂 turn winner into plan</button>
+          <button class="tiny" style="border:0;background:none;color:#E5484D;cursor:pointer;font-weight:800" data-delbr="${b.id}">delete</button>
+        </div></div>`;}).join('');
+    $('infBody').innerHTML=this.head(`<button class="btn sm yellow" id="infNewBr">+ New decision</button>`,'Future Branch Explorer','compare life choices side by side — scores are simple weighted math, not predictions')+cards+
+      (d.branches.length?'':'<p class="tiny muted center" style="margin-top:20px">No decisions yet. Try: “Should I repair my laptop or buy a used one?”</p>');
+    $('infNewBr').onclick=()=>this.branchForm();
+    $$('#infBody [data-pick]').forEach(x=>x.onclick=()=>{
+      const [id,name]=x.dataset.pick.split('|');const b=d.branches.find(y=>y.id===id);
+      if(b){b.picked=name;saveDB();this.render();UI.toast('Branch noted: '+name);}});
+    $$('#infBody [data-delbr]').forEach(x=>x.onclick=()=>{
+      DB.infinity.branches=DB.infinity.branches.filter(y=>y.id!==x.dataset.delbr);saveDB();this.render();});
+    $$('#infBody [data-plan]').forEach(x=>x.onclick=()=>this.branchToPlan(x.dataset.plan));
+  },
+  branchForm(){
+    DIALOGS.generic('🌳 New decision',`
+      <div class="field"><input id="brTitle" placeholder="Decision title (e.g. Repair or replace laptop?)"></div>
+      <p class="tiny muted" style="margin:8px 0 4px">Branch A</p>
+      <div class="field"><input id="brA" placeholder="e.g. Repair — Rs 18,000"></div>
+      <div class="row" style="gap:8px"><div class="field grow"><input id="brAc" type="number" placeholder="Cost Rs"></div><div class="field" style="width:74px"><input id="brAb" type="number" min="1" max="5" placeholder="Ben 1-5"></div></div>
+      <p class="tiny muted" style="margin:8px 0 4px">Branch B</p>
+      <div class="field"><input id="brB" placeholder="e.g. Buy used — Rs 55,000"></div>
+      <div class="row" style="gap:8px"><div class="field grow"><input id="brBc" type="number" placeholder="Cost Rs"></div><div class="field" style="width:74px"><input id="brBb" type="number" min="1" max="5" placeholder="Ben 1-5"></div></div>
+      <button class="btn yellow" id="brGo" style="margin-top:12px">Compare branches</button>`);
+    $('brGo').onclick=()=>{
+      const t=$('brTitle').value.trim(),A=$('brA').value.trim(),B=$('brB').value.trim();
+      if(!t||!A||!B){UI.toast('Give the decision and both branches a name','err');return;}
+      const mk=(n,c,be)=>({name:n,cost:Math.max(0,+c||0),benefit:Math.min(5,Math.max(1,+be||3)),risk:2,days:7,conf:70});
+      this.data().branches.unshift({id:uid(),t,ts:Date.now(),picked:null,
+        branches:[mk(A,$('brAc').value,$('brAb').value),mk(B,$('brBc').value,$('brBb').value)]});
+      saveDB();UI.closeDialog();this.tab='branch';this.render();SND.done();
+      UI.toast('Branches compared — winner highlighted 🏆');
+    };
+  },
+  branchToPlan(id){
+    const b=this.data().branches.find(x=>x.id===id);if(!b)return;
+    const win=[...b.branches].sort((a,c)=>this.branchScore(c)-this.branchScore(a))[0];
+    if(typeof SH==='undefined'||!SH.data){UI.toast('Workspaces live in the Command Hub ⚡','err');return;}
+    const D=SH.data();
+    D.ws.unshift({id:'ws'+Date.now(),name:b.t+' — '+win.name,emoji:'🌳',ts:Date.now(),
+      items:[{id:'it'+Date.now(),type:'task',label:'Set budget: Rs '+fmt(win.cost),meta:'',done:false},
+        {id:'it'+(Date.now()+1),type:'task',label:'Plan '+win.days+'-day timeline',meta:'',done:false},
+        {id:'it'+(Date.now()+2),type:'note',label:'Branch scores: '+b.branches.map(x=>x.name+' '+Math.round(this.branchScore(x))).join(' / '),meta:'',done:false}]});
+    saveDB();
+    try{SH.render();}catch(e){}
+    UI.toast('Plan created in Workspaces 🗂');
+    SND.done();
+  },
+
+  /* ============ 2. OPPORTUNITY RADAR ============ */
+  rRadar(){
+    const d=this.data();const off=d.radarOff||[];const out=[];
+    /* open jobs near you */
+    DB.jobs.filter(j=>(j.status==='open'||j.status==='offers')&&!off.includes('job'+j.id))
+      .map(j=>({...j,dist:AREA.dist(j.lat,j.lng)})).filter(j=>j.dist<7)
+      .sort((a,b)=>a.dist-b.dist).slice(0,3)
+      .forEach(j=>out.push({ic:JOB_IC[j.cat]||'🛠️',bg:CAT_BG[j.cat]||'#DDD1FF',t:esc(j.title),
+        why:`Open ${j.cat||'job'} • Rs ${fmt(j.pay)} • ${j.dist.toFixed(1)} km away${(DB.worker.skills||[]).some(s=>(j.title+j.cat||'').toLowerCase().includes(s.toLowerCase()))?' • matches your skills':''}`,
+        score:Math.max(55,90-Math.round(j.dist*5)),run:()=>JOBS.detail(j.id),key:'job'+j.id}));
+    /* nearby food & shops */
+    [...RESTAURANTS.slice(0,2).map(r=>({k:'food',o:r})),...SHOPS_DEMO.slice(0,2).map(s=>({k:'shop',o:s}))]
+      .filter(x=>!off.includes(x.k+x.o.id)&&AREA.dist(x.o.lat,x.o.lng)<4)
+      .forEach(x=>out.push({ic:x.k==='food'?'🍛':'🏪',bg:'#FFE9B8',t:esc(x.o.name),
+        why:`${x.o.rating}★ nearby • open now per local data`,score:72,run:()=>x.k==='food'?FOOD.openRest(x.o.id):SHOPS.openShop(x.o.id),key:x.k+x.o.id}));
+    /* budget signal */
+    if(DB.wallet>1000&&!off.includes('budget'))
+      out.push({ic:'💰',bg:'#C5F6E8',t:'Rs '+fmt(DB.wallet)+' ready to work for you',
+        why:'Wallet balance above Rs 1,000 — compare it in the Scenario Lab or save a goal capsule',score:64,
+        run:()=>{this.tab='lab';this.render();},key:'budget'});
+    const cards=out.map(o=>`<div class="radarCard"><div class="rc-ic" style="background:${o.bg}">${o.ic}</div>
+      <div class="grow"><h5 class="b">${o.t} <span class="infpill">${o.score}</span></h5><p>${o.why}</p></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="tiny b" style="border:0;background:rgba(91,65,216,.12);color:var(--violet,#5B41D8);border-radius:8px;padding:6px 10px;cursor:pointer" data-rgo="${out.indexOf(o)}">open</button>
+        <button class="tiny" style="border:0;background:none;color:var(--ink3,#8A93A3);cursor:pointer" data-roff="${o.key}">dismiss</button></div></div>`).join('');
+    $('infBody').innerHTML=this.head(`<button class="btn sm yellow" id="infRerun">↻ Rescan</button>`,'Opportunity Radar','matches found in YOUR data — nothing fetched, nothing invented')+
+      (out.length?cards:'<p class="tiny muted center" style="margin-top:20px">Quiet skies. Post a job, save places, or top up the wallet — the radar scans again on every visit.</p>')+
+      `<p class="tiny muted" style="margin-top:12px">Signals used: open jobs + distance, your worker skills, nearby restaurants & shops, wallet balance. Dismissed signals stay hidden until you rescan.</p>`;
+    $('infRerun').onclick=()=>{DB.infinity.radarOff=[];saveDB();this.render();SND.tick();UI.toast('Radar rescanned 📡');};
+    $$('#infBody [data-rgo]').forEach(x=>x.onclick=()=>out[+x.dataset.rgo].run());
+    $$('#infBody [data-roff]').forEach(x=>x.onclick=()=>{
+      d.radarOff.push(x.dataset.roff);saveDB();this.render();});
+  },
+
+  /* ============ 3. CROSS-MODULE SCENARIO LAB ============ */
+  labState:{cost:12000,price:22000,units:10,fee:120,comm:5,fixed:6000},
+  rLab(){
+    const s=this.labState;
+    const margin=s.price-s.cost-(s.price*s.comm/100)-s.fee;
+    const monthly=margin*s.units-s.fixed;
+    const be=Math.ceil(s.fixed/Math.max(1,margin));
+    const rider=s.fee*s.units*0.8;
+    const cust=(s.price+s.fee)*s.units;
+    $('infBody').innerHTML=this.head('','Cross-Module Scenario Lab','seller + rider + customer economics in one simulation')+
+      `<div class="infcard">
+        <div class="inflab">product economics</div>
+        ${this.sl('cost','Item cost (Rs)',s.cost,500,80000,500)}
+        ${this.sl('price','Selling price (Rs)',s.price,1000,120000,500)}
+        ${this.sl('units','Sales per month',s.units,1,100,1)}
+        <div class="inflab">delivery & platform</div>
+        ${this.sl('fee','Delivery fee (Rs)',s.fee,0,600,10)}
+        ${this.sl('comm','Platform commission %',s.comm,0,25,1)}
+        ${this.sl('fixed','Fixed monthly costs (Rs)',s.fixed,0,40000,500)}
+      </div>
+      <div class="infcard">
+        <div class="infrow"><div class="grow">Margin per unit</div><b style="color:${margin>=0?'#0AA863':'#E5484D'}">Rs ${fmt(Math.round(margin))}</b></div>
+        <div class="infrow"><div class="grow">Seller monthly profit</div><b style="color:${monthly>=0?'#0AA863':'#E5484D'}">Rs ${fmt(Math.round(monthly))}</b></div>
+        <div class="infrow"><div class="grow">Break-even volume</div><b>${be} units / month</b></div>
+        <div class="infrow"><div class="grow">Rider earnings (80% of fees)</div><b>Rs ${fmt(Math.round(rider))}</b></div>
+        <div class="infrow"><div class="grow">Customer total spend</div><b>Rs ${fmt(Math.round(cust))}</b></div>
+        <p class="tiny muted" style="margin-top:8px">Simulation only — assumptions you set, math you can check. Not a forecast.</p>
+      </div>
+      <div class="row" style="gap:8px;margin-top:4px">
+        <button class="btn sm yellow" id="labSave">💾 Save scenario</button>
+        <button class="btn sm ghost" id="labPreset">📦 Presets</button>
+      </div>
+      ${(this.data().scenarios||[]).map(sc=>`<div class="infcard"><h4>📦 ${esc(sc.name)}</h4>
+        <p class="sub">margin Rs ${fmt(Math.round(sc.margin))}/unit • profit Rs ${fmt(Math.round(sc.monthly))}/mo • break-even ${sc.be} units</p>
+        <button class="tiny" style="border:0;background:none;color:#E5484D;font-weight:800;cursor:pointer;margin-top:6px" data-scdel="${sc.id}">delete</button></div>`).join('')}`;
+    ['cost','price','units','fee','comm','fixed'].forEach(k=>{
+      const el=$('sl_'+k);if(!el)return;
+      el.oninput=()=>{s[k]=+el.value;$('slv_'+k).textContent=this.fmtSl(k,s[k]);this.rLab();};});
+    $('labSave').onclick=()=>{
+      DIALOGS.generic('💾 Name this scenario','<div class="field"><input id="scName" placeholder="e.g. Momo shop in Baneshwor"></div>');
+      $('scName').focus();
+      $('scName').onkeydown=e=>{if(e.key==='Enter')$('scGo')&&$('scGo').click();};
+      const btn=document.createElement('button');btn.id='scGo';btn.className='btn yellow';btn.style.marginTop='10px';btn.textContent='Save';
+      btn.onclick=()=>{const nm=$('scName').value.trim()||'Scenario '+(this.data().scenarios.length+1);
+        const margin2=s.price-s.cost-(s.price*s.comm/100)-s.fee;
+        this.data().scenarios.unshift({id:uid(),name:nm,margin:margin2,monthly:margin2*s.units-s.fixed,be:Math.ceil(s.fixed/Math.max(1,margin2)),ts:Date.now()});
+        saveDB();UI.closeDialog();this.render();UI.toast('Scenario saved 📦');};
+      document.getElementById('dlgGenericBody').appendChild(btn);
+    };
+    $('labPreset').onclick=()=>{
+      const P={'Momo shop':{cost:60,price:120,units:400,fee:40,comm:5,fixed:15000},
+        'Laptop resale':{cost:38000,price:52000,units:6,fee:250,comm:4,fixed:4000},
+        'Courier route':{cost:0,price:0,units:0,fee:150,comm:0,fixed:9000}};
+      DIALOGS.generic('📦 Presets','<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">'+
+        Object.keys(P).map(k=>`<button class="btn sm yellow" data-pre="${k}">${k}</button>`).join('')+'</div>');
+      $$('[data-pre]').forEach(b=>b.onclick=()=>{Object.assign(this.labState,P[b.dataset.pre]);
+        UI.closeDialog();this.render();SND.tick();});
+    };
+    $$('#infBody [data-scdel]').forEach(x=>x.onclick=()=>{
+      DB.infinity.scenarios=DB.infinity.scenarios.filter(y=>y.id!==x.dataset.scdel);saveDB();this.render();});
+  },
+  sl(k,label,v,min,max,step){
+    return `<div class="infslider"><span class="grow">${label}</span>
+      <input type="range" id="sl_${k}" min="${min}" max="${max}" step="${step}" value="${v}">
+      <b id="slv_${k}">${this.fmtSl(k,v)}</b></div>`;},
+  fmtSl(k,v){return (k==='units'||k==='comm')?v:'Rs '+fmt(v);},
+
+  /* ============ 4. CONTEXT CAPSULES ============ */
+  rCapsule(){
+    const d=this.data();
+    const notes=(DB.notes||[]).slice(0,12);
+    const ws=(typeof SH!=='undefined'&&SH.data)?SH.data().ws:[];
+    $('infBody').innerHTML=this.head(`<button class="btn sm yellow" id="capNew">+ New capsule</button>`,'Context Capsules','bundle a goal, notes, tasks & budget into one portable card')+
+      d.capsules.map(c=>`<div class="capsuleCard"><h4>📦 ${esc(c.goal)}</h4>
+        <p>${c.notes.length} notes • ${c.tasks.length} tasks • budget Rs ${fmt(c.budget)} • created ${new Date(c.ts).toLocaleDateString()}</p>
+        ${c.notes.map(n=>`<p>📝 ${esc(n)}</p>`).join('')}${c.tasks.map(t=>`<p>☑️ ${esc(t)}</p>`).join('')}
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="tiny b" style="border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer" data-capcopy="${c.id}">copy as text</button>
+          <button class="tiny b" style="border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer" data-capdl="${c.id}">download .json</button>
+          <button class="tiny" style="border:0;background:none;color:#FFB3B8;cursor:pointer" data-capdel="${c.id}">delete</button>
+        </div></div>`).join('')+
+      (d.capsules.length?'':'<p class="tiny muted center" style="margin-top:20px">No capsules yet. Example: “Laptop resale business — notes, tasks, Rs 100,000 budget, one file.”</p>');
+    $('capNew').onclick=()=>this.capsuleForm(notes,ws);
+    $$('#infBody [data-capcopy]').forEach(x=>x.onclick=()=>{
+      const c=d.capsules.find(y=>y.id===x.dataset.capcopy);
+      const txt=`Zride Capsule — ${c.goal}\nBudget: Rs ${fmt(c.budget)}\nNotes:\n${c.notes.map(n=>'• '+n).join('\n')||'(none)'}\nTasks:\n${c.tasks.map(t=>'• '+t).join('\n')||'(none)'}`;
+      this.copy(txt);});
+    $$('#infBody [data-capdl]').forEach(x=>x.onclick=()=>{
+      const c=d.capsules.find(y=>y.id===x.dataset.capdl);
+      const blob=new Blob([JSON.stringify(c,null,2)],{type:'application/json'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zride-capsule.json';a.click();
+      URL.revokeObjectURL(a.href);UI.toast('Capsule downloaded 📦');});
+    $$('#infBody [data-capdel]').forEach(x=>x.onclick=()=>{
+      DB.infinity.capsules=DB.infinity.capsules.filter(y=>y.id!==x.dataset.capdel);saveDB();this.render();});
+  },
+  capsuleForm(notes,ws){
+    const tasks=[];(ws||[]).forEach(w=>w.items.forEach(it=>{if(it.type==='task'&&!it.done&&tasks.length<10)tasks.push('['+w.name+'] '+it.label);}));
+    DIALOGS.generic('📦 New context capsule',`
+      <div class="field"><input id="capGoal" placeholder="Goal (e.g. Launch laptop resale business)"></div>
+      <div class="field"><input id="capBudget" type="number" placeholder="Budget (Rs)"></div>
+      ${notes.length?`<p class="tiny muted" style="margin:8px 0 2px">Pick notes</p><div style="max-height:120px;overflow:auto">${notes.map((n,i)=>`<label class="infrow" style="cursor:pointer"><input type="checkbox" data-capn="${i}" style="accent-color:var(--violet,#5B41D8)"><span class="grow tiny">${esc(typeof n==='string'?n:(n.t||n.title||'note'))}</span></label>`).join('')}</div>`:''}
+      ${tasks.length?`<p class="tiny muted" style="margin:8px 0 2px">Pick open tasks</p><div style="max-height:120px;overflow:auto">${tasks.map((t,i)=>`<label class="infrow" style="cursor:pointer"><input type="checkbox" data-capt="${i}" style="accent-color:var(--violet,#5B41D8)"><span class="grow tiny">${esc(t)}</span></label>`).join('')}</div>`:''}
+      <button class="btn yellow" id="capGo" style="margin-top:12px">Create capsule</button>`);
+    $('capGo').onclick=()=>{
+      const goal=$('capGoal').value.trim();
+      if(!goal){UI.toast('Give the capsule a goal','err');return;}
+      const pickedN=$$('[data-capn]:checked').map(x=>typeof notes[+x.dataset.capn]==='string'?notes[+x.dataset.capn]:(notes[+x.dataset.capn].t||notes[+x.dataset.capn].title||''));
+      const pickedT=$$('[data-capt]:checked').map(x=>tasks[+x.dataset.capt]);
+      this.data().capsules.unshift({id:uid(),goal,budget:+$('capBudget').value||0,notes:pickedN,tasks:pickedT,ts:Date.now()});
+      saveDB();UI.closeDialog();this.render();SND.done();UI.toast('Capsule created 📦');
+    };
+  },
+  copy(txt){
+    const done=()=>UI.toast('Copied to clipboard 📋');
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>this.copyFallback(txt));
+    else this.copyFallback(txt);
+  },
+  copyFallback(txt){
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);
+    ta.select();try{document.execCommand('copy');UI.toast('Copied to clipboard 📋');}catch(e){UI.toast('Copy failed — select manually','err');}
+    ta.remove();
+  },
+
+  /* ============ 5. DIGITAL EXPERIMENT NOTEBOOK ============ */
+  rNote(){
+    const d=this.data();
+    $('infBody').innerHTML=this.head(`<button class="btn sm yellow" id="expNew">+ New experiment</button>`,'Experiment Notebook','run small honest tests on your ideas — hypothesis → result → verdict')+
+      d.experiments.map(x=>`<div class="infcard"><h4>📓 ${esc(x.hyp)}</h4>
+        <div class="infrow"><div class="grow muted">Changed</div><span>${esc(x.change||'—')}</span></div>
+        <div class="infrow"><div class="grow muted">Metric</div><span>${esc(x.metric||'—')}</span></div>
+        <div class="infrow"><div class="grow muted">Result</div><span>${esc(x.result||'— pending')}</span></div>
+        <div class="infrow"><div class="grow muted">Verdict</div><span class="infpill" style="${x.verdict==='worked'?'background:rgba(10,168,99,.14);color:#0AA863':x.verdict==='failed'?'background:rgba(229,72,77,.14);color:#E5484D':''}">${x.verdict||'running'}</span></div>
+        <div class="row" style="gap:8px;margin-top:8px">
+          <button class="tiny b" style="border:0;background:rgba(91,65,216,.12);color:var(--violet,#5B41D8);border-radius:8px;padding:6px 10px;cursor:pointer" data-expres="${x.id}">✅ record result</button>
+          <button class="tiny" style="border:0;background:none;color:#E5484D;cursor:pointer;font-weight:800" data-expdel="${x.id}">delete</button></div></div>`).join('')+
+      (d.experiments.length?'':'<p class="tiny muted center" style="margin-top:20px">No experiments yet. Example: “Posting listings at 7pm gets more calls than noon.”</p>');
+    $('expNew').onclick=()=>{
+      DIALOGS.generic('📓 New experiment',`
+        <div class="field"><input id="expHyp" placeholder="Hypothesis (if I do X, Y happens)"></div>
+        <div class="field"><input id="expCh" placeholder="What you will change"></div>
+        <div class="field"><input id="expMe" placeholder="Metric to watch"></div>
+        <button class="btn yellow" id="expGo" style="margin-top:12px">Start tracking</button>`);
+      $('expGo').onclick=()=>{
+        const h=$('expHyp').value.trim();if(!h){UI.toast('Write the hypothesis first','err');return;}
+        this.data().experiments.unshift({id:uid(),hyp:h,change:$('expCh').value.trim(),metric:$('expMe').value.trim(),result:'',verdict:'',ts:Date.now()});
+        saveDB();UI.closeDialog();this.render();SND.tick();};
+    };
+    $$('#infBody [data-expres]').forEach(x=>x.onclick=()=>{
+      const e=this.data().experiments.find(y=>y.id===x.dataset.expres);
+      DIALOGS.generic('✅ Record result',`
+        <div class="field"><input id="expRes" placeholder="What happened?"></div>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="btn sm yellow" data-v="worked">Worked</button>
+          <button class="btn sm ghost" data-v="failed">Didn't</button>
+          <button class="btn sm ghost" data-v="inconclusive">Unclear</button></div>`);
+      $('expRes').focus();
+      $$('[data-v]').forEach(b=>b.onclick=()=>{
+        e.result=$('expRes').value.trim();e.verdict=b.dataset.v;saveDB();UI.closeDialog();this.render();SND.done();});
+    });
+    $$('#infBody [data-expdel]').forEach(x=>x.onclick=()=>{
+      DB.infinity.experiments=DB.infinity.experiments.filter(y=>y.id!==x.dataset.expdel);saveDB();this.render();});
+  },
+
+  /* ============ 6. KNOWLEDGE CONSTELLATION ============ */
+  rWeb(){
+    const d=this.data();
+    /* auto-collect nodes from your own data */
+    const N=[];
+    d.capsules.slice(0,6).forEach(c=>N.push({t:c.goal,ic:'📦',ty:'goal'}));
+    d.branches.slice(0,6).forEach(b=>N.push({t:b.t,ic:'🌳',ty:'decision'}));
+    (DB.notes||[]).slice(0,8).forEach(n=>N.push({t:typeof n==='string'?n.slice(0,40):(n.t||n.title||'note'),ic:'📝',ty:'note'}));
+    (DB.customSaved||[]).slice(0,6).forEach(p=>N.push({t:p.name,ic:'📍',ty:'place'}));
+    if(d.capsules.length+d.branches.length===0&&(DB.notes||[]).length===0)
+      N.push({t:'Your first goal goes here — create a capsule!',ic:'✨',ty:'goal'});
+    const W=320,H=260,cx=W/2,cy=H/2,R=Math.min(100,W/2-46);
+    const pos=N.map((n,i)=>{const a=(i/N.length)*Math.PI*2-Math.PI/2;
+      return {...n,x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)};});
+    const lines=d.links.map(l=>{
+      const a=pos[l.a],b=pos[l.b];if(!a||!b)return '';
+      return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(123,92,255,.5)" stroke-width="1.6"/>`;}).join('');
+    const dots=pos.map((p,i)=>`<g class="infnode" data-node="${i}">
+      <circle cx="${p.x}" cy="${p.y}" r="17" fill="${p.ty==='goal'?'#FFD200':p.ty==='decision'?'#7B5CFF':p.ty==='note'?'#4BD2FF':'#0AA863'}" opacity=".92"/>
+      <text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="13">${p.ic}</text>
+      <text x="${p.x}" y="${p.y+30}" text-anchor="middle" font-size="8.5" fill="var(--ink2,#5B6472)">${esc(p.t.slice(0,16))}</text></g>`).join('');
+    const sel=d._sel;
+    $('infBody').innerHTML=this.head(d.links.length?`<button class="tiny" style="border:0;background:none;color:#E5484D;font-weight:800;cursor:pointer" id="webClear">clear links</button>`:'',
+      'Knowledge Constellation',`tap two dots to link them — ${d.links.length} link${d.links.length===1?'':'s'}`)+
+      `<div class="constwrap"><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${lines}${dots}</svg></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
+        <span class="infpill">🟡 goals</span><span class="infpill" style="background:rgba(123,92,255,.14)">🟣 decisions</span>
+        <span class="infpill" style="background:rgba(75,210,255,.14);color:#2380A8">🔵 notes</span>
+        <span class="infpill" style="background:rgba(10,168,99,.12);color:#0AA863">🟢 places</span></div>
+      <p class="tiny muted" style="margin-top:10px">Links are manual only — nothing is connected until you tap it. Nodes come from your capsules, decisions, notes & saved places.</p>`;
+    $$('#infBody .infnode').forEach(g=>g.onclick=()=>{
+      const i=+g.dataset.node;
+      if(sel===undefined||sel===null||sel===i){d._sel=i;this.render();
+        if(sel===i)d._sel=null;}
+      else{d.links.push({a:Math.min(sel,i),b:Math.max(sel,i)});d._sel=null;saveDB();
+        this.render();SND.done();UI.toast('Linked ✦');}
+    });
+    $('webClear')&&($('webClear').onclick=()=>{d.links=[];d._sel=null;saveDB();this.render();});
+  }
+};
+/* boot: register tile/drawer after all other wraps */
+const _boot65=Boot.init;
+Boot.init=async function(){await _boot65();INF.init();DASH.render();};
 </script>

@@ -1,8 +1,25 @@
-# FEATURE MATRIX — Zride v4.5.0 "Command Hub edition"
+# FEATURE MATRIX — Zride v4.6.0 "Account Galaxy edition"
 
 Status legend: ✅ working · 🟨 working, needs improvement · 🅂 simulated locally (labelled) · 🅇 requires external API · 🅑 requires future backend
 
-## The v4.5 universal layer (new)
+## The v4.6 account + intelligence layer (new)
+
+| Feature | Status | Source | Entry point | Data | Notes |
+|---|---|---|---|---|---|
+| Welcome carousel (3 slides, aurora) | ✅ | p02 + p64 | first boot | — | skip/continue, honest demo labels |
+| Phone registration (+977, visible field) | ✅ | p02/p05 | auth step 1 | DB.phone | OTP demo code 1234, labelled |
+| Account Galaxy (8 account types + ℹ️ details) | ✅ | p64 | auth step 3 | DB.role | Customer/Driver/Worker/Business/Emergency/Entertainment/AI Tools/Master |
+| Role-scoped dashboards | ✅ | p64 `GALAXY.SCOPES` | all hubs | DB.role | whitelist per role; master unfiltered |
+| Master account + 👑 chip | ✅ | p64 | galaxy / role menu | DB.dash.emergency | 42 tiles, emergency console granted |
+| Customer → SageX first-run tour + 🏠 pill | ✅ | p64 | first customer boot | DB._sxIntro | tour explains the site; pill returns home |
+| Future Branch Explorer | ✅ | p65 | Infinity Lab → Branches | DB.infinity.branches | weighted score, winner, plan→workspace |
+| Opportunity Radar | ✅ | p65 | Infinity Lab → Radar | DB.jobs/places/wallet | reason+score per card, dismiss persists |
+| Cross-Module Scenario Lab | ✅ | p65 | Infinity Lab → Scenario | DB.infinity.scenarios | margin/profit/break-even/rider/customer; presets |
+| Context Capsules | ✅ | p65 | Infinity Lab → Capsules | DB.infinity.capsules | copy-as-text + .json download |
+| Experiment Notebook | ✅ | p65 | Infinity Lab → Experiments | DB.infinity.experiments | hypothesis→result→verdict |
+| Knowledge Constellation | ✅ | p65 | Infinity Lab → Constellation | DB.infinity.links | SVG, manual links only (labelled) |
+
+## The v4.5 universal layer
 
 | Feature | Status | Source | Entry point | Data | Notes |
 |---|---|---|---|---|---|

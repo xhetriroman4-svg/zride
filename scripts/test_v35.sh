@@ -4,6 +4,18 @@
 B="agent-browser"
 R(){ echo "== $1"; $B eval "$2" 2>&1 | head -3; }
 
+# self-contained: serve the app and open it (previously this suite depended on
+# whatever page a prior suite had left open, which made it flaky)
+cd "$(dirname "$0")/../app"
+$B close >/dev/null 2>&1; sleep 1
+python3 -m http.server 8849 >/tmp/http8849_v35.log 2>&1 &
+SRV=$!
+sleep 1
+$B set viewport 390 844 >/dev/null 2>&1
+$B open "http://localhost:8849/index.html?v=35-$RANDOM" >/dev/null 2>&1
+sleep 7
+$B errors --clear >/dev/null 2>&1
+
 R "1. boot state"        "'role '+S.role+' | tiles '+document.querySelectorAll('#dashGrid .dash-tile').length"
 R "2. exit livemap"      '(()=>{LIVEMAP.exit();return "exit ok: "+document.getElementById("liveHud").style.display})()'
 R "3. citylife open"      "(()=>{CITYLIFE.open();return 'citylife shown: '+document.getElementById('scr-citylife').classList.contains('show')})()"
@@ -35,4 +47,5 @@ R "28. msgs inbox"       "(()=>{CHAT.inbox();return 'threads: '+DB.threads.lengt
 R "29. mqtt connect"     "(()=>{RT.connect();return 'mqtt client created: '+(!!RT.client)+' connected: '+RT.connected})()"
 R "30. ride regression"  "(()=>{Rider.enter();return 'rider home: '+document.getElementById('sh-home').classList.contains('up')})()"
 echo "== 31. errors"; $B errors 2>&1 | head -8
+kill $SRV 2>/dev/null
 echo "SUITE DONE"

@@ -1,0 +1,369 @@
+<!-- ===== PART 64 — v4.6.0: ACCOUNT GALAXY — 8 account types, role-scoped dashboards,
+     welcome carousel, Master account, SageX first-run tour, aurora onboarding ========= -->
+<style>
+/* ---------- aurora onboarding backdrop ---------- */
+#scr-auth{overflow:hidden}
+#scr-auth .sbody{position:relative;z-index:2;overflow-y:auto;max-height:100%;padding-bottom:28px;justify-content:flex-start!important;padding-top:7vh}
+.aurora{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+.aurora i:nth-child(1){width:56vh;height:56vh;left:-14vh;top:-10vh;background:radial-gradient(circle,#7B5CFF,transparent 70%);animation:aur1 11s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:48vh;height:48vh;right:-12vh;top:22vh;background:radial-gradient(circle,#FF6B9D,transparent 70%);animation:aur2 13s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:44vh;height:44vh;left:8vh;bottom:-12vh;background:radial-gradient(circle,#FFC24B,transparent 70%);animation:aur3 9s ease-in-out infinite alternate}
+.aurora i:nth-child(4){width:34vh;height:34vh;right:16vh;bottom:6vh;background:radial-gradient(circle,#4BD2FF,transparent 70%);animation:aur1 12s ease-in-out infinite alternate-reverse}
+@keyframes aur1{to{transform:translate(9vh,7vh) scale(1.15)}}
+@keyframes aur2{to{transform:translate(-7vh,-6vh) scale(1.12)}}
+@keyframes aur3{to{transform:translate(6vh,-9vh) scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.aurora i{animation:none}}
+/* floating sparkle dots */
+.aurora b{position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.75);animation:twk 3s ease-in-out infinite}
+.aurora b:nth-child(5){left:18%;top:24%}.aurora b:nth-child(6){left:78%;top:14%;animation-delay:.7s}
+.aurora b:nth-child(7){left:64%;top:66%;animation-delay:1.3s}.aurora b:nth-child(8){left:30%;top:78%;animation-delay:2s}
+@keyframes twk{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.95;transform:scale(1.4)}}
+
+/* ---------- welcome carousel ---------- */
+.wslide{display:none;text-align:center;animation:wIn .5s cubic-bezier(.2,.8,.2,1)}
+.wslide.on{display:block}
+@keyframes wIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.wart{width:118px;height:118px;margin:0 auto 16px;border-radius:34px;display:flex;align-items:center;justify-content:center;font-size:58px;
+  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.04));
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 50px -18px rgba(123,92,255,.55),inset 0 1px 0 rgba(255,255,255,.25);
+  animation:wBob 3.4s ease-in-out infinite}
+@keyframes wBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+.wslide h1{font-size:25px;line-height:1.15}
+.wslide p{color:var(--ink2,#5B6472);font-size:13.5px;line-height:1.6;max-width:330px;margin:10px auto 0}
+.wdots{display:flex;gap:7px;justify-content:center;margin:20px 0 16px}
+.wdots i{width:7px;height:7px;border-radius:99px;background:var(--line,#D9DEE7);transition:all .3s}
+.wdots i.on{width:22px;background:linear-gradient(90deg,var(--violet,#5B41D8),var(--blue,#3DB4DA))}
+.wskip{background:none;border:0;width:100%;margin-top:10px;font-size:12px;color:var(--ink3,#8A93A3);font-weight:700;cursor:pointer}
+.dark .wslide p{color:rgba(255,255,255,.66)}
+
+/* ---------- account galaxy ---------- */
+.galWrap{position:relative}
+.galaxy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 6px}
+.gcard{position:relative;border-radius:20px;padding:14px 12px 12px;text-align:left;background:var(--surface2,#F3F5F9);
+  border:1.5px solid transparent;cursor:pointer;overflow:hidden;transition:transform .18s cubic-bezier(.34,1.56,.64,1),border-color .2s,box-shadow .2s;
+  animation:gIn .55s cubic-bezier(.2,.8,.2,1) both}
+.gcard:nth-child(1){animation-delay:.02s}.gcard:nth-child(2){animation-delay:.06s}.gcard:nth-child(3){animation-delay:.10s}
+.gcard:nth-child(4){animation-delay:.14s}.gcard:nth-child(5){animation-delay:.18s}.gcard:nth-child(6){animation-delay:.22s}
+.gcard:nth-child(7){animation-delay:.26s}.gcard:nth-child(8){animation-delay:.30s}
+@keyframes gIn{from{opacity:0;transform:translateY(22px) scale(.92)}to{opacity:1;transform:none}}
+.gcard:active{transform:scale(.94)}
+.gcard.on{border-color:var(--violet,#5B41D8);box-shadow:0 12px 30px -12px rgba(91,65,216,.5)}
+.gcard .gc-ic{width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:23px;margin-bottom:8px;
+  box-shadow:0 10px 20px -8px rgba(0,0,0,.4);position:relative}
+.gcard.on .gc-ic::after{content:'';position:absolute;inset:-5px;border-radius:19px;border:2px solid rgba(255,255,255,.65);animation:gpulse 1.6s ease-in-out infinite}
+@keyframes gpulse{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.3;transform:scale(1.08)}}
+.gcard h4{font-size:14px;display:flex;align-items:center;gap:6px}
+.gcard p{font-size:10.5px;line-height:1.35;margin-top:3px}
+.gcard .gc-info{position:absolute;top:9px;right:9px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.14);color:#fff;
+  font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+.dark .gcard{background:rgba(255,255,255,.05)}
+.galDetail{border-radius:20px;padding:16px;margin:4px 0 10px;background:linear-gradient(150deg,rgba(91,65,216,.10),rgba(61,180,218,.06));
+  border:1px solid rgba(91,65,216,.28);animation:wIn .35s ease}
+.galDetail h4{font-size:15px;display:flex;gap:8px;align-items:center}
+.galDetail ul{list-style:none;margin:10px 0 0}
+.galDetail li{font-size:12px;padding:5px 0 5px 24px;position:relative;color:var(--ink2,#5B6472)}
+.dark .galDetail li{color:rgba(255,255,255,.78)}
+.galDetail li::before{content:'✦';position:absolute;left:2px;color:var(--violet,#5B41D8);font-weight:900}
+.galDetail .gd-go{margin-top:12px;width:100%}
+/* master crown chip on home */
+.mchip{display:none;align-items:center;gap:6px;background:linear-gradient(90deg,#FFD200,#FF9800);color:#14181D;font-size:10.5px;font-weight:900;
+  padding:5px 10px;border-radius:99px;box-shadow:0 8px 18px -6px rgba(255,180,0,.6);letter-spacing:.3px}
+.mchip.on{display:inline-flex}
+/* ---------- SageX first-run tour ---------- */
+.sxTour{position:absolute;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:22px;
+  background:rgba(5,5,10,.72);backdrop-filter:blur(8px);animation:wIn .4s ease}
+.sxTour .stcard{max-width:400px;width:100%;border-radius:26px;padding:24px;background:linear-gradient(165deg,rgba(30,28,48,.96),rgba(18,18,30,.96));
+  border:1px solid rgba(123,92,255,.4);color:#fff;box-shadow:0 30px 70px -20px rgba(123,92,255,.6)}
+.sxTour h3{font-size:20px;display:flex;gap:10px;align-items:center}
+.sxTour p{font-size:13px;color:rgba(255,255,255,.75);line-height:1.6;margin-top:10px}
+.sxTour ul{list-style:none;margin-top:10px}
+.sxTour li{font-size:12.5px;color:rgba(255,255,255,.85);padding:5px 0 5px 24px;position:relative}
+.sxTour li::before{content:'✦';position:absolute;left:2px;color:#FFC24B}
+.sxTour .row{display:flex;gap:10px;margin-top:16px}
+.sxTour .st1{flex:1;padding:12px;border-radius:14px;border:0;font-weight:800;font-size:13px;cursor:pointer;background:rgba(255,255,255,.1);color:#fff}
+.sxTour .st2{flex:1.4;padding:12px;border-radius:14px;border:0;font-weight:800;font-size:13px;cursor:pointer;
+  background:linear-gradient(90deg,#7B5CFF,#9F7CFF);color:#fff;box-shadow:0 10px 26px -8px rgba(123,92,255,.8)}
+.sxHomePill{position:fixed;right:16px;bottom:18px;z-index:310;display:none;align-items:center;gap:8px;border:0;cursor:pointer;
+  background:linear-gradient(90deg,#FFD200,#FF9800);color:#14181D;font-weight:900;font-size:13px;padding:12px 18px;border-radius:99px;
+  box-shadow:0 14px 34px -8px rgba(255,150,0,.65);animation:wBob 2.6s ease-in-out infinite}
+.sxHomePill.on{display:inline-flex}
+</style>
+
+<script>
+/* ============================================================
+   GALAXY — account types, scoping, onboarding flow (v4.6.0)
+   ============================================================ */
+const GALAXY={
+  /* ---------- 1. account type registry ---------- */
+  init(){
+    /* new account types join the existing five first-class roles */
+    Object.assign(ROLES.DEFS,{
+      entertainment:{ic:'🎮',t:'Entertainment',s:'Games, social, dating, music & city fun',bg:'linear-gradient(140deg,#FF6B9D,#B14BF4)',tile:{bg:'#FFD9E6',hue:5}},
+      ai:{ic:'🤖',t:'AI Tools',s:'AI Studio, AURA, generators & smart helpers',bg:'linear-gradient(140deg,#7B5CFF,#4BD2FF)',tile:{bg:'#E2DBFF',hue:6}},
+      master:{ic:'👑',t:'Master',s:'Everything — all roles, all modules, one account',bg:'linear-gradient(140deg,#FFD200,#FF9800)',tile:{bg:'#FFE9B8',hue:7}}
+    });
+    /* the consumer card is presented as "Customer" (internal id stays 'rider' for
+       backward compatibility with switchRole / tests / saved data) */
+    ROLES.DEFS.rider={ic:'🛍️',t:'Customer',s:'Rides, food, shopping, services — live easy',bg:'linear-gradient(140deg,#5B41D8,#3DB4DA)',tile:{bg:'#BFE3FF',hue:0}};
+    ROLES.list=function(){return ['rider','driver','worker','business','responder','entertainment','ai','master'];};
+
+    /* ---------- 2. role → dashboard scopes (whitelist; master = everything) ---------- */
+    const CUST=['hub','rides','delivery','food','errands','shops','services','pool','bus','tours','explore',
+      'aura','discover','arcade','apps','sagex','social','feed','fun','date','ktmlive','browser','citylife',
+      'connect','msgs','nearby','community','khata','health','gov','stay','sports','academy','livemap','infinity'];
+    this.SCOPES={
+      rider:CUST,customer:CUST,
+      driver:['hub','rides','explore','aura','apps','discover','tools','health','academy','msgs','nearby','infinity'],
+      worker:['hub','jobs','errands','delivery','market','academy','tools','health','aura','apps','explore','msgs','nearby','community','browser','infinity'],
+      business:['hub','shops','food','market','bazaar','khata','academy','tools','aura','apps','explore','msgs','nearby','community','browser','gov','infinity'],
+      responder:['hub','emergency','health','community','explore','aura','tools','msgs','nearby','browser'],
+      entertainment:['hub','arcade','fun','date','ktmlive','social','feed','browser','sagex','discover','explore','aura','apps','sports','msgs','connect'],
+      ai:['hub','aura','aistudio','tools','apps','browser','discover','sagex','vault','infinity'],
+      master:null
+    };
+
+    /* ---------- 3. outermost dashboard filter ---------- */
+    const _t=DASH.tiles.bind(DASH);
+    DASH.tiles=function(){
+      let base=_t();
+      const sc=GALAXY.SCOPES[DB.role];
+      if(sc)base=base.filter(t=>sc.includes(t.id));
+      return base;
+    };
+    /* emergency console tile is responder/master only (grant may persist in DB.dash) */
+    const _dr=DASH.render.bind(DASH);
+    DASH.render=function(){
+      _dr();
+      if(!['responder','master'].includes(DB.role)){
+        $$('#dashGrid [data-t=emergency]').forEach(t=>t.remove());
+      }
+      GALAXY.masterChip();
+    };
+
+    /* master unlocks the emergency console too */
+    const _gt=ROLES.grantTile.bind(ROLES);
+    ROLES.grantTile=function(role){_gt(role);
+      if(role==='master'&&!DB.dash.emergency)DB.dash.emergency=1;};
+
+    /* ---------- 4. role entry routing + welcome experiences ---------- */
+    const _en=ROLES.enter.bind(ROLES);
+    ROLES.enter=function(role){
+      if(role==='master'){Rider.enter();GALAXY.welcome('master');return;}
+      if(role==='entertainment'){Rider.enter();GALAXY.welcome('entertainment');return;}
+      if(role==='ai'){Rider.enter();GALAXY.welcome('ai');return;}
+      if(role==='rider'){
+        Rider.enter();
+        if(DB._sxIntro){DB._sxIntro=false;saveDB();
+          setTimeout(()=>{SAGEX.open();GALAXY.tour();},650);}
+        return;
+      }
+      return _en(role);
+    };
+    /* Boot.start passes through ROLES.enter already; make sure the fallback path
+       (old saves without ROLES) still routes new roles */
+    const _bs=Boot.start.bind(Boot);
+    Boot.start=function(role){
+      if(!ROLES.DEFS[role])role='rider';
+      _bs(role);
+    };
+
+    /* ---------- 5. switchRole rebuilt: every account type supported ---------- */
+    Boot.switchRole=function(force){
+      if(S.trip&&S.role==='rider'&&S.trip.phase!=='rated'){UI.toast('Finish or cancel your current ride first','err');return;}
+      const cur=S.role;
+      if(typeof ROLES!=='undefined'&&ROLES.leave)ROLES.leave(cur);
+      const target=force||DRAWER.nextRole();
+      if(!ROLES.DEFS[target])target='rider';
+      DB.role=target;DB._lastRole=cur==='rider'?'rider':cur;saveDB();
+      if(typeof ROLES!=='undefined'&&ROLES.grantTile)ROLES.grantTile(target);
+      ROLES.enter(target);
+      DASH.render();
+      const hi={driver:'Driver mode — go online to receive orders 🚕',worker:'Worker mode — check your offers 🚲',
+        rider:'Customer mode — where to? 🛍️',business:'Business mode — your shop awaits 🏪',
+        responder:'Emergency unit on duty 🚑',entertainment:'Entertainment mode — let’s play 🎮',
+        ai:'AI Tools mode — your studio is ready 🤖',master:'Master mode — every module unlocked 👑'}[target];
+      UI.toast(hi||ROLES.DEFS[target].t+' mode');
+    };
+
+    /* ---------- 6. onboarding carousel + galaxy auth ---------- */
+    this.auth();
+    /* ---------- 7. SageX first-run tour ---------- */
+    this.sagexWire();
+    /* ---------- 8. About version + BRAIN verbs ---------- */
+    const _vi=DRAWER.items.bind(DRAWER);
+    DRAWER.items=function(role){const arr=_vi(role);
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.6.0 • account galaxy edition • Kathmandu';});return arr;};
+    try{
+      const _bi=BRAIN.intents.bind(BRAIN);
+      BRAIN.intents=function(){const a=_bi();
+        a.unshift(
+          {id:'gal_roles',re:/(account type|change account|role menu|master account|kaun sa account|account kotha)/,
+            say:['Account Galaxy kholidiye 👑 — 8 tharaka account chhan!'],run:()=>GALAXY.openMenu()},
+          {id:'gal_infinity',re:/(infinity|branch|decision helper|radar|scenario|capsule)/,
+            say:['Infinity Lab kholidiye 🧪 — decision, radar, scenario sabai!'],run:()=>INF.open()}
+        );return a;};
+    }catch(e){}
+    DASH.render();
+  },
+
+  /* ---------- auth: carousel → phone → OTP → galaxy ---------- */
+  auth(){
+    if(!$('authStep0'))return;
+    const slides=$$('#scr-auth .wslide');let cur=0;
+    const dots=$$('#wDots i');
+    const show=i=>{cur=i;slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+      dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+      $('wNext').textContent=i<slides.length-1?'Continue':'Create my account';SND.tick();};
+    $('wNext').onclick=()=>{cur<slides.length-1?show(cur+1):this.toPhone();};
+    $('wSkip').onclick=()=>this.toPhone();
+    /* honest demo label on the OTP step (no backend in this build) */
+    const note=$('authStep2')&&$('authStep2').querySelector('.foot-note');
+    if(note)note.innerHTML='Demo build — the verification code is <b>1234</b>.';
+  },
+  toPhone(){
+    $('authStep0').style.display='none';$('authStep1').style.display='';
+    try{$('authPhone').focus();}catch(e){}
+    SND.done();
+  },
+
+  /* ---------- galaxy cards on the auth step 3 ---------- */
+  initAuth(){
+    const host=$('authStep3');if(!host)return;
+    if(!$('authRoles')){const box=document.createElement('div');box.id='authRoles';
+      host.insertBefore(box,host.firstChild);}
+    this.renderAuthCards();
+    ['roleRider','roleDriver','roleWorker'].forEach(id=>{const el=$(id);if(el)el.style.display='none';});
+  },
+  renderAuthCards(){
+    const host=$('authRoles');if(!host)return;
+    host.innerHTML=`<div class="galWrap"><div class="galaxy">`+ROLES.list().map(r=>{
+      const d=ROLES.DEFS[r];
+      return `<button class="gcard" data-role="${r}" id="rc-${r}">
+        <span class="gc-info" data-info="${r}" aria-label="About ${d.t}">i</span>
+        <div class="gc-ic" style="background:${d.bg}">${d.ic}</div>
+        <h4 class="b">${d.t}</h4><p class="muted">${d.s}</p></button>`;}).join('')+`</div>
+      <div id="galaxyDetail" style="display:none"></div>
+      <p class="foot-note" style="margin-top:2px">One account — switch or upgrade anytime from the ☰ menu. Master unlocks every module.</p></div>`;
+    $$('#authRoles .gcard').forEach(c=>c.onclick=e=>{
+      if(e.target.closest('.gc-info')){e.stopPropagation();GALAXY.detail(e.target.closest('.gc-info').dataset.info);return;}
+      $$('#authRoles .gcard').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');SND.tick();
+      const role=c.dataset.role;
+      /* first account creation → Customer lands on SageX intro, others on their world */
+      DB._sxIntro=(role==='rider');
+      ROLES.select(role);
+    });
+  },
+  /* detail panel: what this account unlocks */
+  detail(role){
+    const d=ROLES.DEFS[role];if(!d)return;
+    const FEATS={
+      rider:['Ride booking with live fares & bargaining','Food, grocery & parcel delivery','Shops, services, tours, bus & pool','SageX city website + AURA AI guide','Personal khata, health & government services'],
+      driver:['Online/offline driver console on the live map','Order offers, route tracking & fare breakdown','Daily & weekly earnings dashboard','Ratings, documents & vehicle profile'],
+      worker:['Odd jobs, gigs & errand offers near you','Skill-based matching & quotes','Task earnings, ratings & work history','Academy to learn new income skills'],
+      business:['Shop or restaurant dashboard with live orders','Menu / catalog editor & inventory','Sales records, khata & profit tracking','Bazaar & marketplace storefront'],
+      responder:['Ambulance / police / fire dispatch console','Live SOS queue with citizen locations','Hospital & blood network access','Priority routing on the city map'],
+      entertainment:['Arcade with 6+ games & score boards','Social feed, reels & watch','Dating swipe & Kathmandu Live chat','Browser, Discover & city fun'],
+      ai:['AI Studio — images, text, music & more','AURA voice guide that runs the app','Offline Nepali BRAIN (40+ intents)','Smart tools, vault & BYO-API support'],
+      master:['Every module from all 7 account types','Role switching without losing data','Infinity Lab: decisions, radar & scenarios','Priority tiles, crown badge & full dashboard']
+    }[role]||[];
+    const dd=$('galaxyDetail');
+    dd.innerHTML=`<div class="galDetail"><h4><span style="font-size:22px">${d.ic}</span> ${d.t} account</h4>
+      <ul>${FEATS.map(f=>`<li>${f}</li>`).join('')}</ul>
+      <button class="btn yellow gd-go" id="gdGo">Choose ${d.t} →</button></div>`;
+    dd.style.display='';
+    $('gdGo').onclick=()=>{
+      $$('#authRoles .gcard').forEach(x=>x.classList.toggle('on',x.dataset.role===role));
+      SND.tick();DB._sxIntro=(role==='rider');ROLES.select(role);
+    };
+    dd.scrollIntoView({behavior:'smooth',block:'nearest'});
+    SND.tick();
+  },
+
+  /* ---------- welcome experiences after entering a world ---------- */
+  welcome(kind){
+    const W={
+      master:{t:'👑 Master account activated',b:'Every module is unlocked — rides, work, business, emergency, entertainment, AI and the Infinity Lab. Switch roles anytime from the ☰ menu; your wallet, history and data stay shared.',
+        go:[['Open Infinity Lab',()=>INF.open()],['Explore home',()=>UI.closeDialog()]]},
+      entertainment:{t:'🎮 Entertainment world',b:'Games, social, dating and city fun — your dashboard is tuned for play. Your account still keeps wallet & history.',
+        go:[['Open Arcade',()=>ARCADE.open()],['Browse Discover',()=>DISCOVER.open()]]},
+      ai:{t:'🤖 AI Tools world',b:'AI Studio, AURA and the offline Nepali BRAIN are at your command. Generate, ask, create.',
+        go:[['Open AI Studio',()=>AISTUDIO.open('tools')],['Talk to AURA',()=>AURA.toggle()]]}
+    }[kind];
+    if(!W)return;
+    DIALOGS.generic(W.t,`<p class="small" style="line-height:1.6;color:var(--ink2,#5B6472)">${W.b}</p>
+      <div class="row" style="gap:10px;margin-top:14px">${W.go.map((g,i)=>`<button class="btn ${i?'ghost':'yellow'}" data-wg="${i}">${g[0]}</button>`).join('')}</div>`);
+    $$('[data-wg]').forEach(b=>b.onclick=()=>{UI.closeDialog();W.go[+b.dataset.wg][1]();});
+  },
+
+  /* ---------- master crown chip on the home sheet ---------- */
+  masterChip(){
+    const hello=document.querySelector('#sh-home .hello');if(!hello)return;
+    let chip=$('masterChip');
+    if(!chip){chip=document.createElement('span');chip.id='masterChip';chip.className='mchip';chip.innerHTML='👑 MASTER';
+      hello.insertBefore(chip,hello.firstChild.nextSibling||null);}
+    chip.classList.toggle('on',DB.role==='master');
+  },
+
+  /* ---------- account switcher sheet includes all 8 types ---------- */
+  openMenu(){UI.drawer(true);if(typeof ROLES!=='undefined'&&ROLES.renderMenu)ROLES.renderMenu();},
+
+  /* ---------- SageX first-run tour (Customer world) ---------- */
+  sagexWire(){
+    const _open=SAGEX.open.bind(SAGEX);
+    SAGEX.open=function(){
+      _open();
+      if(DB.role==='rider'&&DB._sxIntro){DB._sxIntro=false;saveDB();GALAXY.tour();}
+      else if(DB._sxHomePill){GALAXY.pill(true);}
+    };
+    const _close=SAGEX.close.bind(SAGEX);
+    SAGEX.close=function(){_close();GALAXY.pill(false);};
+  },
+  tour(){
+    const w=$('sxWrap');if(!w||$('sxTour'))return;
+    const el=document.createElement('div');el.id='sxTour';el.className='sxTour';
+    el.innerHTML=`<div class="stcard"><h3>✨ Welcome to SageX</h3>
+      <p>SageX is <b>the website inside Zride</b> — your scroll-story of everything this super-app can do.</p>
+      <ul><li><b>Features</b> — rides, delivery, shops & city life, animated</li>
+      <li><b>AI</b> — the generators & copilots you can use today</li>
+      <li><b>Society</b> — how the city connects on one app</li>
+      <li><b>Pricing</b> — free forever, Sage+ optional</li></ul>
+      <p style="margin-top:10px">Scroll, explore… and when you are done, the golden button takes you to your home screen.</p>
+      <div class="row"><button class="st1" id="sxTskip">Skip to Home</button>
+      <button class="st2" id="sxTgo">Explore the site</button></div></div>`;
+    w.appendChild(el);
+    $('sxTgo').onclick=()=>{el.remove();GALAXY.pill(true);SND.done();
+      UI.toast('Scroll the site — tap 🏠 when ready');};
+    $('sxTskip').onclick=()=>{el.remove();this.exitToHome();};
+    SND.ping();
+  },
+  pill(on){const p=$('sxHomePill');if(p)p.classList.toggle('on',!!on);DB._sxHomePill=!!on;},
+  exitToHome(){
+    this.pill(false);
+    if(SAGEX.close)SAGEX.close();
+    UI.toast('Welcome home 🏠 — your Customer dashboard');
+    SND.done();
+  },
+  /* the floating pill lives outside sxWrap so it survives re-renders */
+  pillEl(){
+    if($('sxHomePill'))return;
+    const b=document.createElement('button');b.id='sxHomePill';b.className='sxHomePill';
+    b.innerHTML='🏠 Go to Home';b.onclick=()=>GALAXY.exitToHome();
+    document.body.appendChild(b);
+  }
+};
+/* inject the floating pill as soon as the body exists */
+document.addEventListener('DOMContentLoaded',()=>GALAXY.pillEl());
+
+/* boot hook — outermost: galaxy last so it can wrap everything above it */
+const _boot7=Boot.init;
+Boot.init=async function(){
+  await _boot7();
+  GALAXY.init();
+  /* re-render the auth cards as galaxy cards (AUTH.init ran p50's originals earlier) */
+  GALAXY.initAuth();
+  /* fresh users always meet the full flow: welcome → phone → OTP → galaxy */
+  if(!DB.onboarded){GALAXY.pillEl();}
+};
+</script>

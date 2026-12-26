@@ -140,3 +140,34 @@ Browser boot check on the rebuilt bundle: Leaflet map + auth screen render, zero
 errors. Everything pushed to `origin/main` on GitHub (normal fast-forward, no force). The
 GitHub token is NOT stored in this public repo — the user supplies it in the chat prompt;
 `docs/CONTINUE_PROMPT.md` updated to the v4.5.0 checkpoint with that rule.
+
+## 8. v4.6.0 — Account Galaxy edition (this session, 2026-12-27)
+
+The user's requests: (1) first-run must SHOW registration (phone was reported hidden) and
+stop jumping straight to the icon homepage; (2) a proper account-choosing flow (number →
+account type), each account showing only its own features, with a Master account that sees
+everything; (3) Customer accounts should land on the SageX website (with an explainer) before
+the icon home; (4) new never-seen systems; (5) a more beautiful, colorful app.
+
+Delivered: **p64_onboard.html** — welcome carousel (aurora backdrop), always-visible phone
+step (+977, honest demo OTP label), Account Galaxy (8 account types with ℹ️ detail panels),
+`GALAXY.SCOPES` role→tile whitelists (Customer 35 / Entertainment 17 / AI Tools 10 / Driver
+12 / Worker 16 / Responder 11 / Master all 42 + 👑 crown chip), customer first-run → SageX
+tour + 🏠 Go-to-Home pill, rebuilt `Boot.switchRole` for all 8 roles. **p65_infinity.html**
+— Infinity Lab: Future Branch Explorer (winner scoring, "turn into plan" → real workspace),
+Opportunity Radar (reason+score+dismiss), Cross-Module Scenario Lab (6 live sliders →
+margin/profit/break-even/rider/customer, presets), Context Capsules (copy/download),
+Experiment Notebook (verdicts), Knowledge Constellation (SVG, manual links).
+7 suites green (new `test_v46.sh` 15 sections + all six legacy suites); `test_v4.sh` #2/#44
+updated for scoping (documented in-file); `test_v35.sh` made self-contained (had no
+server/open preamble — was silently depending on a previous suite's browser session).
+versionCode 16 / versionName 4.6.0. APK rebuilt + signed. Fresh repo cleanup: `recovered/`
+raw chat dumps removed (transcripts kept in `docs/`), tool-results removed.
+
+Note on "did we build everything from the INFINITY SUPER APP spec?": the spec's Phase A/B
+foundation (palette, workspaces, timeline, dashboards), role system + scoped dashboards,
+and the experimental core (branches/radar/scenario/capsules/constellation/experiments) are
+now real. Still open from the spec: design canvas, document/presentation studio, video
+planner, community knowledge pages, creator studio, learning simulations, dream journal,
+worldbuilding, personal digital twin, shared semantic action language (partial: BRAIN verbs
++ palette reuse one registry), backend adapters beyond docs. See docs/SUPER_APP_PLAN.md.

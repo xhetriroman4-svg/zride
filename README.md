@@ -4,8 +4,9 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v4.5.0 "Command Hub edition"** (versionCode 15) · **63 parts** · 40 dashboard
-tiles · 6 roles (Rider / Driver / Worker / Business / Responder / +AURA the AI guide)
+**Current version: v4.6.0 "Account Galaxy edition"** (versionCode 16) · **65 parts** · up to 42
+dashboard tiles · **8 account types** (Customer / Driver / Worker / Business / Emergency /
+Entertainment / AI Tools / **Master**) — every account gets its own role-scoped dashboard
 
 Free stack throughout: Leaflet/OSM maps, MQTT/PeerJS realtime, Web Speech, and AI via the
 user's own free-tier keys (Gemini etc.) — no backend required.
@@ -19,6 +20,7 @@ user's own free-tier keys (Gemini etc.) — no backend required.
 | SageX v4 | NPC chat engine (12 personas, zero API), Date swipe, Kathmandu Live public chat (20 AI locals), Social suite (feed/reels/watch/music), AI Studio (image/text/music/video + BYO-API + plans), SageX scroll site, role system with responder MDT console |
 | **Aura v4.2** | **AURA** — Gemini-powered AI guide that talks, listens, sees (camera/screen), senses when you're stuck and can drive the whole app · **FX** effects (snow, fire, lightning, magic) · **Arcade** (6 new games) · **Apps** (notes, calculator, pomodoro, voice memos, torch, converter) · **Discover** — Apple-style 3D scroll showcase |
 | **3D icon edition v4.4** | **Every dashboard tile & quick chip is now a glossy 3D squircle icon** (gradient body + gloss + bevel + press physics, built from the app's own glyph language) · **AURA chat box rebuilt**: visible header with clear minimize / clear-chat / close buttons, always fits the screen (clamped above open sheets), reliably scrollable · **Chats (Messages) can now be deleted**: ✕ per chat + tap-twice "clear all" · mobile responsive sweep (320/360/390/414 px, no horizontal scroll, 16px inputs = no keyboard zoom) · weather fetch self-destruct bug fixed |
+| **Account Galaxy v4.6** | 🌌 **onboarding OS**: welcome carousel → phone → **Account Galaxy** (8 animated account cards with detail panels) · **role-scoped dashboards** (each account sees only its own features; Master unlocks all 42 tiles + 👑) · Customer accounts open the **SageX website with a guided tour** and a 🏠 Go-to-Home pill · 🧪 **Infinity Lab**: Future Branch Explorer (weighted decisions → plans), Opportunity Radar (matches from your own data, with reasons), Cross-Module Scenario Lab (seller/rider/customer economics, live sliders), Context Capsules (portable goal bundles), Experiment Notebook, Knowledge Constellation |
 | **Command Hub v4.5** | ⚡ **Command Hub** — universal palette (fuzzy + Nepali synonyms, favorites, keyboard), **Workspaces** (typed plans with budget totals + templates), **unified Timeline** (rides/orders/jobs/money/audit) · draggable edge-snapping AURA mascot that never covers content · theme-aware ambient FX · browser start page · skeleton loaders · richer empty states
 | **Aura brain v4.3** | **BRAIN** — offline scripted AI (no API!): understands Nepali + English commands by text or voice and *does* them — "malai ride book gari dey" books the actual ride; always-listening wake mode; Gemini (2.5-flash) when online · full Android back navigation + swipe-down sheets |
 
@@ -28,7 +30,7 @@ user's own free-tier keys (Gemini etc.) — no backend required.
 app/parts/        63 HTML part files (p01_head … p63_superhub) — the source of truth
 app/index.html    merged build (~1.8 MB, one file, opens in any browser)
 app/vendor/       leaflet, mqtt, peerjs, qrcode-generator, jsQR
-app/android/      manifest (versionCode 12) + icons
+app/android/      manifest (versionCode 16) + icons
 app/design/       AI design references (ref_home42, ref_aura42, ref_fx42, ref_discover42)
 scripts/          build_app.py (merge), build_apk.sh (APK), test suites, zride.keystore
 docs/             FEATURES.md + FEATURE_MATRIX (full inventory) · CODE_MAP.md (dev guide) · SUPER_APP_PLAN · CONTINUE_PROMPT.md

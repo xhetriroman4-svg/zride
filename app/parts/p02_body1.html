@@ -79,31 +79,59 @@
   <button class="wallet-chip" id="topWallet"><svg class="ic"><use href="#i-wallet"/></svg><span id="topWalletBal">Rs. 500</span></button>
 </div>
 
-<!-- ===== AUTH ===== -->
+<!-- ===== AUTH — welcome → phone → OTP → account galaxy (v4.6.0) ===== -->
 <section class="screen" id="scr-auth">
-  <div class="sbody" style="display:flex;flex-direction:column;justify-content:center">
-    <div class="center" style="margin-bottom:26px">
-      <div style="width:74px;height:74px;border-radius:20px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(255,210,0,.35)"><svg class="ic" style="width:40px;height:40px;stroke:#14181D;stroke-width:2.4"><use href="#i-bolt"/></svg></div>
-      <h1 style="font-size:26px">Welcome to Z<b style="color:var(--yellow2)">ride</b></h1>
-      <p class="muted small" style="margin-top:5px">Tap a button, get a ride — in minutes.</p>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div>
+  <div class="sbody" style="display:flex;flex-direction:column;justify-content:flex-start">
+    <div id="authStep0">
+      <div class="wslide on">
+        <div class="wart">🛰️</div>
+        <h1 class="center">One app for your <span style="background:linear-gradient(90deg,#7B5CFF,#FF6B9D,#FFC24B);-webkit-background-clip:text;background-clip:text;color:transparent">whole city</span></h1>
+        <p class="center">Rides, food, jobs, shops, health, government services, social, games and AI — Kathmandu in your pocket.</p>
+      </div>
+      <div class="wslide">
+        <div class="wart">👑</div>
+        <h1 class="center">Choose your world</h1>
+        <p class="center">Eight account types, each with its own smart dashboard. Pick what you need today — or go <b>Master</b> and unlock everything.</p>
+      </div>
+      <div class="wslide">
+        <div class="wart">🤖</div>
+        <h1 class="center">AI copilots built in</h1>
+        <p class="center">AURA and the offline Nepali BRAIN book rides, order food and run the app for you — even with zero internet.</p>
+      </div>
+      <div class="wdots" id="wDots"><i class="on"></i><i></i><i></i></div>
+      <button class="btn yellow" id="wNext">Continue</button>
+      <button class="wskip" id="wSkip">Skip intro</button>
     </div>
-    <div id="authStep1">
-      <div class="field"><svg class="ic"><use href="#i-phone"/></svg><input id="authPhone" type="tel" inputmode="numeric" placeholder="Phone number" maxlength="12"></div>
-      <button class="btn yellow" id="authSend">Continue</button>
-      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>We'll send you a standard OTP verification code.</p>
+    <div id="authStep1" style="display:none">
+      <div class="center" style="margin-bottom:22px">
+        <div style="width:74px;height:74px;border-radius:20px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(255,210,0,.35)"><svg class="ic" style="width:40px;height:40px;stroke:#14181D;stroke-width:2.4"><use href="#i-bolt"/></svg></div>
+        <h1 style="font-size:25px">Create your account</h1>
+        <p class="muted small" style="margin-top:5px">Start with your phone number — it takes 20 seconds.</p>
+      </div>
+      <div class="field" style="gap:10px">
+        <span class="pill" style="flex:none;font-weight:800;color:var(--violet,#5B41D8)">+977</span>
+        <svg class="ic" style="flex:none"><use href="#i-phone"/></svg>
+        <input id="authPhone" type="tel" inputmode="numeric" placeholder="98X XXX XXXX" maxlength="12" style="font-size:17px;font-weight:700;letter-spacing:.5px">
+      </div>
+      <button class="btn yellow" id="authSend">Send verification code</button>
+      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>Demo build — no real SMS is sent.</p>
     </div>
     <div id="authStep2" style="display:none">
       <p class="center small muted" style="margin-bottom:10px">Code sent to <b id="authPhoneEcho"></b></p>
       <div class="field" style="justify-content:center"><input id="authOtp" type="tel" inputmode="numeric" placeholder="• • • •" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:10px"></div>
       <button class="btn yellow" id="authVerify">Verify &amp; continue</button>
       <p class="center small muted" style="margin-top:10px"><a class="link" id="authBack">Change number</a></p>
+      <p class="foot-note center">Demo build — the verification code is <b>1234</b>.</p>
     </div>
     <div id="authStep3" style="display:none">
-      <p class="center b" style="font-size:17px;margin-bottom:12px">How will you use Zride?</p>
-      <button class="btn yellow" id="roleRider" style="margin-bottom:10px">🚗 Ride — I need rides</button>
-      <button class="btn ghost" id="roleDriver" style="margin-bottom:10px">🚕 Drive &amp; earn</button>
-      <button class="btn ghost" id="roleWorker">🚲 Work — jobs, errands &amp; gigs</button>
-      <p class="foot-note">One account, many roles — switch anytime from the menu.</p>
+      <p class="center b" style="font-size:18px;margin-bottom:4px">Choose your world 🌌</p>
+      <p class="center muted small" style="margin-bottom:12px">Every account gets its own smart dashboard. Tap <b>i</b> to see what unlocks.</p>
+      <div id="authRoles"></div>
+      <div id="galaxyDetail" style="display:none"></div>
+      <button class="btn yellow" id="roleRider" style="display:none;margin-bottom:10px">🚗 Ride — I need rides</button>
+      <button class="btn ghost" id="roleDriver" style="display:none;margin-bottom:10px">🚕 Drive &amp; earn</button>
+      <button class="btn ghost" id="roleWorker" style="display:none">🚲 Work — jobs, errands &amp; gigs</button>
     </div>
   </div>
 </section>

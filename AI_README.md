@@ -7,6 +7,33 @@
 > (every feature by part), `docs/CODE_MAP.md` (file map + add-a-module recipe),
 > `docs/CONTINUE_PROMPT.md` (the copy-paste prompt for a brand-new chat).
 
+## v4.6.0 — Account Galaxy edition (2026-12-27)
+**User-visible:** the first-run experience is rebuilt as a full onboarding OS:
+**welcome carousel** (3 animated slides on an aurora backdrop, skip/continue) → **phone
+registration** (+977 chip, big always-visible field, honest "demo build — code 1234" label)
+→ **Account Galaxy** — 8 account types as animated cards with ℹ️ detail panels (what each
+unlocks): **Customer** (internal id `rider`, relabelled), Driver, Worker, Business,
+Emergency unit, **Entertainment** (new), **AI Tools** (new), **Master** (new).
+**Role-scoped dashboards:** every role sees ONLY its own tiles via the `GALAXY.SCOPES`
+whitelist (Customer 35, Entertainment 17, AI 10, Driver 12, Worker 16, Responder 11;
+Master = all 42 + crown chip 👑 on the home sheet). **Customer first-run:** after account
+creation the app opens the **SageX website with a welcome tour** (what the site is for) and
+a floating "🏠 Go to Home" pill — the icon homepage comes after the site visit, per spec.
+**Infinity Lab** (🧪 tile + drawer row, screen `scr-infinity`, 6 tabs): Future **Branch
+Explorer** (weighted decision branches, winner banner, "turn into plan" → creates a real
+Command Hub workspace), **Opportunity Radar** (scans jobs/skills/places/wallet, reason +
+score + dismiss), **Cross-Module Scenario Lab** (6 live sliders → margin / monthly profit /
+break-even / rider earnings / customer spend, save + presets), **Context Capsules**
+(goal + notes + tasks + budget → copy-as-text / download .json), **Experiment Notebook**
+(hypothesis → result → verdict), **Knowledge Constellation** (SVG graph of your
+goals/decisions/notes/places — manual links only, honestly labelled). BRAIN verbs:
+"account type", "infinity/branch/radar/scenario". Esc closes the lab; NAVFIX registered.
+**Parts:** 65 (`p64_onboard.html`, `p65_infinity.html`). versionCode 16, versionName 4.6.0.
+New ids in build checks: `authStep0`, `authRoles`, `galaxyDetail`, `scr-infinity`,
+`infTabs`, `infBody`, `infCount`, `wNext`, `wSkip`.
+Test suite: `test_v46.sh` (15 sections incl. full fresh-onboarding walk) — ALL suites
+green (v46 + v45 + v44 + v43 + v4 + v42 + v35), zero console errors.
+
 ## v4.5.0 — Command Hub edition (2026-12-27)
 **User-visible:** ⚡ **Command Hub** (new tile 0 + drawer row + home search bar + Ctrl/Cmd+K):
 universal palette — fuzzy search with typo tolerance + roman-Nepali synonyms across every
