@@ -1,0 +1,207 @@
+<script>
+/* ============================================================
+   EXPLORE — game-style city map (3D tilt + category layers)
+   GAME — points, badges, challenges, leaderboard
+   ADMIN — demo platform console
+   ============================================================ */
+const EXPLORE={
+  active:false,layers:{},groups:{},on:{jobs:true,errands:true,food:true,shops:true,services:true},tilt:false,ui:null,
+  CHIP:{jobs:['🛠️ Jobs','#C9B6FF'],errands:['🚲 Errands','#7CC0FF'],food:['🍛 Food','#FFC9A3'],shops:['🏪 Shops','#FFA3C2'],services:['🧰 Services','#8BE0D4']},
+  enter(){
+    this.active=true;
+    UI.closeSheets();$$('.screen').forEach(s=>s.classList.remove('show'));
+    if(!this.ui){
+      this.ui=document.createElement('div');
+      this.ui.innerHTML=`
+        <div class="map3d-note" id="exNote">🏙️ EXPLORE KATHMANDU — your digital city <button class="qbtn" id="exExit" style="background:#FFD200;border:0">✕</button></div>
+        <div class="layer-chips" id="exChips"></div>
+        <div class="vignette"></div>
+        <button class="geo-btn" id="exTilt" style="bottom:150px" aria-label="3D tilt">📐</button>`;
+      $('mapwrap').appendChild(this.ui);
+      $('exExit').onclick=()=>this.exit();
+      $('exTilt').onclick=()=>{this.tilt=!this.tilt;
+        $('mapwrap').classList.toggle('tilt3d',this.tilt);
+        UI.toast(this.tilt?'3D-style view on — real 3D buildings need a live backend':'Back to 2D view');};
+      this.renderChips();
+    }
+    this.ui.style.display='';
+    this.render();
+    MAP.fly(CFG.SERVICE_AREA,13.2);
+    UI.toast('Explore mode — tap any pin. Try 📐 for the 3D-style view!');
+  },
+  exit(){this.active=false;
+    if(this.ui)this.ui.style.display='none';
+    $('mapwrap').classList.remove('tilt3d');this.tilt=false;
+    this.hideAll();Rider.enter();},
+  renderChips(){
+    $('exChips').innerHTML=Object.keys(this.CHIP).map(k=>`
+      <span class="cat-chip ${this.on[k]?'on':''}" data-l="${k}">${this.CHIP[k][0]}</span>`).join('');
+    $$('#exChips .cat-chip').forEach(c=>c.onclick=()=>{
+      this.on[c.dataset.l]=!this.on[c.dataset.l];SND.tick();this.renderChips();this.render();});
+  },
+  showLayer(k,v){this.on[k]=v;if(this.active)this.render();},
+  hideAll(){Object.values(this.groups).forEach(g=>g&&this.map().removeLayer(g));this.groups={};},
+  map(){return MAP.map;},
+  items(k){
+    if(k==='jobs')return DB.jobs.filter(j=>['open','offers','assigned'].includes(j.status)).map(j=>({id:j.id,lat:j.lat,lng:j.lng,e:JOB_IC[j.cat]||'📌',bg:CAT_BG[j.cat]||'#DDD',t:j.title,sub:`${fmt(j.pay)} • ${nearName(j.lat,j.lng)}`,act:'job'}));
+    if(k==='errands')return DB.errands.filter(e=>['open','accepted','shopping'].includes(e.status)).map(e=>({id:e.id,lat:e.lat,lng:e.lng,e:'🚲',bg:'#7CC0FF',t:'Quick errand',sub:`${fmt(e.fee)} • ${e.locName}`,act:'errand'}));
+    if(k==='food')return RESTAURANTS.map(r=>({id:r.id,lat:r.lat,lng:r.lng,e:'🍛',bg:'#FFC9A3',t:r.name,sub:`★${r.rating} • ${r.cuisine}`,act:'food'}));
+    if(k==='shops')return SHOPS_DEMO.map(s=>({id:s.id,lat:s.lat,lng:s.lng,e:'🏪',bg:'#FFA3C2',t:s.name,sub:`★${s.rating} • ${s.type}`,act:'shop'}));
+    if(k==='services')return PROVIDERS.map(p=>({id:p.id,lat:p.lat,lng:p.lng,e:'🧰',bg:'#8BE0D4',t:p.name,sub:`${p.trade} • ★${p.rate}`,act:'service'}));
+    return [];
+  },
+  render(){
+    if(!this.map())return;
+    this.hideAll();
+    const zoom=this.map().getZoom();
+    Object.keys(this.CHIP).forEach(k=>{
+      if(!this.on[k])return;
+      const g=L.layerGroup().addTo(this.map());this.groups[k]=g;
+      let list=this.items(k);
+      // level-of-detail: cluster when zoomed out
+      if(zoom<13.5&&list.length>6){
+        const cells={};
+        list.forEach(it=>{const key=Math.round(it.lat*120)+'_'+Math.round(it.lng*120);
+          (cells[key]=cells[key]||[]).push(it);});
+        Object.values(cells).forEach(arr=>{
+          const c=arr[0];
+          const mk=arr.length>1
+            ?L.marker([c.lat,c.lng],{icon:L.divIcon({html:`<div class="cluster-bub">${arr.length}</div>`,className:'',iconSize:[44,26],iconAnchor:[22,13]})})
+            :L.marker([c.lat,c.lng],{icon:mkPoi(c.e,c.bg,true)});
+          mk.on('click',()=>arr.length>1?(this.map().flyTo([c.lat,c.lng],14.5)):this.poi(arr[0]));
+          g.addLayer(mk);});
+      }else{
+        list.forEach(it=>{
+          const m=L.marker([it.lat,it.lng],{icon:mkPoi(it.e,it.bg,zoom<15)});
+          m.on('click',()=>this.poi(it));g.addLayer(m);});
+      }
+    });
+    this.map().off('zoomend',this._ze);this._ze=()=>{if(this.active)this.render();};
+    this.map().on('zoomend',this._ze);
+  },
+  poi(it){
+    const body=$('poiBody');
+    body.innerHTML=`
+      <div class="row" style="align-items:flex-start">
+        <div class="bpic" style="background:${it.bg};width:52px;height:52px;font-size:24px">${it.e}</div>
+        <div class="grow"><h3>${esc(it.t)}</h3><p class="small muted">${esc(it.sub)} • ${(AREA.dist(it.lat,it.lng)).toFixed(1)} km from you</p></div></div>
+      <p class="tiny muted" style="margin-top:6px">📍 ${esc(nearName(it.lat,it.lng))}, Kathmandu — within the ${CFG.SERVICE_AREA.name} service area</p>
+      <button class="btn yellow" id="poiGo" style="margin-top:10px">${({job:'🛠️ View job & accept',errand:'🚲 View errand',food:'🍛 View menu & order',shop:'🏪 Shop products',service:'🧰 View profile & book'})[it.act]}</button>
+      <button class="btn ghost" id="poiFly" style="margin-top:8px">🧭 Fly here</button>`;
+    UI.openSheet('sh-poi');
+    $('poiGo').onclick=()=>{UI.closeSheet('sh-poi');
+      ({job:()=>JOBS.detail(it.id),errand:()=>ERRANDS.detail(it.id),food:()=>FOOD.openRest(it.id),shop:()=>SHOPS.openShop(it.id),service:()=>SVC.profile(it.id)})[it.act]();};
+    $('poiFly').onclick=()=>{UI.closeSheet('sh-poi');this.map().flyTo([it.lat,it.lng],15.5);};
+  }
+};
+
+/* ---------- gamification ---------- */
+const GAME={
+  today(){const d=new Date().toISOString().slice(0,10);
+    if(DB.challengesSeen.day!==d){['delivToday','jobsToday','revToday','kmToday'].forEach(k=>DB.challengesSeen[k]=0);
+      DB.challengesSeen.day=d;}
+    return DB.challengesSeen;},
+  award(pts,why){DB.points=(DB.points||0)+pts;saveDB();
+    UI.toast(`✨ +${pts} points — ${why}`);this.checkBadges();},
+  bump(k,n){const c=this.today();c[k]=(c[k]||0)+n;saveDB();
+    const ch=CHALLENGES.find(x=>x.key===k);
+    if(ch&&c[k]===ch.need){this.award(ch.pts,'challenge complete: '+ch.t);SND.done();}},
+  doneCount(){return (DB.worker.tasks||0)+(DB.driver.trips||0);},
+  checkBadges(){const done=this.doneCount();
+    BADGES.forEach(b=>{if(done>=b.need&&!DB.badges.includes(b.id)){
+      DB.badges.push(b.id);saveDB();SND.done();
+      UI.toast(`🏅 Badge unlocked: ${b.name}`);}});},
+  open(){UI.show('scr-ach');this.render();},
+  render(){
+    const done=this.doneCount();
+    const next=BADGES.find(b=>!DB.badges.includes(b.id));
+    const c=this.today();
+    const me={name:(DB.name||'You')+' (you)',points:DB.points||0,completed:done,rate:DB.worker.rate,me:true};
+    const lead=[...DEMO_WORKERS.map(w=>({...w})),me].sort((a,b)=>b.points-a.points);
+    $('achBody').innerHTML=`
+      <div class="balcard"><div class="small">Your city points</div><h2>${(DB.points||0).toLocaleString('en-IN')}</h2>
+        <p class="tiny muted" style="opacity:.8">${done} tasks completed • ${DB.badges.length}/${BADGES.length} badges</p></div>
+      ${next?`<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h4 class="b">Next badge: ${next.ic} ${next.name}</h4><span class="small b">${done}/${next.need}</span></div>
+        <div class="progressline" style="margin-top:8px"><i style="width:${clamp(done/next.need*100,3,100)}%"></i></div></div>`:''}
+      <div class="sect">Badges</div>
+      <div class="badge-grid">${BADGES.map(b=>`
+        <div class="badge-cell ${DB.badges.includes(b.id)?'got':''}"><div class="bic">${b.ic}</div><small>${b.name}</small></div>`).join('')}</div>
+      <div class="sect">Daily challenges</div>
+      <div class="card">${CHALLENGES.map(ch=>{
+        const v=Math.min(c[ch.key]||0,ch.need);
+        return `<div class="chal-row"><div class="grow"><h4 class="small b">${ch.t}</h4>
+          <div class="progressline" style="margin-top:5px"><i style="width:${v/ch.need*100}%"></i></div></div>
+          <span class="score-pill">${v}/${ch.need} • +${ch.pts}</span></div>`;}).join('')}</div>
+      <div class="sect">Worker leaderboard — Kathmandu</div>
+      <div class="card">${lead.map((w,i)=>`
+        <div class="lead-row ${w.me?'me':''}"><div class="rank">${i+1}</div>
+        <div class="avatar" style="width:34px;height:34px;font-size:14px">${esc(w.name[0])}</div>
+        <div class="grow"><h4 class="small b">${esc(w.name)}${w.name.includes('demo')?' ':''}</h4>
+        <p class="tiny muted">${w.completed} tasks • ★${w.rate}</p></div>
+        <b>${w.points.toLocaleString('en-IN')}</b></div>`).join('')}</div>`;
+  }
+};
+
+/* ---------- demo admin console ---------- */
+const ADMIN={
+  open(){UI.show('scr-admin');this.render();},
+  render(){
+    const el=$('adminBody');
+    const doneOrders=DB.orders.filter(o=>o.status==='delivered');
+    const doneJobs=DB.jobs.filter(j=>j.status==='completed');
+    const disputes=[...DB.jobs.filter(j=>j.status==='disputed').map(j=>({t:j.title,src:'Job',id:j.id})),
+      ...DB.errands.filter(e=>e.status==='disputed').map(e=>({t:e.locName,src:'Errand',id:e.id}))];
+    const volume=[...DB.tx.map(t=>Math.abs(t.a||0)),...doneOrders.map(o=>o.total),...doneJobs.map(j=>j.agreed||j.pay)].reduce((a,b)=>a+b,0);
+    el.innerHTML=`
+      <div class="card"><p class="tiny muted">Single-device demo console — a live build moves this behind an admin login with server-side roles. All numbers below come from this device's ledger.</p></div>
+      <div class="adm-grid" style="margin-top:10px">
+        <div class="card"><h3>${(1+DEMO_WORKERS.length+PROVIDERS.length).toLocaleString('en-IN')}</h3><small class="muted">Active accounts (you, workers, pros)</small></div>
+        <div class="card"><h3>${DB.rides.length}</h3><small class="muted">Rides completed</small></div>
+        <div class="card"><h3>${doneOrders.length+doneJobs.length+DB.errands.filter(e=>e.status==='completed').length}</h3><small class="muted">Orders + jobs + errands</small></div>
+        <div class="card"><h3>${fmt(volume)}</h3><small class="muted">Transaction volume</small></div>
+        <div class="card"><h3>${DB.jobs.filter(j=>['open','offers'].includes(j.status)).length}</h3><small class="muted">Open job listings</small></div>
+        <div class="card"><h3 style="color:${disputes.length?'var(--red)':'var(--green)'}">${disputes.length}</h3><small class="muted">Open disputes</small></div></div>
+      <div class="sect">Open disputes</div>
+      ${disputes.length?disputes.map(d=>`<div class="jobcard"><div class="jtop"><h4>${esc(d.t)}</h4><span class="tag urgent">${d.src}</span></div>
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm green grow" data-res="${d.src}:${d.id}">Resolve — completed</button>
+        <button class="btn sm danger" data-ref="${d.src}:${d.id}">Cancel & refund</button></div></div>`).join('')
+        :'<p class="small muted">No disputes — clean city 🟢</p>'}
+      <div class="sect">Recent transactions</div>
+      <div class="card"><table class="adm-tbl"><tr><th>When</th><th>Type</th><th>Amount</th></tr>
+        ${DB.tx.slice(0,10).map(t=>`<tr><td>${new Date(t.d).toLocaleDateString([],{day:'numeric',month:'short'})}</td><td>${esc(t.t)}</td><td style="color:${(t.a||0)<0?'var(--red)':'var(--green)'}">${(t.a||0)<0?'−':'+'}${fmt(Math.abs(t.a||0))}</td></tr>`).join('')||'<tr><td colspan="3">No transactions yet</td></tr>'}</table></div>
+      <div class="sect">Service coverage (config)</div>
+      <div class="card">${CFG.CITIES.map(c=>`<div class="rbig"><span>${c.name}</span><span style="color:${c.on?'var(--green)':'var(--muted)'};font-weight:700">${c.on?'LIVE':'COMING SOON'}</span></div>`).join('')}
+        <p class="tiny muted" style="margin-top:6px">Radius ${CFG.SERVICE_AREA.radiusKm} km from central Kathmandu — expand by editing CFG.SERVICE_AREA / CFG.CITIES.</p></div>`;
+    $$('#adminBody [data-res]').forEach(b=>b.onclick=()=>{
+      const [src,id]=b.dataset.res.split(':');
+      const j=DB.jobs.find(x=>x.id===id)||DB.errands.find(x=>x.id===id);
+      if(j){j.status='completed';saveDB();SND.tick();this.render();UI.toast('Dispute resolved as completed');}});
+    $$('#adminBody [data-ref]').forEach(b=>b.onclick=()=>{
+      const [src,id]=b.dataset.ref.split(':');
+      const j=DB.jobs.find(x=>x.id===id)||DB.errands.find(x=>x.id===id);
+      if(j){j.status='cancelled';saveDB();this.render();UI.toast('Listing cancelled & refund queued','err');}});
+  }
+};
+
+/* ---------- withdraw (shared: wallet + worker earnings) ---------- */
+Screens.withdraw=function(src){
+  $('wdAmount').value='';
+  $$('#wdMethods .tag').forEach(t=>{
+    t.classList.toggle('on',!t.previousElementSibling);
+    t.onclick=()=>{$$('#wdMethods .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');};});
+  $('wdGo').onclick=()=>{
+    const a=+$('wdAmount').value;
+    const m=$$('#wdMethods .tag.on')[0].textContent;
+    const bal=src==='worker'?DB.worker.earnings:DB.wallet;
+    if(!a||a<=0){UI.toast('Enter an amount','err');return;}
+    if(a>bal){UI.toast('Amount exceeds available balance','err');return;}
+    if(src==='worker')DB.worker.earnings-=a;else DB.wallet-=a;
+    DB.tx.unshift({id:uid(),t:`Withdrawal pending — ${m}`,a:0,d:Date.now(),ic:'i-cash',note:fmt(a)+' queued'});
+    saveDB();UI.closeDialog();SND.tick();
+    UI.toast(`Withdrawal of ${fmt(a)} to ${m} queued — demo, no real transfer`);
+    if($('scr-dearn').classList.contains('show'))Screens.dearn();
+    if($('scr-worker').classList.contains('show'))WORKER.render();
+  };
+  UI.dialog('dlg-withdraw');
+};
+</script>

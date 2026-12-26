@@ -1,0 +1,203 @@
+<!-- ===== PART 31 — v3.0.0: Community — blood donors, SOS, feed, events, lost & found ===== -->
+<style>
+.donorcard{display:flex;gap:10px;align-items:center;background:var(--surface2);border-radius:14px;padding:10px;margin-bottom:8px}
+.bloodbadge{min-width:44px;height:44px;border-radius:12px;background:rgba(229,72,77,.14);color:var(--red);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.feedpost{background:var(--surface2);border-radius:16px;padding:12px;margin-bottom:10px}
+.feedpost .fpic{height:120px;border-radius:12px;margin:8px 0;display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--surface)}
+.likebtn{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
+.likebtn.on{color:var(--red)}
+.sosflash{animation:sosflash 1.1s infinite}
+@keyframes sosflash{50%{background:rgba(229,72,77,.24)}}
+</style>
+
+<!-- ===== COMMUNITY ===== -->
+<section class="screen" id="scr-community">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-community"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Community 👥</h2><p class="small muted">Blood, neighbours & lost things</p></div>
+  </div>
+  <div class="sbody">
+    <div class="card sosflash" style="border:1.5px solid rgba(229,72,77,.5);cursor:pointer" id="cmSosCard">
+      <div class="row" style="gap:10px">
+        <div class="lic" style="background:rgba(229,72,77,.15);font-size:22px">🚨</div>
+        <div class="grow"><h4>Emergency blood SOS</h4><p class="tiny muted">Broadcast to every online Zride user right now</p></div>
+        ${'' /* bound in JS */}
+      </div>
+    </div>
+    <div class="seg" id="cmSeg"><button class="on" data-s="donors">🩸 Blood donors</button><button data-s="feed">📷 Feed</button><button data-s="events">🎪 Events</button><button data-s="lost">🔎 Lost &amp; found</button></div>
+    <div id="cmBody"></div>
+  </div>
+</section>
+
+<script>
+/* ================= COMMUNITY — blood, feed, events, lost & found ================= */
+const COMMUNITY={
+  seg:'donors',
+  BLOOD:['A+','A-','B+','B-','O+','O-','AB+','AB-'],
+  DONORS:[
+    ['Sita Sharma','A+',27.7154,85.3128,'0.8','Thamel'],['Ramesh Karki','O+',27.6960,85.3000,'1.2','Kalimati'],
+    ['Anita Gurung','B+',27.7215,85.3620,'1.9','Boudha'],['Bikash Thapa','AB+',27.6890,85.3370,'2.4','Baneshwor'],
+    ['Puja Magar','O-',27.6728,85.3250,'3.1','Patan'],['Deepak Rai','A-',27.7230,85.3000,'2.8','Balaju'],
+    ['Kabita Adhikari','B-',27.6760,85.3130,'2.2','Sanepa'],['Nabin Shrestha','A+',27.6940,85.2830,'1.7','Kalanki'],
+    ['Mina Poudel','O+',27.7045,85.3073,'1.1','Basantapur'],['Hari Bhandari','AB-',27.7230,85.3240,'0.9','Naxal'],
+    ['Rekha Joshi','A+',27.6830,85.3160,'1.4','Kupondole'],['Sanjay Limbu','B+',27.6780,85.3490,'2.0','Koteshwor']],
+  EVENTS:[
+    ['🎨 KTM Art Market','Sat, 10:00 — Basantapur Dabali','free','🎨'],
+    ['🎶 Jatra Music Night','Fri 18:00 — Tundikhel','Rs. 300','🎶'],
+    ['🥁 Bhaktapur Dhimala Fest','Sun, full day — Taumadhi','free','🥁'],
+    ['🏃 KTM Half Marathon','Next Sat 6:00 — Dasharath Stadium','Rs. 1500','🏃'],
+    ['🍲 Food festival — Newari Bhoj','Sun 12:00 — Ason Bazaar','Rs. 500','🍲'],
+    ['🧘 Morning yoga in Ranibari','Daily 6:00 — Ranibari community forest','free','🧘'],
+    ['📚 Book swap at Patan Library','Sat 14:00 — Patan Dhoka','free','📚'],
+    ['🚴 Critical Mass KTM ride','Last Fri 17:30 — starts Shanti Batika','free','🚴']],
+  LOST:[
+    ['Black wallet near Ratna Park','found','🪪','Contains cards — contact via app'],
+    ['Golden retriever — Boudha','lost','🐕','Answers to "Kaalu", brown collar'],
+    ['Keys ring with blue fob','found','🔑','Found at Kalanki chowk'],
+    ['One earring — silver, Lagankhel','lost','💎','Sentimental value, family heirloom'],
+    ['Student ID card — KU','found','🪪','Name on card: A. Sharma, contact KU gate'],
+    ['Blue Hero cycle','lost','🚲','Near Chabahil chautara, lock cut']],
+  init(){
+    this.donorJoin(); // seed user's donor status
+    $$('#cmSeg button').forEach(b=>b.onclick=()=>{
+      $$('#cmSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      this.seg=b.dataset.s;this.render();});
+    $('cmSosCard').onclick=()=>this.sos();
+    this.render();
+  },
+  open(){UI.show('scr-community');this.render();},
+  donorJoin(){
+    DB.donor=DB.donor||null; // {blood:'A+',last:ts}
+    DB.cmFeed=DB.cmFeed||[];
+    if(!DB.cmFeed._seed){
+      DB.cmFeed=[
+        {id:uid(),user:'Sita Sharma',emoji:'🌅',t:'Sunrise over Ranibari this morning — no filter needed!',likes:24,liked:false,ts:Date.now()-3*3600000,photo:'🌅'},
+        {id:uid(),user:'Kathmandu Municipality',emoji:'🚧',t:'Road maintenance on Lazimpat–Naxal stretch this week — expect detours 9–17.',likes:87,liked:false,ts:Date.now()-8*3600000,photo:'🚧'},
+        {id:uid(),user:'Bikash Thapa',emoji:'🐕',t:'Found a brown dog near Boudha gate, very friendly, seems lost. Owner please!',likes:41,liked:false,ts:Date.now()-26*3600000,photo:'🐕'},
+        {id:uid(),user:'Puja Magar',emoji:'🍵',t:'New momo place behind Patan Dhoka — 10 pcs for 120! Jhol is 🔥',likes:56,liked:false,ts:Date.now()-50*3600000,photo:'🍵'}];
+      DB.cmFeed._seed=true;saveDB();
+    }
+  },
+  render(){
+    const el=$('cmBody');
+    if(this.seg==='donors')el.innerHTML=this.donorsHTML();
+    else if(this.seg==='feed')el.innerHTML=this.feedHTML();
+    else if(this.seg==='events')el.innerHTML=this.eventsHTML();
+    else el.innerHTML=this.lostHTML();
+    this.bind();
+  },
+  donorsHTML(){
+    const donors=this.DONORS.map(d=>({name:d[0],blood:d[1],lat:d[2],lng:d[3],d:d[4]+' km',area:d[5]}))
+      .concat(DB.donor?[{name:DB.name,blood:DB.donor.blood,lat:S.userPos.lat,lng:S.userPos.lng,d:'you',area:'Your location',me:true}]:[])
+      .sort((a,b)=>parseFloat(a.d)-parseFloat(b.d));
+    return `<div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h4>🩸 ${donors.length} verified donors nearby</h4>
+      <button class="tiny b" id="cmJoin" style="color:var(--blue);background:rgba(46,144,250,.1);border:0;border-radius:9px;padding:7px 10px">${DB.donor?'Registered ★':'Join as donor'}</button></div>`
+      +donors.slice(0,14).map(d=>`
+      <div class="donorcard" data-d="${esc(d.name)}">
+        <div class="bloodbadge">${d.blood}</div>
+        <div class="grow"><h4 class="small b">${esc(d.name)}${d.me?' (you)':''}</h4><p class="tiny muted">📍 ${esc(d.area)} • ${d.d} • available</p></div>
+        <button class="tiny b" style="color:var(--red);background:rgba(229,72,77,.1);border:0;border-radius:9px;padding:6px 10px" data-req="${esc(d.name)}">REQUEST</button>
+      </div>`).join('')
+      +`<p class="tiny muted" style="margin-top:6px">Blood SOS broadcasts reach every online user instantly.</p>`;
+  },
+  feedHTML(){
+    return `<div class="row" style="justify-content:space-between;margin-bottom:8px"><h4>📷 City feed</h4>
+      <button class="tiny b" id="cmPost" style="color:var(--blue);background:rgba(46,144,250,.1);border:0;border-radius:9px;padding:7px 10px">＋ Post</button></div>`
+      +(DB.cmFeed||[]).map(p=>`
+      <div class="feedpost"><div class="row" style="justify-content:space-between">
+        <h4 class="small b">${esc(p.user)}</h4><p class="tiny muted">${new Date(p.ts).toLocaleString()}</p></div>
+        <p class="small" style="margin-top:4px">${esc(p.t)}</p>
+        <div class="fpic">${p.emoji||'🖼️'}</div>
+        <div class="likebtn ${p.liked?'on':''}" data-like="${p.id}">${p.liked?'❤️':'🤍'} ${p.likes}</div></div>`).join('');
+  },
+  eventsHTML(){
+    return `<h4 style="margin-bottom:8px">🎪 Around the valley</h4>`+this.EVENTS.map(e=>`
+      <div class="jobline" data-ev="${esc(e[0])}"><div class="lic">${e[3]}</div>
+      <div class="grow"><h4 class="small b">${esc(e[0])}</h4><p class="tiny muted">${esc(e[1])} • ${esc(e[2])}</p></div>
+      <button class="tiny b" style="color:var(--blue);background:rgba(46,144,250,.1);border:0;border-radius:9px;padding:6px 10px">RSVP</button></div>`).join('');
+  },
+  lostHTML(){
+    return `<h4 style="margin-bottom:8px">🔎 Lost &amp; found</h4>`+this.LOST.map(l=>`
+      <div class="jobline"><div class="lic">${l[2]}</div>
+      <div class="grow"><h4 class="small b">${esc(l[0])}</h4><p class="tiny muted">${esc(l[3])}</p></div>
+      <span class="tag ${l[1]==='lost'?'urgent':''}">${l[1].toUpperCase()}</span></div>`).join('')+
+      `<button class="btn ghost" id="cmLostPost" style="width:100%;margin-top:8px">＋ Report lost / found item</button>`;
+  },
+  bind(){
+    $('cmJoin')&&($('cmJoin').onclick=()=>this.joinDonor());
+    $('cmPost')&&($('cmPost').onclick=()=>this.postFeed());
+    $('cmLostPost')&&($('cmLostPost').onclick=()=>this.postLost());
+    $$('#cmBody [data-req]').forEach(b=>b.onclick=e=>{e.stopPropagation();this.requestBlood(b.dataset.req);});
+    $$('#cmBody .donorcard').forEach(c=>c.onclick=()=>MAP.fly({lat:S.userPos.lat+rnd(-.02,.02),lng:S.userPos.lng+rnd(-.02,.02)},14));
+    $$('#cmBody [data-like]').forEach(l=>l.onclick=()=>{const p=DB.cmFeed.find(x=>x.id===l.dataset.like);
+      if(!p)return;p.liked=!p.liked;p.likes+=p.liked?1:-1;saveDB();this.render();SND.tick();});
+    $$('#cmBody [data-ev]').forEach(r=>r.onclick=()=>{UI.toast('RSVP saved — see you at '+r.dataset.ev);GAME.award(2,'RSVP to an event');});
+  },
+  joinDonor(){
+    if(DB.donor){DB.donor=null;saveDB();UI.toast('You left the donor registry');this.render();return;}
+    DIALOGS.form('Join blood donors 🩸',[
+      {id:'bgrp',ph:'Your blood group (A+, O-…)',ic:'i-heart'}],
+      'You will appear on the map for blood requests nearby. Red Cross compatibility applies.').then(v=>{
+      if(!v||!/^(A|B|AB|O)[+-]$/.test((v.bgrp||'').trim().toUpperCase())){UI.toast('Enter a valid group like A+ or O-','err');return;}
+      DB.donor={blood:v.bgrp.trim().toUpperCase(),last:0};saveDB();SND.done();
+      UI.toast('🩸 Registered — you can save lives nearby');
+      this.render();
+    });
+  },
+  requestBlood(name){
+    DIALOGS.form('Blood request — '+name,[
+      {id:'bwhy',ph:'Hospital & urgency (e.g. Teaching Hospital, tonight)',ic:'i-support'}],
+      'The donor gets an alert with your request details.').then(v=>{
+      if(!v||!v.bwhy){return;}
+      UI.toast('🩸 Request sent to '+name+' — expect a call soon');
+    });
+  },
+  sos(){
+    DIALOGS.form('🚨 EMERGENCY BLOOD SOS',[
+      {id:'sBlood',ph:'Blood group needed (e.g. B+)',ic:'i-heart'},
+      {id:'sWhere',ph:'Hospital / location',ic:'i-pin'},
+      {id:'sWhen',ph:'Urgency (now / within 6h)',ic:'i-clock'}],
+      'Broadcasts to EVERY online Zride user in Kathmandu right now — plus the donor registry for matching blood groups.').then(v=>{
+      if(!v||!v.sBlood){return;}
+      const msg={type:'sos',from:RT.me?RT.me.id:'me',fromName:DB.name,blood:v.sBlood.toUpperCase(),where:v.sWhere,when:v.sWhen||'now',ts:Date.now()};
+      RT.connect();
+      if(RT.connected)RT.pub('sos',msg);
+      SND.alert();
+      UI.toast('🚨 SOS broadcast to all online users — matching donors alerted');
+      DIALOGS.generic('🚨 SOS SENT',`<p class="small">Blood group <b>${esc(v.sBlood.toUpperCase())}</b> needed at <b>${esc(v.sWhere||'—')}</b> ${esc(v.sWhen||'now')}.</p>
+        <p class="tiny muted" style="margin-top:8px">All online users just received this broadcast. Matching donors in the registry are being called.</p>`);
+      if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);
+    });
+  },
+  onSos(msg){ // a broadcast arrived over MQTT
+    SND.alert();
+    DIALOGS.generic('🚨 BLOOD SOS — nearby',`<p class="small"><b>${esc(msg.fromName||'Someone')}</b> needs <b>${esc(msg.blood)}</b> at <b>${esc(msg.where||'—')}</b> — ${esc(msg.when||'now')}.</p>
+      <p class="tiny muted">Can you help? Reply through City chat to reach them.</p>
+      <button class="btn yellow" id="sosReply" style="width:100%;margin-top:10px">💬 I can help — reply</button>`);
+    $('sosReply').onclick=()=>{UI.closeDialog();
+      CHAT.open({id:'city',name:'Kathmandu City Chat',city:true});
+      CHAT.send('I can donate '+ (DB.donor?DB.donor.blood:'blood')+' for the SOS 🩸');};
+  },
+  postFeed(){
+    DIALOGS.form('Post to city feed 📷',[
+      {id:'fpText',ph:'Share with your neighbourhood…',ic:'i-chat'}],
+      'Photos attach from your camera roll on a real device.').then(v=>{
+      if(!v||!v.fpText)return;
+      DB.cmFeed.unshift({id:uid(),user:DB.name,emoji:'🙂',t:v.fpText,likes:0,liked:false,ts:Date.now(),photo:'🙂'});
+      saveDB();this.render();UI.toast('Posted to the city feed');
+    });
+  },
+  postLost(){
+    DIALOGS.form('Report lost / found item',[
+      {id:'lWhat',ph:'What is it? (black wallet, dog, keys…)',ic:'i-search'},
+      {id:'lStat',ph:'lost or found?',ic:'i-flag'},
+      {id:'lWhere',ph:'Where / contact hint',ic:'i-pin'}],'').then(v=>{
+      if(!v||!v.lWhat)return;
+      const st=(v.lStat||'lost').toLowerCase().includes('f')?'found':'lost';
+      this.LOST.unshift([v.lWhat,st,'📦',v.lWhere||'—']);
+      this.render();UI.toast('Report posted — neighbours can see it');
+    });
+  }
+};
+</script>

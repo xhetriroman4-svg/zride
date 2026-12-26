@@ -1,0 +1,133 @@
+<!-- ===== PART 20 — v1.4.0: Super-app glue — SuperPoints redemption, festival engine, wallet ledger, unified reputation ===== -->
+<style>
+.redeemrow{display:flex;gap:8px}
+.voucher{flex:1;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;background:var(--surface2);position:relative}
+.voucher b{font-size:16px;display:block}
+.voucher small{font-size:10px;color:var(--muted)}
+.voucher .btn{margin-top:6px;padding:7px;border-radius:10px;font-size:11.5px;font-weight:800;width:100%}
+.ledrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ledchip{background:var(--surface3);border-radius:12px;padding:8px 12px;font-size:11px;font-weight:700;color:var(--text2)}
+.ledchip b{display:block;font-size:13.5px;color:var(--text)}
+.ledchip.in b{color:var(--green)}
+.ledchip.out b{color:var(--red)}
+.festbanner{background:linear-gradient(135deg,#FF9D2E,#FFD200);border-radius:16px;padding:14px;color:#14181D;margin-bottom:10px}
+.questcard{border:2px dashed #FF9D2E;border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(255,157,46,.07)}
+</style>
+
+<script>
+/* ================= GLUE — one wallet ledger, SuperPoints, festival mode, unified reputation ================= */
+const GLUE={
+  init(){
+    // --- SuperPoints redemption: extend the PERKS screen (wrap render) ---
+    const _pr=PERKS.render.bind(PERKS);
+    PERKS.render=function(){_pr();GLUE.redeem();};
+    const _gr=GAME.render.bind(GAME);
+    GAME.render=function(){_gr();GLUE.quest();};
+    // --- festival quest progress: hook point awards ---
+    const _aw=GAME.award.bind(GAME);
+    GAME.award=function(pts,why){_aw(pts,why);
+      if(DB.settings.festival&&pts>0){
+        DB.challengesSeen.fest=(DB.challengesSeen.fest||0)+1;
+        if(DB.challengesSeen.fest>=3){DB.challengesSeen.fest=0;
+          DB.wallet+=100;DB.tx.unshift({id:uid(),t:'🎆 Festival quest voucher',a:100,d:Date.now(),ic:'i-star'});
+          UI.toast('🎆 Quest complete — Rs. 100 festival voucher added to wallet!');SND.done();}
+        saveDB();GLUE.quest&&$('scr-ach').classList.contains('show')&&GLUE.quest();
+      }};
+    // --- wallet ledger + unified reputation: refresh on screen opens ---
+    const _show=UI.show.bind(UI);
+    UI.show=function(id){_show(id);if(id==='scr-wallet')GLUE.ledger();if(id==='scr-profile')GLUE.repute();};
+    document.addEventListener('zfest',()=>this.paintFest());
+    this.paintFest();
+  },
+  /* ---- SuperPoints redemption ---- */
+  redeem(){
+    const foot=$('plusBody').querySelector('.foot-note');
+    const html=`<div class="sect">Redeem SuperPoints</div>
+      <div class="redeemrow">
+        ${[[100,50],[250,150],[500,350]].map(([p,v])=>`
+        <div class="voucher"><small>${p} pts</small><b>Rs. ${v}</b><small>wallet voucher</small>
+        <button class="btn yellow" data-rd="${p}:${v}">Redeem</button></div>`).join('')}
+      </div>
+      <p class="tiny muted" style="margin:6px 0 10px">Points earned across every vertical — rides, food, errands, jobs, tours — spend on any. </p>`;
+    if(foot)foot.insertAdjacentHTML('beforebegin',html);
+    else $('plusBody').insertAdjacentHTML('beforeend',html);
+    $$('[data-rd]').forEach(b=>b.onclick=()=>{
+      const [p,v]=b.dataset.rd.split(':').map(Number);
+      if((DB.points||0)<p){UI.toast(`Need ${p} points — you have ${DB.points||0}`,'err');return;}
+      DB.points-=p;DB.wallet+=v;
+      DB.tx.unshift({id:uid(),t:`SuperPoints voucher (${p} pts)`,a:v,d:Date.now(),ic:'i-star'});
+      saveDB();SND.done();UI.toast(`Redeemed ${p} pts → Rs. ${v} wallet voucher 💰`);
+      PERKS.render();});
+  },
+  /* ---- festival engine ---- */
+  paintFest(){
+    const on=!!DB.settings.festival;
+    document.body.classList.toggle('festival',on);
+    if(on&&!DB.promos.includes('FESTIVAL10')){DB.promos.push('FESTIVAL10');saveDB();}
+    if(!on&&DB.promos.includes('FESTIVAL10')){DB.promos=DB.promos.filter(c=>c!=='FESTIVAL10');saveDB();}
+    // settings toggle (inject into Appearance card)
+    const app=$('scr-settings').querySelector('.card');
+    if(app&&!$('tglFest')){
+      app.insertAdjacentHTML('beforeend',`
+      <div class="switchrow"><div class="grow"><h4>🎆 Festival mode </h4>
+      <p class="small muted">Festive theme, quest & bonus promos — try it any time</p></div>
+      <div class="toggle ${on?'on':''}" id="tglFest"><i></i></div></div>`);
+      $('tglFest').onclick=()=>{
+        DB.settings.festival=!DB.settings.festival;saveDB();SND.tick();
+        if(DB.settings.festival){
+          if(!DB.promos.includes('FESTIVAL10'))DB.promos.push('FESTIVAL10');saveDB();
+          UI.toast('🎆 Tihar mode ON — festive theme, FESTIVAL10 promo & quest unlocked!');SND.done();
+        }else UI.toast('Festival mode off');
+        document.dispatchEvent(new Event('zfest'));};
+    }
+    // dash banner chip
+    const chip=$('areaChip');
+    if(chip&&on&&!$('festChip')&&chip.parentElement){chip.insertAdjacentHTML('afterend',`
+      <div class="festbanner" id="festChip"><b>🎆 Happy Tihar!</b> — Dashain–Tihar season: FESTIVAL10 gives 10% off rides; complete 3 orders during festival mode for a Rs. 100 voucher. <span class="demobadge" style="background:rgba(20,24,29,.2);color:#14181D">DEMO</span></div>`);}
+    if($('festChip')&&!on)$('festChip').remove();
+    this.quest&&$('scr-ach').classList.contains('show')&&this.quest();
+  },
+  quest(){
+    const body=$('achBody');if(!body||!DB.settings.festival||$('festQuest'))return;
+    const n=DB.challengesSeen.fest||0;
+    body.insertAdjacentHTML('afterbegin',`
+      <div class="questcard" id="festQuest"><div class="row" style="justify-content:space-between">
+        <h4 class="b">🎆 Tihar Lights Quest</h4><span class="tierchip">${n}/3</span></div>
+      <div class="tourprog"><i style="width:${Math.min(100,n/3*100)}%"></i></div>
+      <p class="tiny muted">Complete any 3 paid activities while festival mode is on (rides, orders, errands, tours) → Rs. 100 wallet voucher. </p></div>`);
+  },
+  /* ---- one-wallet categorized ledger ---- */
+  ledger(){
+    const el=$('txList');if(!el||$('ledgerSum'))return;
+    const CATS=[['Rides & tours',['Trip','Cancellation','Tour']],['Food & shops',['Order','Restaurant','Snack']],
+      ['Errands & jobs',['Errand','Courier','Job','Reimburse']],['Wallet ops',['Top-up','Send','Withdraw']],
+      ['Perks',['Referral','Plus','voucher','Bonus']],['Bus',['Bus']]];
+    const rows=DB.tx.slice(0,60);
+    const sums=CATS.map(([t,ks])=>{
+      let v=0,n=0;rows.forEach(r=>{if(ks.some(k=>r.t.toLowerCase().includes(k.toLowerCase()))){v+=r.a;n++;}});
+      return {t,v,n};}).filter(s=>s.n);
+    const inn=rows.filter(r=>r.a>0).reduce((s,r)=>s+r.a,0);
+    const out=rows.filter(r=>r.a<0).reduce((s,r)=>s+r.a,0);
+    el.insertAdjacentHTML('beforebegin',`
+      <div id="ledgerSum"><div class="sect">Where your money goes</div>
+      <div class="ledrow">
+        <span class="ledchip in"><b>+${fmt(inn)}</b>money in</span>
+        <span class="ledchip out"><b>−${fmt(Math.abs(out))}</b>money out</span>
+        ${sums.map(s=>`<span class="ledchip"><b>${s.v<0?'−':'+'}${fmt(Math.abs(s.v))}</b>${esc(s.t)} (${s.n})</span>`).join('')}
+      </div><p class="tiny muted" style="margin:-4px 0 10px">One wallet powers every Zride vertical — rides, food, shops, errands, jobs, bus & tours.</p></div>`);
+  },
+  /* ---- unified reputation across roles ---- */
+  repute(){
+    const sb=$('scr-profile')?.querySelector('.sbody');if(!sb||$('reputeCard'))return;
+    const rs=[DB.driver.rate,DB.worker.rate].filter(Boolean);
+    const avg=rs.length?(rs.reduce((a,b)=>a+b,0)/rs.length).toFixed(2):'—';
+    const roles=[['🚗 Rider','always'],['🛠️ Driver',DB.driver.trips>0?DB.driver.trips+' trips':'available'],['🧰 Worker',DB.worker.tasks>0?DB.worker.tasks+' tasks':'available']];
+    sb.insertAdjacentHTML('afterbegin',`
+      <div class="card" id="reputeCard"><div class="row" style="justify-content:space-between">
+        <h4 class="b">⭐ One reputation, all roles</h4><span class="tierchip">${avg}★ blended</span></div>
+      <p class="small muted" style="margin:4px 0 8px">Your rating follows you across every Zride role — a 4.9★ electrician is a 4.9★ delivery partner.</p>
+      <div class="ledrow">${roles.map(r=>`<span class="ledchip"><b>${r[0]}</b>${esc(r[1])}</span>`).join('')}</div>
+      <p class="tiny muted">Points & tier are shared too — see Zride Plus & rewards.</p></div>`);
+  }
+};
+</script>

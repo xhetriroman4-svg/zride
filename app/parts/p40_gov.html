@@ -1,0 +1,103 @@
+<!-- ===== PART 40 — v3.5.0: Sarkar — government services, hotlines, fines, nearby offices ===== -->
+<style>
+.govrow{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+.dark .govrow{border-color:rgba(255,255,255,.07)}
+.hotline{display:flex;gap:10px;align-items:center;background:rgba(229,72,77,.08);border-radius:14px;padding:11px;margin-bottom:8px;cursor:pointer}
+</style>
+
+<section class="screen" id="scr-gov">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-gov"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Sarkar Services 🏛️</h2><p class="small muted">Nepal government essentials</p></div>
+  </div>
+  <div class="sbody">
+    <div class="sect">☎️ Emergency &amp; hotlines</div>
+    <div id="govHotlines"></div>
+    <div class="sect">🚦 Traffic fines — current rates</div>
+    <div class="card" id="govFines"></div>
+    <div class="sect">🪪 Driving licence — how to get it</div>
+    <div class="card" id="govLicence"></div>
+    <div class="sect">🏢 Nearby offices &amp; police stations</div>
+    <div class="card" id="govNear"></div>
+  </div>
+</section>
+
+<script>
+/* ================= GOV ================= */
+const GOV={
+  HOTLINES:[
+    ['Police emergency','100','🚓'],['Ambulance','102','🚑'],['Fire brigade','101','🚒'],
+    ['Traffic police','103','🚦'],['Metropolitan police (KTM)','01-4412780','👮'],
+    ['Nepal Telecom fault','198','☎️'],['Khanepani (water) complain','01-4373438','💧'],
+    ['NEA (electricity) fault','115','⚡'],['Nepal Airlines info','01-4229355','✈️'],
+    ['Women helpline','1145','🛡️'],['Child helpline','1098','🧒'],
+    ['Tourist police','01-4221935','🎒'],['TIA information','01-4111329','🛬'],
+    ['Earthquake info (NSC-DMG)','01-4470038','🌐']],
+  FINES:[
+    ['Drink driving','Rs. 2,500 + licence suspension','🍺'],
+    ['No helmet (rider)','Rs. 500','🪖'],
+    ['No seat belt','Rs. 500','🔒'],
+    ['Red light jump','Rs. 1,500','🚦'],
+    ['Wrong side / lane driving','Rs. 1,000','↔️'],
+    ['Using phone while driving','Rs. 1,000','📱'],
+    ['No licence','Rs. 2,000','🪪'],
+    ['Overloading / no parking','Rs. 1,000–3,000','📦'],
+    ['Racing / speed contest','Rs. 3,000','🏁']],
+  STEPS:[
+    ['1. Form + apply at DoTM office (Ekantakuna or Tarani)','birth certificate, citizenship, photos'],
+    ['2. Written exam — 20 questions, pass 80%','free — practice in Zride Academy 🎓'],
+    ['3. Trial test — figure-8 for two-wheelers','Rs. 500 fee'],
+    ['4. Smart card licence issued in 2 weeks','total cost ≈ Rs. 3,500 all-in'],
+    ['5. Renewal every 5 years','Rs. 2,000']],
+  init(){
+    $('govHotlines').innerHTML=this.HOTLINES.map(h=>`
+      <div class="hotline" data-tel="${esc(h[1])}"><div class="lic">${h[2]}</div>
+      <div class="grow"><h4 class="small b">${esc(h[0])}</h4><p class="tiny muted">${esc(h[1])}</p></div>
+      <span class="tag">CALL</span></div>`).join('');
+    $$('#govHotlines .hotline').forEach(h=>h.onclick=()=>{location.href='tel:'+h.dataset.tel.replace(/[^0-9+]/g,'');});
+    $('govFines').innerHTML=this.FINES.map(f=>`
+      <div class="govrow"><div class="lic">${f[2]}</div>
+      <div class="grow"><h4 class="small b">${esc(f[0])}</h4><p class="tiny muted">${esc(f[1])}</p></div></div>`).join('');
+    $('govLicence').innerHTML=this.STEPS.map(s=>`
+      <div class="jstep done"><div class="jd"></div><div><h4 class="small b">${esc(s[0])}</h4><small>${esc(s[1])}</small></div></div>`).join('');
+    this.loadNear();
+  },
+  async loadNear(){
+    const parts=['office=government','police=yes','amenity=police'].map(x=>`nwr(around:4000,${S.userPos.lat.toFixed(5)},${S.userPos.lng.toFixed(5)})[${x}];`).join('');
+    const q=`[out:json][timeout:20];(${parts});out center tags 25;`;
+    let places=null;
+    for(let attempt=0;attempt<CITY.OVX.length&&!places;attempt++){
+      try{
+        const j=await CITY.ovFetch(CITY.OVX[(CITY._ovi+attempt)%CITY.OVX.length],q);
+        if(!j||!j.elements)throw 0;
+        places=j.elements.map(e=>{
+          const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;if(!la)return null;
+          const t=e.tags||{};
+          return {name:t.name||'Government office',phone:t.phone,lat:la,lng:lo,dist:hav(S.userPos.lat,S.userPos.lng,la,lo),live:true};}).filter(Boolean);
+        if(places.length)CITY._ovi=(CITY._ovi+attempt)%CITY.OVX.length;
+      }catch(e){}
+    }
+    if(!places||!places.length){
+      places=[['Ward Police Office — Kalimati',27.6960,85.3000],['Traffic Police HQ — Bhotahity',27.7045,85.3080],
+        ['DoTM Driving Licence Office — Ekantakuna',27.6900,85.3160],['Kathmandu Metropolitan City Office — Bagdurbar',27.7000,85.3170],
+        ['Passport Office — Tripureshwor',27.6930,85.3120],['CDO Office — Dilli Bazar',27.7040,85.3220]]
+        .map(f=>({name:f[0],lat:f[1],lng:f[2],dist:hav(S.userPos.lat,S.userPos.lng,f[1],f[2]),phone:null,live:false}));
+    }
+    places.sort((a,b)=>a.dist-b.dist);
+    $('govNear').innerHTML=places.slice(0,8).map((p,i)=>`
+      <div class="govrow" data-g="${i}"><div class="lic">🏛️</div>
+      <div class="grow"><h4 class="small b">${esc(p.name)}</h4><p class="tiny muted">${p.dist.toFixed(1)} km ${p.phone?'• ☎ '+esc(p.phone):''}</p></div>
+      ${UI.ic('i-chev','sm muted')}</div>`).join('');
+    this._places=places;
+    $$('#govNear .govrow').forEach(r=>r.onclick=()=>{
+      const p=places[+r.dataset.g];
+      UI.closeSheets();
+      MAP.fly(p,15);
+      S.planned={pickup:{name:nearName(S.userPos.lat,S.userPos.lng),detail:'Current location',lat:S.userPos.lat,lng:S.userPos.lng},
+        dest:{name:p.name,detail:'Government office',lat:p.lat,lng:p.lng},classId:'economy',distKm:p.dist,durMin:p.dist*3,surge:1,coords:null};
+      UI.show('scr-search');Rider.renderPlanSheet();
+    });
+  },
+  open(){UI.show('scr-gov');}
+};
+</script>

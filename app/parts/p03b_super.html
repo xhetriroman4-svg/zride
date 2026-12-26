@@ -1,0 +1,240 @@
+
+<!-- ===== SUPER APP ICONS ===== -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-moto" viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M5.5 17l4.5-7h5"/><path d="M10 10l3.5 7"/><path d="M13.5 10h4l1 4"/><path d="M8 10l-1-3h2.5"/></symbol>
+<symbol id="i-cycle" viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3.2"/><circle cx="18.5" cy="17" r="3.2"/><path d="M5.5 17l4-8h5l4 8"/><path d="M9.5 9h-2M14.5 9l-1.5 8-3-5"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10l1.5-5h13L20 10"/><path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M4 10h16M9.5 20v-5h5v5"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.5 6.5a4.5 4.5 0 0 1-6 6L4 17l3 3 4.5-4.5a4.5 4.5 0 0 1 6-6L16 8l-1.5-1.5z"/></symbol>
+</svg>
+
+<!-- ===== ODD JOBS MARKETPLACE ===== -->
+<section class="screen" id="scr-jobs">
+  <div class="shead"><button class="ibtn" data-close="scr-jobs"><svg class="ic"><use href="#i-back"/></svg></button><h2>Odd Jobs </h2></div>
+  <div class="sbody">
+    <div class="seg" id="jobSeg"><button class="on" data-seg="near">Nearby</button><button data-seg="mine">My posts</button><button data-seg="tasks">My tasks</button></div>
+    <div class="hscroll" id="jobFilters"></div>
+    <div id="jobList"></div>
+    <div class="empty" id="jobEmpty" style="display:none"><svg class="ic"><use href="#i-tools"/></svg><h3>No jobs here yet</h3><p class="small">Post a job or widen the filters — nearby workers get notified instantly.</p></div>
+    <button class="fab" id="jobFAB">＋ Post a job</button>
+  </div>
+</section>
+
+<div class="dlg" id="dlg-jobpost">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Post a job</h3>
+    <p class="small muted" style="margin-bottom:12px">Nearby workers in Kathmandu will see it on the map instantly</p>
+    <div class="field"><svg class="ic"><use href="#i-edit"/></svg><input id="jpTitle" placeholder="Job title — e.g. Painter needed"></div>
+    <div class="sect">Category</div>
+    <div class="chiprow" id="jpCats" style="flex-wrap:wrap"></div>
+    <div class="chiprow" id="jpSubs" style="flex-wrap:wrap;margin-top:6px"></div>
+    <div class="field" style="margin-top:8px"><textarea id="jpDesc" rows="2" placeholder="Describe the work (optional)" style="flex:1;background:none;border:0;outline:0;font-size:13px"></textarea></div>
+    <div class="sect">Payment</div>
+    <div class="chiprow" id="jpPayTypes">
+      <span class="tag" data-pt="fixed">Fixed</span><span class="tag" data-pt="negotiable">Negotiable</span><span class="tag" data-pt="hourly">Hourly</span><span class="tag" data-pt="custom">Custom</span>
+    </div>
+    <div class="field" style="margin-top:8px"><svg class="ic"><use href="#i-wallet"/></svg><input id="jpPay" type="number" inputmode="numeric" placeholder="Offered amount (Rs.)"></div>
+    <div class="row" style="gap:10px">
+      <div class="field grow"><svg class="ic"><use href="#i-clock"/></svg><select id="jpDur" style="flex:1;background:none;border:0;outline:0;font-size:13px;color:inherit"><option value="30">~30 min</option><option value="60" selected>~1 hour</option><option value="120">~2 hours</option><option value="240">~4 hours</option><option value="480">Full day</option></select></div>
+      <div class="field grow"><svg class="ic"><use href="#i-cal"/></svg><input id="jpDeadline" type="date" style="flex:1;background:none;border:0;outline:0;font-size:13px;color:inherit"></div>
+    </div>
+    <div class="chiprow" style="flex-wrap:wrap"><span class="tag" id="jpUrgent">⚡ Urgent</span><span class="tag" id="jpPhoto">📷 Add photo</span><span class="tag" id="jpVerifiedOnly">✅ Verified workers only</span></div>
+    <div class="locrow" id="jpLoc" style="margin-top:10px"><div class="lic yellow"><svg class="ic"><use href="#i-pin"/></svg></div><div class="grow"><h5 id="jpLocName">Tap to set job location</h5><p>Defaults to your current location</p></div><span class="tiny b" style="color:var(--blue)">CHANGE</span></div>
+    <button class="btn yellow" id="jpPost" style="margin-top:6px">Post job — notify nearby workers</button>
+  </div>
+</div>
+
+<section class="sheet" id="sh-jobdet">
+  <div class="grip"></div>
+  <div class="body" id="jobdetBody"></div>
+</section>
+
+<!-- ===== QUICK ERRANDS ===== -->
+<section class="screen" id="scr-errands">
+  <div class="shead"><button class="ibtn" data-close="scr-errands"><svg class="ic"><use href="#i-back"/></svg></button><h2>Quick Errands </h2></div>
+  <div class="sbody">
+    <div class="seg" id="erSeg"><button class="on" data-seg="new">New request</button><button data-seg="mine">My errands</button></div>
+    <div id="erNew">
+      <div class="sect">What do you need?</div>
+      <div class="chiprow" id="erTypes" style="flex-wrap:wrap">
+        <span class="tag on" data-et="shop">🛒 Shopping assistance</span><span class="tag" data-et="pickup">📦 Pickup</span><span class="tag" data-et="drop">📮 Drop-off</span><span class="tag" data-et="food">🍛 Food pickup</span><span class="tag" data-et="other">🤝 Other small task</span>
+      </div>
+      <div class="locrow" id="erLoc"><div class="lic yellow"><svg class="ic"><use href="#i-store"/></svg></div><div class="grow"><h5 id="erLocName">Where should the courier go?</h5><p>Tap to set shop / pickup location on map</p></div><span class="tiny b" style="color:var(--blue)">SET</span></div>
+      <div class="field"><textarea id="erItems" rows="2" placeholder="Shopping list — e.g. rice 2kg, dal 1kg, 1 packet noodles" style="flex:1;background:none;border:0;outline:0;font-size:13px"></textarea></div>
+      <div class="row" style="gap:10px">
+        <div class="field grow"><svg class="ic"><use href="#i-wallet"/></svg><input id="erBudget" type="number" inputmode="numeric" placeholder="Product budget (Rs.)"></div>
+        <div class="field grow"><svg class="ic"><use href="#i-box"/></svg><select id="erWeight" style="flex:1;background:none;border:0;outline:0;font-size:13px;color:inherit"><option value="0">Light (0–5kg)</option><option value="6">5–12kg (+Rs. 50)</option><option value="13">12–25kg (+Rs. 120)</option><option value="26">Heavy 25kg+ (+Rs. 250)</option></select></div>
+      </div>
+      <div class="chiprow"><span class="tag" id="erUrgent">⚡ Urgent (+25%)</span></div>
+      <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><div><h4 class="b">Suggested service fee</h4><p class="tiny muted">Rs. 70/km cycle courier • load &amp; priority included</p></div><h3 id="erFee">Rs. 70</h3></div>
+        <div class="receipt" id="erBreakdown" style="margin-top:8px"></div>
+        <p class="tiny muted">Product cost is separate — the courier brings a receipt and you reimburse the actual shopping amount.</p></div>
+      <div class="chiprow" id="erPay"><span class="tag on" data-ep="cash">💵 Pay fee in cash</span><span class="tag" data-ep="wallet">👛 Pay from wallet</span></div>
+      <button class="btn yellow" id="erPost" style="margin-top:8px">Publish request — notify nearby couriers</button>
+    </div>
+    <div id="erMine" style="display:none"></div>
+  </div>
+</section>
+
+<section class="sheet" id="sh-errdet">
+  <div class="grip"></div>
+  <div class="body" id="errdetBody"></div>
+</section>
+
+<!-- ===== FOOD ORDERING ===== -->
+<section class="screen" id="scr-food">
+  <div class="shead"><button class="ibtn" data-close="scr-food"><svg class="ic"><use href="#i-back"/></svg></button><h2>Food in Kathmandu</h2></div>
+  <div class="sbody">
+    <div class="field"><svg class="ic"><use href="#i-search"/></svg><input id="foodSearch" placeholder="Search restaurants or food…"></div>
+    <div class="hscroll" id="foodCuisines"></div>
+    <div id="foodList"></div>
+    <div class="empty" id="foodEmpty" style="display:none"><svg class="ic"><use href="#i-msg"/></svg><h3>Nothing matches</h3><p class="small">Try "momo", "thakali", "pizza"…</p></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-rest">
+  <div class="shead"><button class="ibtn" data-close="scr-rest"><svg class="ic"><use href="#i-back"/></svg></button><h2 id="restTitle">Restaurant</h2></div>
+  <div class="sbody">
+    <div class="card" id="restInfo"></div>
+    <div class="sect">Menu</div>
+    <div id="restMenu"></div>
+    <div class="cartbar" id="restCartBar" style="display:none"><span id="restCartLbl">2 items</span><span>View cart →</span></div>
+  </div>
+</section>
+
+<div class="dlg" id="dlg-cart">
+  <div class="veil" data-dlg-close></div>
+  <div class="box" id="cartBody"></div>
+</div>
+
+<section class="sheet" id="sh-order">
+  <div class="grip"></div>
+  <div class="body" id="orderBody"></div>
+</section>
+
+<!-- ===== LOCAL SHOPS ===== -->
+<section class="screen" id="scr-shops">
+  <div class="shead"><button class="ibtn" data-close="scr-shops"><svg class="ic"><use href="#i-back"/></svg></button><h2>Shops near you</h2></div>
+  <div class="sbody">
+    <div class="hscroll" id="shopTypes"></div>
+    <div id="shopList"></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-shop">
+  <div class="shead"><button class="ibtn" data-close="scr-shop"><svg class="ic"><use href="#i-back"/></svg></button><h2 id="shopTitle">Shop</h2></div>
+  <div class="sbody">
+    <div class="card" id="shopInfo"></div>
+    <div class="sect">Products</div>
+    <div id="shopProducts"></div>
+    <div class="cartbar" id="shopCartBar" style="display:none"><span id="shopCartLbl">1 item</span><span>Checkout →</span></div>
+  </div>
+</section>
+
+<!-- ===== PROFESSIONAL SERVICES ===== -->
+<section class="screen" id="scr-services">
+  <div class="shead"><button class="ibtn" data-close="scr-services"><svg class="ic"><use href="#i-back"/></svg></button><h2>Professional Services</h2></div>
+  <div class="sbody">
+    <div class="field"><svg class="ic"><use href="#i-search"/></svg><input id="svcSearch" placeholder="Search electrician, plumber, tutor…"></div>
+    <div class="hscroll" id="svcTrades"></div>
+    <div id="svcList"></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-provider">
+  <div class="shead"><button class="ibtn" data-close="scr-provider"><svg class="ic"><use href="#i-back"/></svg></button><h2 id="provTitle">Provider</h2></div>
+  <div class="sbody" id="provBody"></div>
+</section>
+
+<!-- ===== WORKER HUB ===== -->
+<section class="screen" id="scr-worker">
+  <div class="shead"><button class="ibtn" data-close="scr-worker"><svg class="ic"><use href="#i-back"/></svg></button><h2>Worker Hub </h2></div>
+  <div class="sbody" id="workerBody"></div>
+</section>
+
+<section class="screen" id="scr-wprof">
+  <div class="shead"><button class="ibtn" data-close="scr-wprof"><svg class="ic"><use href="#i-back"/></svg></button><h2>Work preferences</h2></div>
+  <div class="sbody">
+    <div class="sect">My skills (match jobs better)</div>
+    <div class="chiprow" id="wpSkills" style="flex-wrap:wrap"></div>
+    <div class="sect">Preferred work distance</div>
+    <div class="card"><div class="row" style="justify-content:space-between"><span class="small muted">Within</span><h4 id="wpDistLbl">6 km</h4></div><input type="range" id="wpDist" min="1" max="12" value="6" style="width:100%"></div>
+    <div class="sect">Minimum payment I accept</div>
+    <div class="field"><svg class="ic"><use href="#i-wallet"/></svg><input id="wpMinPay" type="number" inputmode="numeric" placeholder="Rs. 100"></div>
+    <div class="sect">Vehicle for deliveries</div>
+    <div class="chiprow" id="wpVehicle"><span class="tag" data-v="bicycle">🚲 Bicycle</span><span class="tag" data-v="bike">🏍️ Bike</span><span class="tag" data-v="car">🚗 Car</span></div>
+    <button class="btn yellow" id="wpSave" style="margin-top:10px">Save preferences</button>
+  </div>
+</section>
+
+<!-- ===== UNIFIED ACTIVITY ===== -->
+<section class="screen" id="scr-activity">
+  <div class="shead"><button class="ibtn" data-close="scr-activity"><svg class="ic"><use href="#i-back"/></svg></button><h2>My activity</h2></div>
+  <div class="sbody">
+    <div class="seg" id="actSeg"><button class="on" data-seg="orders">Food &amp; shops</button><button data-seg="errands">Errands</button><button data-seg="bookings">Services</button></div>
+    <div id="actList"></div>
+  </div>
+</section>
+
+<!-- ===== ACHIEVEMENTS ===== -->
+<section class="screen" id="scr-ach">
+  <div class="shead"><button class="ibtn" data-close="scr-ach"><svg class="ic"><use href="#i-back"/></svg></button><h2>Achievements</h2></div>
+  <div class="sbody" id="achBody"></div>
+</section>
+
+<!-- ===== ADMIN ===== -->
+<section class="screen" id="scr-admin">
+  <div class="shead"><button class="ibtn" data-close="scr-admin"><svg class="ic"><use href="#i-back"/></svg></button><h2>Admin console </h2></div>
+  <div class="sbody" id="adminBody"></div>
+</section>
+
+<!-- ===== BUSINESS DASHBOARD ===== -->
+<section class="screen" id="scr-business">
+  <div class="shead"><button class="ibtn" data-close="scr-business"><svg class="ic"><use href="#i-back"/></svg></button><h2>Business dashboard </h2></div>
+  <div class="sbody" id="bizBody"></div>
+</section>
+
+<!-- ===== EXPLORE POI SHEET ===== -->
+<section class="sheet" id="sh-poi">
+  <div class="grip"></div>
+  <div class="body" id="poiBody"></div>
+</section>
+
+<!-- ===== ASSISTANT ===== -->
+<div class="dlg" id="dlg-assist">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <div class="row" style="margin-bottom:10px">
+      <div class="avatar" style="background:linear-gradient(140deg,#7CC0FF,#C9B6FF)">✨</div>
+      <div class="grow"><h3>City Assistant</h3><p class="small muted">Rule-based • works offline • Nepali &amp; English</p></div>
+      <button class="ibtn" data-dlg-close><svg class="ic sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="chatbox" id="assistBox" style="max-height:260px"></div>
+    <div class="quickchips" id="assistQuick">
+      <span class="tag">200 rupiya bhitra grocery lyaidinu</span><span class="tag">Painter needed 1000</span><span class="tag">momo khantha?</span><span class="tag">bijuli sarni sasta</span>
+    </div>
+    <div class="field" style="margin:4px 0 0"><input id="assistInput" placeholder="Try: 'Malai 200 rupiya bhitra grocery…'"><button class="ibtn" style="background:var(--yellow);color:#14181D" id="assistSend"><svg class="ic sm"><use href="#i-nav"/></svg></button></div>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-dashedit">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Customize dashboard</h3>
+    <p class="small muted" style="margin-bottom:10px">Choose which services show on your home screen</p>
+    <div id="dashEditList"></div>
+    <button class="btn yellow" data-dlg-close style="margin-top:10px">Done</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-withdraw">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Withdraw earnings</h3>
+    <p class="small muted" style="margin-bottom:12px">Demo — request is queued as pending, no real transfer</p>
+    <div class="chiprow" id="wdMethods"><span class="tag on" data-w="eSewa">eSewa</span><span class="tag" data-w="Khalti">Khalti</span><span class="tag" data-w="Bank">Bank transfer</span></div>
+    <div class="field"><svg class="ic"><use href="#i-wallet"/></svg><input id="wdAmount" type="number" inputmode="numeric" placeholder="Amount (Rs.)"></div>
+    <button class="btn yellow" id="wdGo">Request withdrawal</button>
+  </div>
+</div>

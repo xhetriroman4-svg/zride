@@ -1,0 +1,296 @@
+<!-- ===== PART 16 — v1.3.0: Zride Tours — guided day packages + custom multi-stop planner ===== -->
+<style>
+.tourcard{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px;background:var(--surface)}
+.tc-hero{height:74px;display:flex;align-items:flex-end;padding:10px 14px;color:#fff;font-weight:800;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.tc-body{padding:10px 14px}
+.tc-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tc-meta span{font-size:10.5px;font-weight:700;color:var(--text2);background:var(--surface3);border-radius:7px;padding:3px 8px}
+.tl{margin:8px 0 4px;padding-left:4px}
+.tl-row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-left:2px solid var(--line);margin-left:8px;padding-left:14px;position:relative}
+.tl-row:before{content:'';position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--yellow);border:2px solid var(--surface)}
+.tl-row.done:before{background:var(--green)}
+.tl-row.now:before{background:var(--blue);box-shadow:0 0 0 4px rgba(46,144,250,.25)}
+.tl-row h5{font-size:13.5px;font-weight:700}
+.tl-row p{font-size:11.5px;color:var(--text2)}
+.tl-t{font-size:10.5px;font-weight:800;color:var(--muted);min-width:52px;padding-top:3px}
+.tourprog{height:6px;border-radius:4px;background:var(--surface3);overflow:hidden;margin:8px 0}
+.tourprog i{display:block;height:100%;background:linear-gradient(90deg,var(--yellow),#FFB300);transition:width .6s}
+.poisel{max-height:170px;overflow-y:auto;margin:4px 0}
+</style>
+
+<section class="screen" id="scr-tours">
+  <div class="shead"><button class="ibtn" data-close="scr-tours"><svg class="ic"><use href="#i-back"/></svg></button><h2>Tours & day trips </h2></div>
+  <div class="sbody">
+    <p class="tiny muted" style="margin:0 0 10px">Car + driver reserved for the whole day. Fixed NPR price, stops on your schedule. </p>
+    <div id="tourList"></div>
+    <button class="btn yellow" id="plannerBtn" style="width:100%;margin:4px 0 20px">🗺️ Build my own day (multi-stop)</button>
+  </div>
+</section>
+
+<section class="sheet" id="sh-tourpack">
+  <div class="grip"></div>
+  <div class="body" id="tpBody"></div>
+</section>
+
+<section class="sheet" id="sh-planner">
+  <div class="grip"></div>
+  <div class="body">
+    <h3>Build my own day</h3>
+    <p class="tiny muted" style="margin:2px 0 6px">Pick 2–6 places — we order them into the shortest driving day and estimate the fare.</p>
+    <div class="sect">Kathmandu valley highlights</div>
+    <div class="poisel chiprow" id="plPois" style="flex-wrap:wrap"></div>
+    <div class="sect">Your itinerary (auto-ordered)</div>
+    <div id="plItin"><p class="tiny muted">Select places above…</p></div>
+    <div class="lrow"><div class="lic yellow"><svg class="ic"><use href="#i-wallet"/></svg></div>
+      <div class="grow"><h5 id="plTot">Estimated total</h5><p id="plTotSub">Comfort car + driver, fuel/toll included</p></div><h4 id="plFare">—</h4></div>
+    <button class="btn yellow" id="plStart" style="width:100%;margin-top:8px" disabled>Start my tour day</button>
+  </div>
+</section>
+
+<section class="sheet" id="sh-tour">
+  <div class="grip"></div>
+  <div class="body" id="tourBody"></div>
+</section>
+
+<script>
+/* ================= TOURS — day packages & custom planner ================= */
+const TOURS={
+  PACKS:[
+    {id:'nagarkot',name:'Nagarkot Sunrise Day',emoji:'🌄',bg:'linear-gradient(135deg,#2E5FA3,#7CC0FF)',
+     hrs:10,price:6500,seats:4,cat:'nature',rate:4.8,rev:214,
+     desc:'Drive before dawn to catch Himalayan sunrise, then heritage stops on the way back.',
+     stops:[{name:'Bhaktapur Durbar Square',lat:27.6710,lng:85.4298,stay:90,note:'UNESCO heritage walk'},
+            {name:'Nagarkot View Tower',lat:27.7161,lng:85.5161,stay:75,note:'Sunrise + Everest-range panorama'},
+            {name:'Suryabinayak Temple',lat:27.6805,lng:85.4370,stay:40,note:'Hilltop Shrine temple'},
+            {name:'Thamel drop-off',lat:27.7153,lng:85.3123,stay:0,note:'Back to your hotel area'}]},
+    {id:'bhaktapur',name:'Bhaktapur Heritage Walk',emoji:'🛕',bg:'linear-gradient(135deg,#8A4B2D,#E8A25B)',
+     hrs:6,price:4800,seats:4,cat:'heritage',rate:4.9,rev:389,
+     desc:'Durbar Square, Nyatapola, pottery square and famous juju dhau curd.',
+     stops:[{name:'Bhaktapur Durbar Square',lat:27.6710,lng:85.4298,stay:80,note:'Golden gate + 55 windows'},
+            {name:'Nyatapola Temple',lat:27.6718,lng:85.4259,stay:45,note:'Five-storey pagoda'},
+            {name:'Pottery Square',lat:27.6695,lng:85.4254,stay:45,note:'Watch potters at the wheel'},
+            {name:'Juju dhau tasting',lat:27.6714,lng:85.4244,stay:30,note:'King curd of Bhaktapur'}]},
+    {id:'chandragiri',name:'Chandragiri Hills Cable Car',emoji:'🚡',bg:'linear-gradient(135deg,#2E7D5B,#8BE0D4)',
+     hrs:7,price:5500,seats:4,cat:'nature',rate:4.7,rev:156,
+     desc:'Hilltop cable car ride, Bhaleshwor temple and a full valley panorama. Cable car ticket not included.',
+     stops:[{name:'Chandragiri Cable Car base',lat:27.7995,lng:85.2519,stay:150,note:'Ride + temple'},
+            {name:'Thankot village lunch',lat:27.6934,lng:85.2266,stay:60,note:'Local Newari thali'},
+            {name:'Taudaha Lake',lat:27.6550,lng:85.2771,stay:45,note:'Migratory birds & koi'}]},
+    {id:'foodcrawl',name:'KTM Durbar & Food Crawl',emoji:'🥟',bg:'linear-gradient(135deg,#B03A48,#FFA3C2)',
+     hrs:5,price:2800,seats:4,cat:'food',rate:4.9,rev:268,
+     desc:'Old palace squares and a walking food crawl — momo, yomari, aila (guide tastes first!).',
+     stops:[{name:'Kathmandu Durbar Square',lat:27.7045,lng:85.3073,stay:70,note:'Living goddess home'},
+            {name:'Asan Market',lat:27.7068,lng:85.3084,stay:50,note:'Spice bazaar walk'},
+            {name:'Jhochhen (Freak Street)',lat:27.7030,lng:85.3061,stay:45,note:'Momo & aila stops'},
+            {name:'Thamel night drop',lat:27.7153,lng:85.3123,stay:0,note:'End of crawl'}]},
+    {id:'dakshinkali',name:'Pharping & Dakshinkali Temple',emoji:'📿',bg:'linear-gradient(135deg,#5B3E8A,#C9B6FF)',
+     hrs:8,price:5200,seats:4,cat:'heritage',rate:4.6,rev:97,
+     desc:'Buddhist pilgrimage caves, gorge viewpoint and the fierce Kali shrine.',
+     stops:[{name:'Pharping Guru Rinpoche cave',lat:27.6422,lng:85.2724,stay:80,note:'Vajrayogini site'},
+            {name:'Chobar Gorge viewpoint',lat:27.6690,lng:85.2816,stay:40,note:'Bagmati headwaters'},
+            {name:'Dakshinkali Temple',lat:27.6206,lng:85.2589,stay:60,note:'Saturday animal offering'},
+            {name:'Kirtipur old town',lat:27.6787,lng:85.2792,stay:50,note:'Bagh Bhairab temple'}]}],
+  CATS:[['all','All'],['heritage','🛕 Heritage'],['nature','🌄 Nature'],['food','🥟 Food']],
+  cat:'all',sel:null,
+  init(){this.bind();this._wake();},
+  _wake(){ // resume already-running or upcoming bookings after reload
+    DB.tours.filter(t=>t.status==='upcoming'&&t.when==='now').forEach(t=>{if(!S._tourRunning)setTimeout(()=>TOURS.start(t.id),4000);});
+  },
+  bind(){$('plannerBtn').onclick=()=>this.plannerOpen();},
+  open(){
+    UI.show('scr-tours');this.render();
+  },
+  render(){
+    const list=this.PACKS.filter(p=>this.cat==='all'||p.cat===this.cat);
+    $('tourList').innerHTML=this.CATS.map(c=>`<span class="tag ${this.cat===c[0]?'on':''}" style="margin:0 6px 8px 0" data-cat="${c[0]}">${c[1]}</span>`).join('')
+      +list.map(p=>`
+      <div class="tourcard">
+        <div class="tc-hero" style="background:${p.bg}" data-tp="${p.id}"><span style="font-size:24px;margin-right:8px">${p.emoji}</span>${esc(p.name)}</div>
+        <div class="tc-body">
+          <p style="font-size:12.5px;color:var(--text2)">${esc(p.desc)}</p>
+          <div class="tc-meta"><span>🕒 ${p.hrs} h</span><span>👥 up to ${p.seats}</span><span>★ ${p.rate} (${p.rev})</span><span>${p.stops.filter(s=>s.stay>0).length} stops</span></div>
+          <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px">
+            <h4 style="font-size:17px;font-weight:800">${fmt(p.price)}<span class="tiny muted" style="font-weight:600"> / day</span></h4>
+            <button class="btn yellow" style="min-width:130px" data-tp="${p.id}">View & book</button></div>
+        </div></div>`).join('');
+    $$('#tourList [data-cat]').forEach(t=>t.onclick=()=>{this.cat=t.dataset.cat;this.render();SND.tick();});
+    $$('#tourList [data-tp]').forEach(el=>el.onclick=()=>this.packOpen(el.dataset.tp));
+  },
+  packOpen(id){
+    const p=this.PACKS.find(x=>x.id===id);if(!p)return;
+    let tmin=0;
+    $('tpBody').innerHTML=`
+      <h3>${p.emoji} ${esc(p.name)}</h3>
+      <p class="tiny muted" style="margin:2px 0 8px">${esc(p.desc)}</p>
+      <div class="tl">${p.stops.map(s=>{const dep='';tmin+=s.stay;
+        return `<div class="tl-row"><span class="tl-t">${s.stay?s.stay+' min':'—'}</span><div class="grow"><h5>${esc(s.name)}</h5><p>${esc(s.note)}</p></div></div>`;}).join('')}</div>
+      <div class="lrow"><div class="lic yellow"><svg class="ic"><use href="#i-car"/></svg></div>
+        <div class="grow"><h5>Included</h5><p>Comfort car + driver, fuel, tolls, parking, bottled water</p></div></div>
+      <div class="lrow"><div class="lic"><svg class="ic"><use href="#i-x"/></svg></div>
+        <div class="grow"><h5>Not included</h5><p>Entry fees, cable car ticket, meals (itinerary)</p></div></div>
+      <div class="sect">Departure</div>
+      <div class="chiprow" id="tpWhen" style="flex-wrap:wrap">
+        <span class="tag on" data-w="now">⚡ Start now </span>
+        <span class="tag" data-w="sunrise">🌄 Tomorrow 4:30 AM</span>
+        <span class="tag" data-w="10am">🕰️ Tomorrow 10:00 AM</span></div>
+      <div class="lrow" style="margin-top:8px"><div class="lic yellow"><svg class="ic"><use href="#i-wallet"/></svg></div>
+        <div class="grow"><h5>Fixed day price</h5><p>Up to ${p.seats} passengers — split with friends</p></div><h4>${fmt(p.price)}</h4></div>
+      <button class="btn yellow" id="tpBook" style="width:100%;margin-top:8px">Book this tour — ${fmt(p.price)}</button>`;
+    let w='now';
+    $$('#tpWhen .tag').forEach(t=>t.onclick=()=>{$$('#tpWhen .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');w=t.dataset.w;});
+    UI.openSheet('sh-tourpack');
+    $('tpBook').onclick=()=>{
+      const b={id:uid(),packId:p.id,name:p.name,emoji:p.emoji,price:p.price,hrs:p.hrs,when:w,
+        stops:p.stops,status:'upcoming',ts:Date.now()};
+      DB.tours.unshift(b);saveDB();
+      UI.closeSheet('sh-tourpack');SND.done();
+      if(w==='now')this.start(b.id);
+      else UI.toast(`${p.name} booked for ${w==='sunrise'?'tomorrow 4:30 AM':'tomorrow 10 AM'} — driver will pick you up`);
+    };
+  },
+  plannerOpen(){
+    const scenic=POIS.filter(p=>/Temple|Square|Stupa|Museum|Garden|Durbar|Swayambhu|Boudha|Pashupati|Kirtipur|Patan/i.test(p[0]+p[1])).slice(0,14);
+    this.plSel=[];
+    $('plPois').innerHTML=scenic.map((p,i)=>`<span class="tag" data-i="${i}" style="margin:0 6px 8px 0">${esc(p[0])}</span>`).join('');
+    $$('#plPois .tag').forEach(t=>t.onclick=()=>{
+      const i=+t.dataset.i;
+      if(this.plSel.find(x=>x.i===i)){this.plSel=this.plSel.filter(x=>x.i!==i);t.classList.remove('on');}
+      else{if(this.plSel.length>=6){UI.toast('Max 6 stops per day','err');return;}
+        this.plSel.push({i,stay:40});t.classList.add('on');SND.tick();}
+      this._paintPlanner();});
+    this._paintPlanner();
+    UI.openSheet('sh-planner');
+    $('plStart').onclick=()=>{
+      const stops=this.plSel.map(x=>({name:POIS[x.i][0],lat:POIS[x.i][2],lng:POIS[x.i][3],stay:x.stay,note:POIS[x.i][1]}));
+      const est=this._est(stops);
+      const b={id:uid(),packId:'custom',name:'Custom day — '+stops.length+' stops',emoji:'🗺️',
+        price:est.price,hrs:est.hrs,when:'now',stops,status:'upcoming',ts:Date.now(),custom:true};
+      DB.tours.unshift(b);saveDB();
+      UI.closeSheet('sh-planner');SND.done();this.start(b.id);
+    };
+  },
+  _est(stops){
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    let lat=u.lat,lng=u.lng,km=0,stayMin=0;
+    stops.forEach(s=>{km+=hav(lat,lng,s.lat,s.lng)*1.35;lat=s.lat;lng=s.lng;stayMin+=s.stay;});
+    km+=hav(lat,lng,u.lat,u.lng)*1.35; // return
+    const min=km/28*60+stayMin;
+    const price=Math.round((90+55*km+2.5*min)/100)*100;
+    return {km:Math.round(km*10)/10,hrs:Math.round(min/60*10)/10,price};
+  },
+  _paintPlanner(){
+    const sel=this.plSel.map(x=>POIS[x.i]);
+    if(!sel.length){$('plItin').innerHTML='<p class="tiny muted">Select places above…</p>';$('plStart').disabled=true;$('plFare').textContent='—';return;}
+    // nearest-neighbour order from user position
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    const rest=[...sel];const order=[];let lat=u.lat,lng=u.lng;
+    while(rest.length){let bi=0,bd=9e9;
+      rest.forEach((s,i)=>{const d=hav(lat,lng,s[2],s[3]);if(d<bd){bd=d;bi=i;}});
+      order.push(rest.splice(bi,1)[0]);lat=order[order.length-1][2];lng=order[order.length-1][3];}
+    this.plSel=order.map(s=>({i:POIS.indexOf(s),stay:40}));
+    $('plItin').innerHTML=order.map((s,i)=>`
+      <div class="tl-row"><span class="tl-t">Stop ${i+1}</span><div class="grow"><h5>${esc(s[0])}</h5><p>${esc(s[1])} • 40 min stay</p></div></div>`).join('');
+    const est=this._est(order.map(s=>({name:s[0],lat:s[2],lng:s[3],stay:40})));
+    $('plFare').textContent='~'+fmt(est.price);
+    $('plTot').textContent=`${est.km} km • ~${est.hrs} h day`;
+    $('plTotSub').textContent='Nearest-first route • Comfort car + driver • demo estimate';
+    $('plStart').disabled=false;
+  },
+  /* --- live tour run (sequential multi-stop map trip) --- */
+  start(id){
+    const b=DB.tours.find(x=>x.id===id);if(!b)return;
+    if(S.role!=='rider'){UI.toast('Switch to Rider mode for tours','err');return;}
+    if(S.trip){UI.toast('Finish your current ride first','err');return;}
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    const drv=SIM.nearest({lat:u.lat,lng:u.lng},'car');
+    const driver=drv?drv.d:{id:uid(),name:pick(FIRST)+' '+pick(LAST),car:pick(CARS)[0],kind:'car',
+      plate:PLATE(),rate:rnd(4.6,5).toFixed(2),trips:rndi(300,1500),lat:u.lat,lng:u.lng,brg:0,color:pick(AVATAR_COLORS)};
+    driver.busy=true;
+    S._tour={b,driver,leg:0,marker:null,route:null,phase:'pickup'};
+    b.status='running';saveDB();
+    this._renderSheet();
+    UI.openSheet('sh-tour');
+    UI.toast(`${driver.name} is heading to you — ${b.name} 🚗`);
+    SND.ping();
+    this._leg();
+  },
+  _renderSheet(){
+    const T=S._tour,b=T.b;
+    const stops=b.stops;
+    $('tourBody').innerHTML=`
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><h3>${b.emoji||'🗺️'} ${esc(b.name)}</h3><p class="tiny muted">${b.hrs} h day • fixed ${fmt(b.price)} • driver waits at every stop</p></div>
+        <button class="ibtn" id="tourEnd" style="color:var(--red)">End</button></div>
+      <div class="tourprog"><i id="tourProgI" style="width:0%"></i></div>
+      <div class="lrow" style="background:var(--surface2);border-radius:14px;padding:10px">
+        <div class="hav2" style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:${T.driver.color};color:#14181D">${esc(T.driver.name[0])}</div>
+        <div class="grow"><h5>${esc(T.driver.name)} <span class="tiny muted">★ ${T.driver.rate}</span></h5><p>${esc(T.driver.car)} • ${esc(T.driver.plate.replace(/ /g,''))}</p></div>
+        <button class="hgbtn" id="tourCall">Call</button></div>
+      <div class="tl" id="tourTl" style="margin-top:10px">${stops.map((s,i)=>`
+        <div class="tl-row" data-tl="${i}"><span class="tl-t" id="tlT${i}">${i===0?'Now':'—'}</span>
+        <div class="grow"><h5>${esc(s.name)}</h5><p>${esc(s.note)}${s.stay?' • stay '+s.stay+' min':''}</p></div></div>`).join('')}</div>
+      <p class="tiny muted" style="margin-top:8px"> time compressed ×${CFG.TIME_SCALE} — stops arrive fast so you can see the full day</p>`;
+    $('tourEnd').onclick=()=>this.end(true);
+    $('tourCall').onclick=()=>DIALOGS.call(T.driver.name);
+  },
+  _leg(){
+    const T=S._tour;if(!T)return;
+    const b=T.b,s=b.stops[T.leg];
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    const from=T.leg===0?[u.lat,u.lng]:[b.stops[T.leg-1].lat,b.stops[T.leg-1].lng];
+    const to=[s.lat,s.lng];
+    const fb=GEO.fallbackRoute([from,to]);
+    const km=fb.distKm;
+    const secs=clamp(Math.round(km*60/CFG.TIME_SCALE*1.2),8,42);
+    if(T.marker)MAP.map.removeLayer(T.marker);
+    T.marker=L.marker(from,{icon:MAP.carIconActive('car'),zIndexOffset:1000}).addTo(MAP.map);
+    MAP.drawRoute(fb.coords);MAP.fitRoute(fb.coords);
+    MAP.map.flyTo(to,13,{duration:1.2});
+    const tl=$( 'tourTl');if(tl)tl.querySelectorAll('.tl-row').forEach((r,i)=>{r.classList.toggle('now',i===T.leg);r.classList.toggle('done',i<T.leg);});
+    const tEl=$('tlT'+T.leg);if(tEl)tEl.textContent=secs+'s';
+    $('tourProgI').style.width=Math.round(T.leg/b.stops.length*100)+'%';
+    T.anim=MAP.animate({marker:T.marker,coords:fb.coords,targetSecs:secs,
+      onTick:o=>{const e=$('tlT'+T.leg);if(e)e.textContent=Math.max(1,Math.ceil(o.remaining*CFG.TIME_SCALE/60))+' min';},
+      onArrive:()=>this._arrive()});
+  },
+  _arrive(){
+    const T=S._tour,b=T.b,s=b.stops[T.leg];if(!T)return;
+    MAP.clearRoute();
+    L.marker([s.lat,s.lng],{icon:mkPoi(s.stay?'📍':'🏁','#FFD200')}).addTo(MAP.map);
+    SND.arrive();
+    if(s.stay>0){
+      const staySecs=clamp(Math.round(s.stay*6/CFG.TIME_SCALE*2),6,16);
+      $('tlT'+T.leg).textContent='stay '+staySecs+'s';
+      UI.toast(`Stop ${T.leg+1}/${b.stops.length}: ${s.name} — driver waits ${staySecs}s`);
+      T.stayT=setTimeout(()=>{T.leg++;T.leg<b.stops.length?this._leg():this.end(false);},staySecs*1000);
+    }else{
+      T.leg++;T.leg<b.stops.length?this._leg():this.end(false);
+    }
+  },
+  end(early){
+    const T=S._tour;if(!T)return;
+    clearTimeout(T.stayT);if(T.anim)T.anim.stop&&T.anim.stop();
+    MAP.map.removeLayer(T.marker);MAP.clearRoute();
+    T.driver.busy=false;
+    const b=T.b;
+    b.status=early?'ended':'completed';
+    if(b.custom)DB.tours=DB.tours.filter(x=>x.id!==b.id);
+    const done=b.stops.filter((s,i)=>i<T.leg).length;
+    DB.stats.km+=0;saveDB();
+    UI.closeSheet('sh-tour');S.trip=null;
+    GAME.award(early?10:40, early?'Tour ended early':'Day tour completed');
+    const wrap=(v)=>{finishTour(v);};
+    const finishTour=(rating)=>{
+      const rec={id:uid(),date:Date.now(),cls:'tour',from:'Your location',to:b.name,distKm:0,durMin:Math.round(b.hrs*60),
+        fare:b.price,tip:0,total:b.price,driver:T.driver.name,driverCar:T.driver.car,plate:T.driver.plate,
+        rating,tag:early?'ended early':'completed tour',promo:'',paidWith:'Cash • driver day package',status:'completed',
+        lines:[{l:'Day tour package (car + driver)',a:b.price}]};
+      DB.rides.unshift(rec);DB.stats.spent+=b.price;saveDB();
+      Rider.renderReceipt(rec);UI.openSheet('sh-receipt');SND.done();
+      S._tour=null;
+    };
+    if(early)finishTour(0);
+    else starRate('Rate your day with '+T.driver.name,(v)=>finishTour(v));
+  }
+};
+</script>

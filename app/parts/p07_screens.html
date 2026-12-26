@@ -1,0 +1,338 @@
+<script>
+/* ============================================================
+   Shared dialogs
+   ============================================================ */
+const DIALOGS={
+  generic(title,html){
+    $('dlgGenericBody').innerHTML=`<h3>${title}</h3>${html}`;
+    UI.dialog('dlg-generic');
+    $$('#dlgGenericBody [data-dlg-close]').forEach(b=>b.onclick=()=>UI.closeDialog());
+    return $('dlgGenericBody');
+  },
+  form(title,fields,note=''){
+    return new Promise(res=>{
+      const box=this.generic(title,fields.map(f=>
+        `<div class="field">${UI.ic(f.ic||'i-edit')}<input id="${f.id}" type="${f.type||'text'}" placeholder="${f.ph}" value="${f.v||''}"></div>`).join('')
+        +`${note?`<p class="small muted">${note}</p>`:''}
+        <div class="row" style="gap:10px"><button class="btn ghost" id="formCancel">Cancel</button><button class="btn yellow" id="formOk">Save</button></div>`);
+      $('formCancel').onclick=()=>{UI.closeDialog();res(null);};
+      $('formOk').onclick=()=>{
+        const v={};fields.forEach(f=>v[f.id]=$(f.id).value.trim());
+        UI.closeDialog();res(v);};
+      fields[0]&&$(fields[0].id).focus();
+    });
+  },
+  call(who){
+    if(!who)return;
+    $('callAvatar').textContent=who.name[0];$('callAvatar').style.background=`linear-gradient(140deg,${who.color||'#FFD200'},#FFB300)`;
+    $('callName').textContent=who.name;$('callState').textContent='Calling…';
+    $('callTimer').style.visibility='hidden';$('callTimer').textContent='00:00';
+    UI.dialog('dlg-call');SND.ping();
+    let s=0;
+    const answer=setTimeout(()=>{
+      if(UI.dlgOpen!=='dlg-call')return;
+      $('callState').textContent='In call';$('callTimer').style.visibility='';SND.ping();
+      UI._callIv=setInterval(()=>{s++;$('callTimer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);
+    },1800);
+    $('callEnd').onclick=()=>{clearTimeout(answer);clearInterval(UI._callIv);UI.closeDialog();UI.toast('Call ended');};
+  },
+  sos(){
+    UI.dialog('dlg-sos');SND.alert();
+    $('alarmFlash').classList.add('on');
+    setTimeout(()=>$('alarmFlash').classList.remove('on'),2600);
+    $$('#dlg-sos .callbtn[data-tel]').forEach(b=>b.onclick=()=>{
+      UI.closeDialog();UI.toast('Dialing '+b.dataset.tel+'…');
+      DIALOGS.generic('Calling emergency services',`<p class="small muted">In the real app this dials <b>${b.dataset.tel}</b> and sends your GPS location to the operator. The flow runs exactly as on a real network.</p><button class="btn ghost" data-dlg-close>Close</button>`);});
+    $('sosNotify').onclick=()=>{
+      UI.closeDialog();
+      const n=DB.trust.length?DB.trust.map(t=>t.name).join(', '):'no trusted contacts yet';
+      UI.toast('Location sent to '+n);
+      if(Rider.trip)Rider.shareTrip();
+    };
+  },
+  support(){
+    this.generic('Zride Support',`
+      <div class="lrow"><div class="lic yellow">${UI.ic('i-headset')}</div><div class="grow"><h4>Chat with us</h4><p class="small">Typical reply in 2 min • 24/7</p></div></div>
+      <div class="lrow"><div class="lic">${UI.ic('i-phone')}</div><div class="grow"><h4>Call 9801-000-000</h4><p class="small">Toll free, Nepal</p></div></div>
+      <div class="lrow"><div class="lic">${UI.ic('i-file')}</div><div class="grow"><h4>Lost an item?</h4><p class="small">We'll connect you with your driver</p></div></div>
+      <button class="btn yellow" data-dlg-close>Done</button>`);
+  },
+  addCard(after){
+    $('cardNum').value='';$('cardExp').value='';$('cardCvv').value='';
+    $('cardNum').oninput=e=>{let v=e.target.value.replace(/\D/g,'').slice(0,16);e.target.value=v.replace(/(.{4})/g,'$1 ').trim();};
+    $('cardExp').oninput=e=>{let v=e.target.value.replace(/\D/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);e.target.value=v;};
+    $('cardSave').onclick=()=>{
+      const num=$('cardNum').value.replace(/\s/g,'');
+      const exp=$('cardExp').value,cvv=$('cardCvv').value;
+      if(num.length!==16){UI.toast('Card number must be 16 digits','err');return;}
+      if(!/^\d\d\/\d\d$/.test(exp)){UI.toast('Expiry must be MM/YY','err');return;}
+      if(cvv.length!==3){UI.toast('CVV must be 3 digits','err');return;}
+      const brand=num.startsWith('4')?'VISA':num.startsWith('5')?'MASTERCARD':'CARD';
+      DB.cards.push({num:'**** **** **** '+num.slice(-4),exp,brand});
+      if(DB.pm==='cash')DB.pm='card:'+(DB.cards.length-1);
+      saveDB();UI.closeDialog();UI.toast('Card added — '+brand+' '+num.slice(-4));SND.done();
+      after&&after();Screens.wallet&&Screens.wallet(true);
+    };
+    UI.dialog('dlg-card');
+  },
+  pushChat(who,text){
+    const T=Rider.trip;if(!T)return;
+    T.chat.push({who,text,at:Date.now()});
+    if(UI.dlgOpen==='dlg-chat')Rider.renderChat();
+    else UI.toast('💬 New message from '+T.driver.name);
+    if(who==='them')SND.ping();
+  }
+};
+
+/* ============================================================
+   Screens
+   ============================================================ */
+const Screens={
+  /* ---- wallet ---- */
+  wallet(silent){
+    $('walletBal').textContent=fmt(DB.wallet);
+    const pms=[{id:'cash',t:'Cash',s:'Default — pay the driver',ic:'i-cash'},
+      {id:'wallet',t:'Zride Wallet',s:'Use balance first',ic:'i-wallet'},
+      ...DB.cards.map((c,i)=>({id:'card:'+i,t:`${c.brand} ${c.num.slice(-4)}`,s:'Expires '+c.exp,ic:'i-card'}))];
+    $('pmList').innerHTML=pms.map(p=>`
+      <div class="pmcard ${DB.pm===p.id?'sel':''}" data-pm="${p.id}"><div class="row">
+      <div class="lic" style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--surface2)">${UI.ic(p.ic)}</div>
+      <div class="grow"><h4>${p.t}</h4><p class="small muted">${p.s}</p></div>
+      ${DB.pm===p.id?'<span class="tag on">Default</span>':''}</div></div>`).join('');
+    $$('#pmList .pmcard').forEach(c=>c.onclick=()=>{
+      DB.pm=c.dataset.pm;if(c.dataset.pm.startsWith('card'))DB.cards[+c.dataset.pm.split(':')[1]]&&(DB.pm=c.dataset.pm);
+      saveDB();this.wallet();UI.toast('Default payment updated');});
+    $('txList').innerHTML=DB.tx.length?DB.tx.slice(0,15).map(t=>`
+      <div class="txrow"><div class="tic ${t.a<0?'out':'in'}">${UI.ic(t.ic||'i-wallet','sm')}</div>
+      <div class="grow"><h4 class="small b">${esc(t.t)}</h4><p class="tiny muted">${new Date(t.d).toLocaleString()}</p></div>
+      <div class="end ${t.a<0?'out':'in'}">${t.a<0?'−':'+'}${fmt(Math.abs(t.a))}</div></div>`).join('')
+      :'<p class="small muted" style="padding:8px">No transactions yet — take your first ride!</p>';
+    $('wTopup').onclick=()=>this.topup();
+    $('wSend').onclick=async()=>{
+      const v=await DIALOGS.form('Send to phone number',[
+        {id:'sendTo',ph:'Phone number',ic:'i-phone'},{id:'sendAmt',ph:'Amount (Rs.)',ic:'i-wallet',type:'number'}],'Sends from your wallet balance.');
+      if(!v)return;
+      const a=+v.sendAmt;
+      if(!a||a<=0)return;
+      if(a>DB.wallet){UI.toast('Insufficient balance','err');return;}
+      DB.wallet-=a;DB.tx.unshift({id:uid(),t:'Sent to '+v.sendTo,a:-a,d:Date.now(),ic:'i-share'});
+      saveDB();this.wallet();UI.toast('Sent '+fmt(a));SND.done();
+    };
+    $('wPay').onclick=()=>{UI.toast('Rides are charged automatically — select wallet as ride payment');};
+    $('addCardBtn').onclick=()=>DIALOGS.addCard(()=>this.wallet());
+    if(!silent)UI.show('scr-wallet');
+  },
+  topup(){
+    $$('#topupChips .tag').forEach(t=>t.onclick=()=>{$('topupAmount').value=t.textContent.replace('Rs. ','');});
+    $('topupAmount').value='';
+    $('topupGo').onclick=()=>{
+      const a=+$('topupAmount').value;
+      if(!a||a<=0){UI.toast('Enter an amount','err');return;}
+      DB.wallet+=a;
+      DB.tx.unshift({id:uid(),t:'Wallet top-up (eSewa)',a:a,d:Date.now(),ic:'i-plus'});
+      saveDB();UI.closeDialog();this.wallet(true);UI.toast('Wallet topped up '+fmt(a));SND.done();
+    };
+    UI.dialog('dlg-topup');
+  },
+  /* ---- promotions ---- */
+  promos(){
+    $('myPromos').innerHTML=DB.promos.map(c=>`
+      <div class="lrow"><div class="lic yellow">${UI.ic('i-tag')}</div>
+      <div class="grow"><h4>${c}</h4><p>${PROMOS[c].label}</p></div><span class="badge soft">ACTIVE</span></div>`).join('')||'<p class="small muted">No active codes</p>';
+    $$('.promocard .code').forEach(c=>c.onclick=()=>{
+      const code=c.textContent.trim().split(' ')[0];
+      navigator.clipboard?.writeText(code);
+      UI.toast('Code '+code+' copied — apply at checkout');
+      if(!DB.promos.includes(code)&&PROMOS[code])DB.promos.push(code);
+      saveDB();this.promos();});
+    $('promoApply').onclick=()=>{
+      const c=$('promoInput').value.trim().toUpperCase();
+      if(PROMOS[c]){if(!DB.promos.includes(c))DB.promos.push(c);saveDB();this.promos();UI.toast('Code '+c+' added 🎉');SND.done();}
+      else UI.toast('Unknown code','err');
+    };
+    UI.show('scr-promos');
+  },
+  /* ---- history ---- */
+  hist(driverMode=false){
+    const el=$('histList');
+    if(driverMode){
+      const jobs=DB.driver.earnLog||[];
+      el.innerHTML=jobs.length?jobs.map(j=>`
+        <div class="hcard"><div class="row" style="justify-content:space-between">
+          <span class="badge soft">${j.cls.toUpperCase()}</span><b>${fmt(j.net)}</b></div>
+          <div class="route2"><div style="width:8px;height:8px;border-radius:50%;background:var(--text)"></div><div class="line"></div>
+          <div style="width:8px;height:8px;border:2px solid var(--yellow2);border-radius:2px;transform:rotate(45deg)"></div></div>
+          <h4 class="small b">${esc(j.from)} → ${esc(j.to)}</h4>
+          <p class="tiny muted">${new Date(j.date).toLocaleString()} • ${(j.distKm||0).toFixed(1)} km • rider ★${j.riderRate}</p>
+        </div>`).join(''):'<div class="empty">'+UI.ic('i-log')+'<h3>No jobs yet</h3><p class="small">Go online to receive your first order</p></div>';
+    }else{
+      el.innerHTML=DB.rides.length?DB.rides.map(r=>`
+        <div class="hcard" data-ride="${r.id}">
+          <div class="row" style="justify-content:space-between">
+            <div class="row" style="gap:8px">${UI.ic(CLASSES.find(c=>c.id===r.cls)?.icon||'i-car','sm')}<h4 class="small b">${new Date(r.date).toLocaleDateString([],{day:'numeric',month:'short'})} • ${CLASSES.find(c=>c.id===r.cls)?.name||'Ride'}</h4></div>
+            <div style="text-align:right"><b>${fmt(r.total)}</b><p class="tiny muted ${r.status==='cancelled'?'':''}" style="color:${r.status==='cancelled'?'var(--red)':'var(--green)'}">${r.status.toUpperCase()}</p></div>
+          </div>
+          <div class="route2"><div style="width:8px;height:8px;border-radius:50%;background:var(--text)"></div><div class="line"></div>
+          <div style="width:8px;height:8px;border:2px solid var(--yellow2);border-radius:2px;transform:rotate(45deg)"></div></div>
+          <h4 class="small b">${esc(r.from)}</h4>
+          <h4 class="small b" style="margin-top:2px">${esc(r.to)}</h4>
+          <p class="tiny muted">${esc(r.driver)} • ${esc(r.plate||r.driverCar||'')} • ${r.distKm.toFixed(1)} km • ${'★'.repeat(r.rating||0)}</p>
+        </div>`).join(''):'<div class="empty">'+UI.ic('i-log')+'<h3>No rides yet</h3><p class="small">Your trips and receipts will appear here</p></div>';
+      $$('#histList [data-ride]').forEach(h=>h.onclick=()=>{
+        const r=DB.rides.find(x=>x.id===h.dataset.ride);if(!r)return;
+        DIALOGS.generic('Receipt',`
+          <div class="rbig"><span>Route</span><b>${esc(r.from)} → ${esc(r.to)}</b></div>
+          <div class="rbig"><span>Date</span><b>${new Date(r.date).toLocaleString()}</b></div>
+          <div class="rbig"><span>Class</span><b>${CLASSES.find(c=>c.id===r.cls)?.name}</b></div>
+          <div class="rbig"><span>Distance / time</span><b>${r.distKm.toFixed(1)} km / ${r.durMin} min</b></div>
+          <div class="rbig"><span>Driver</span><b>${esc(r.driver)} ${r.plate?'• '+esc(r.plate):''}</b></div>
+          <div class="rbig"><span>Ride fare</span><b>${fmt(r.fare)}</b></div>
+          ${r.tip?`<div class="rbig"><span>Tip</span><b>${fmt(r.tip)}</b></div>`:''}
+          <div class="rbig tot"><span>Total (${esc(r.paidWith)})</span><b>${fmt(r.total)}</b></div>
+          <div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" data-dlg-close>Close</button><button class="btn yellow" id="histAgain">Rebook this ride</button></div>`);
+        $('histAgain')&&($('histAgain').onclick=()=>{
+          UI.closeDialog();
+          if(S.role!=='rider'){Boot.switchRole('rider');}
+          S.planned={pickup:{name:r.from,lat:S.userPos.lat,lng:S.userPos.lng},dest:{name:r.to,lat:S.userPos.lat+rnd(-0.02,0.02),lng:S.userPos.lng+rnd(-0.02,0.02)},classId:r.cls};
+          Rider.afterPointChange();
+        });
+      });
+    }
+    UI.show('scr-hist');
+  },
+  /* ---- safety ---- */
+  safety(){
+    const el=$('trustList');
+    el.innerHTML=DB.trust.map((t,i)=>`
+      <div class="lrow"><div class="lic">${UI.ic('i-user')}</div>
+      <div class="grow"><h4>${esc(t.name)}</h4><p>${esc(t.phone)}</p></div>
+      <button class="ibtn" style="width:34px;height:34px" data-del="${i}">${UI.ic('i-trash','sm')}</button></div>`).join('');
+    $$('#trustList [data-del]').forEach(b=>b.onclick=()=>{DB.trust.splice(+b.dataset.del,1);saveDB();this.safety();UI.toast('Contact removed');});
+    $('addTrustBtn').onclick=async()=>{
+      const v=await DIALOGS.form('Add trusted contact',[{id:'tn',ph:'Name',ic:'i-user'},{id:'tp',ph:'Phone number',ic:'i-phone'}]);
+      if(!v||!v.tn)return;
+      DB.trust.push({name:v.tn,phone:v.tp||'—'});saveDB();this.safety();UI.toast('Trusted contact added');};
+    const bindTgl=(id,key)=>{$(id).classList.toggle('on',DB.settings[key]);
+      $(id).onclick=()=>{DB.settings[key]=!DB.settings[key];saveDB();$(id).classList.toggle('on',DB.settings[key]);};};
+    bindTgl('tglShare','share');bindTgl('tglAudio','audio');bindTgl('tglDev','dev');
+    UI.show('scr-safety');
+  },
+  /* ---- profile ---- */
+  profile(){
+    const name=DB.name||'Zride User';
+    $('profName').textContent=name;$('profNameInput').value=name;
+    $('profPhone').textContent=DB.phone||'—';$('profPhoneInput').value=DB.phone||'';
+    $('profEmailInput').value=DB.email||'';
+    $('profAvatar').textContent=name[0];
+    $('profAvatar').style.background='linear-gradient(140deg,#FFD200,#FFB300)';
+    $('profRate').textContent=(4.6+Math.min(0.3,DB.stats.trips*0.01)).toFixed(1);
+    $('statTrips').textContent=DB.stats.trips;
+    $('statSpent').textContent=fmt(DB.stats.spent);
+    $('statKm').textContent=DB.stats.km.toFixed(0)+' km';
+    $('profSave').onclick=()=>{
+      DB.name=$('profNameInput').value.trim()||DB.name;
+      DB.phone=$('profPhoneInput').value.trim();
+      DB.email=$('profEmailInput').value.trim();
+      saveDB();this.profile();DRAWER.render();UI.toast('Profile saved');};
+    UI.show('scr-profile');
+  },
+  /* ---- saved places ---- */
+  saved(){
+    const row=(label,val,key,icn)=>`
+      <div class="card"><div class="row">
+        <div class="lic yellow">${UI.ic(icn)}</div>
+        <div class="grow"><h4>${label}</h4><p class="small muted">${val?esc(val.name)+' • '+esc(val.detail||''):'Not set'}</p></div>
+        <button class="btn sm ghost" data-set="${key}">${val?'Change':'Set'}</button>
+      </div></div>`;
+    $('savedList').innerHTML=
+      row('Home',DB.saved.home,'home','i-heart')+
+      row('Work',DB.saved.work,'work','i-city')+
+      DB.customSaved.map((s,i)=>row(s.name,s,'c:'+i,'i-pin')).join('')+
+      `<button class="btn ghost" id="addSaved">Add custom place</button>
+       <button class="btn ghost" style="margin-top:10px" id="onMapSaved">Save current map pin</button>`;
+    $$('#savedList [data-set]').forEach(b=>b.onclick=()=>{
+      const k=b.dataset.set;
+      Rider.openSearch('save');
+      Rider._saveAfter=async p=>{
+        if(k==='home')DB.saved.home=p;else if(k==='work')DB.saved.work=p;
+        else{DB.customSaved[+k.split(':')[1]]=p;}
+        saveDB();Screens.saved();UI.toast('Saved');};
+      // intercept pickResult for save
+      const orig=Rider.pickResult.bind(Rider);
+      Rider.pickResult=p=>{Rider.pickResult=orig;const f=Rider._saveAfter;Rider._saveAfter=null;f&&f(p);};
+    });
+    $('addSaved').onclick=()=>{Rider.openSearch('save');Rider._saveAfter=p=>{DB.customSaved.push(p);saveDB();Screens.saved();UI.toast('Saved');};
+      const orig=Rider.pickResult.bind(Rider);
+      Rider.pickResult=p=>{Rider.pickResult=orig;const f=Rider._saveAfter;Rider._saveAfter=null;f&&f(p);};};
+    $('onMapSaved').onclick=async()=>{
+      UI.show('scr-saved')&&0;
+      UI.toast('Tap the map, then come back');
+      UI.hide('scr-saved');S.planningMode=true;$('backChip').classList.add('show');
+      S.saveMapPos=true;
+    };
+    UI.show('scr-saved');
+  },
+  /* ---- scheduled ---- */
+  sched(){
+    $('schedList').innerHTML=DB.scheduled.length?DB.scheduled.map((s,i)=>`
+      <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <span class="pill">${UI.ic('i-cal','xs')}${esc(s.when)}</span><b>${fmt(s.fare)}</b></div>
+        <h4 class="small b">${esc(s.pickup)} → ${esc(s.dest)}</h4>
+        <p class="tiny muted">${CLASSES.find(c=>c.id===s.cls)?.name} • driver arrives at scheduled time</p>
+        <div class="row" style="gap:10px;margin-top:10px">
+          <button class="btn sm ghost" data-delsched="${i}">Remove</button>
+          <button class="btn sm yellow grow" data-gosched="${i}">Order now</button>
+        </div></div>`).join('')
+      :'<div class="empty">'+UI.ic('i-cal')+'<h3>Nothing scheduled</h3><p class="small">Schedule rides up to 30 days ahead</p></div>';
+    $$('#schedList [data-delsched]').forEach(b=>b.onclick=()=>{DB.scheduled.splice(+b.dataset.delsched,1);saveDB();this.sched();});
+    $$('#schedList [data-gosched]').forEach(b=>b.onclick=()=>{
+      const s=DB.scheduled[+b.dataset.gosched];
+      if(S.role!=='rider')Boot.switchRole('rider');
+      S.planned={pickup:s.from,dest:s.to,stop:s.stop,classId:s.cls};
+      UI.hide('scr-sched');
+      Rider.afterPointChange().then(()=>Rider.order());
+    });
+    UI.show('scr-sched');
+  },
+  /* ---- driver earnings ---- */
+  dearn(){
+    const D=DB.driver;
+    $('dEarnBal').textContent=fmt(D.earnings);
+    $('deToday').textContent=fmt(D.gross*0.88);
+    $('deWeek').textContent=fmt(D.week.reduce((a,b)=>a+b,0));
+    $('deTrips').textContent=D.trips;
+    $('deHours').textContent=(D.trips*0.3+2).toFixed(1)+'h';
+    const max=Math.max(...D.week,60);
+    const days=['Mo','Tu','We','Th','Fr','Sa','Su'];
+    const today=new Date().getDay();const idx=(today+6)%7;
+    $('earnBars').innerHTML=D.week.map((v,i)=>`
+      <div class="col ${i===idx?'today':''}"><i style="height:${clamp(v/max*100,4,100)}%"></i><span>${days[i]}</span></div>`).join('');
+    $('dEarnTrips').innerHTML=(D.earnLog||[]).slice(0,8).map(j=>`
+      <div class="lrow"><div class="lic yellow">${UI.ic(CLASSES.find(c=>c.id===j.cls)?.icon||'i-car')}</div>
+      <div class="grow"><h4>${esc(j.from)} → ${esc(j.to)}</h4><p>${new Date(j.date).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} • ${(j.distKm||0).toFixed(1)} km</p></div>
+      <div class="end">${fmt(j.net)}</div></div>`).join('')||'<p class="small muted">Complete trips to see them here</p>';
+    $('dPayout').onclick=()=>{
+      if(D.earnings<200){UI.toast('Minimum payout is Rs. 200','err');return;}
+      const amt=D.earnings;D.earnings=0;
+      saveDB();this.dearn();SND.done();
+      UI.toast(fmt(amt)+' sent to eSewa ••1234');
+    };
+    UI.show('scr-dearn');
+  },
+  /* ---- driver profile ---- */
+  dprof(){
+    const D=DB.driver;
+    $('dProfName').textContent=DB.name||'Driver';
+    $('dProfAvatar').textContent=(DB.name||'D')[0];
+    $('dProfAvatar').style.background='linear-gradient(140deg,#FFD200,#FFB300)';
+    $('dProfRate').textContent=D.rate;
+    $('dProfMeta').textContent=`${D.trips.toLocaleString()} trips • ${D.accept}% acceptance`;
+    $('dProfCar').textContent=D.car;$('dProfPlate').textContent='Plate '+D.plate+' • Licensed taxi';
+    $('dEditCar').onclick=async()=>{
+      const v=await DIALOGS.form('Edit vehicle',[{id:'vCar',ph:'Car model & year',v:D.car},{id:'vPlate',ph:'Plate number',v:D.plate}]);
+      if(!v)return;
+      D.car=v.vCar||D.car;D.plate=v.vPlate||D.plate;saveDB();this.dprof();UI.toast('Vehicle updated');};
+    UI.show('scr-dprof');
+  }
+};
+</script>

@@ -1,0 +1,400 @@
+
+<!-- ===== DRIVER HOME ===== -->
+<section class="sheet" id="sh-dhome">
+  <div class="grip"></div>
+  <div class="onlinewrap">
+    <div class="onlinebar">
+      <div class="toggle" id="onlineToggle"><i></i></div>
+      <div class="grow">
+        <h3 id="onlineTitle">You're offline</h3>
+        <p id="onlineSub">Go online to start receiving orders</p>
+      </div>
+      <button class="ibtn" id="dEarnBtn" style="background:var(--surface2)"><svg class="ic sm"><use href="#i-trend"/></svg></button>
+    </div>
+    <div class="dstats">
+      <div class="t"><div class="small">Today</div><h3 id="dTodayEarn">Rs. 0</h3></div>
+      <div class="t"><div class="small">Rides</div><h3 id="dTodayRides">0</h3></div>
+      <div class="t"><div class="small">Rating</div><h3 id="dRate">4.93★</h3></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DRIVER INCOMING ORDER ===== -->
+<section class="sheet" id="sh-dorder">
+  <div class="body">
+    <div class="ordercard" style="margin:0 0 12px;box-shadow:none;background:var(--surface2)">
+      <div class="timerbar" id="orderTimerBar"></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:2px">
+        <span class="badge soft" id="ordClass">ECONOMY</span>
+        <div class="farebig" id="ordFare">Rs. 0</div>
+      </div>
+      <div class="row small muted" style="margin-bottom:8px"><span id="ordDist">—</span> • <span id="ordDur">—</span></div>
+      <div class="routebar" style="background:var(--surface)">
+        <div class="rb-row" style="cursor:default"><i class="rdot"></i><div class="grow" id="ordPickup">—</div></div>
+        <div class="rb-row" style="cursor:default"><i class="rsq"></i><div class="grow" id="ordDest">—</div></div>
+      </div>
+      <div class="octag"><span class="tag">Rs. cash</span><span class="tag" id="ordRiderTag">★ 4.8 rider</span><span class="tag">New rider offer</span></div>
+      <div class="row" style="gap:10px">
+        <button class="declinebtn" id="ordDecline">Decline</button>
+        <button class="acceptbtn" id="ordAccept"><svg class="ic sm"><use href="#i-check"/></svg>Accept</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DRIVER ACTIVE JOB ===== -->
+<section class="sheet" id="sh-dtrip">
+  <div class="grip"></div>
+  <div class="body">
+    <div class="navnote"><svg class="ic sm"><use href="#i-nav"/></svg><span id="dNavNote">Follow the route to the pickup point</span></div>
+    <div class="routebar">
+      <div class="rb-row" style="cursor:default"><i class="rdot"></i><div class="grow" id="dPickupAddr">—</div></div>
+      <div class="rb-row" style="cursor:default"><i class="rsq"></i><div class="grow" id="dDestAddr">—</div></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div><div class="small muted">Trip fare</div><h3 id="dFare">Rs. 0</h3></div>
+      <div style="text-align:right"><div class="small muted">Distance</div><h3 id="dDist">—</h3></div>
+      <div style="text-align:right"><div class="small muted">ETA</div><h3 id="dEta">—</h3></div>
+    </div>
+    <div class="dcard" id="dRiderCard">
+      <div class="avatar" id="dRiderAvatar">A</div>
+      <div class="grow"><h3 id="dRiderName">Ama O.</h3><div class="starrow"><svg class="ic xs"><use href="#i-star"/></svg><span id="dRiderRate">4.8</span><span class="muted"> • pays <b id="dPayMethod">cash</b></span></div></div>
+      <button class="abtn" style="flex:0 0 72px" id="dCallRider"><svg class="ic"><use href="#i-phone"/></svg>Call</button>
+    </div>
+    <button class="btn yellow" id="dMainBtn">I've arrived at pickup</button>
+    <div class="safetybar" style="margin-top:10px">
+      <button class="btn ghost" id="dChatRider"><svg class="ic sm"><use href="#i-msg"/></svg>Chat</button>
+      <button class="btn sosy" id="dSOS">SOS</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FULL SCREENS ===== -->
+<section class="screen" id="scr-wallet">
+  <div class="shead"><button class="ibtn" data-close="scr-wallet"><svg class="ic"><use href="#i-back"/></svg></button><h2>Zride Wallet</h2></div>
+  <div class="sbody">
+    <div class="balcard">
+      <div class="small">Available balance</div>
+      <h2 id="walletBal">Rs. 500</h2>
+      <div class="acts">
+        <button id="wTopup"><svg class="ic"><use href="#i-plus"/></svg>Top up</button>
+        <button id="wSend"><svg class="ic"><use href="#i-share"/></svg>Send</button>
+        <button id="wPay"><svg class="ic"><use href="#i-card"/></svg>Pay ride</button>
+      </div>
+    </div>
+    <div class="sect">Payment methods</div>
+    <div id="pmList"></div>
+    <button class="btn ghost" id="addCardBtn"><svg class="ic sm"><use href="#i-plus"/></svg>Add card</button>
+    <div class="sect">Transactions</div>
+    <div id="txList"></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-hist">
+  <div class="shead"><button class="ibtn" data-close="scr-hist"><svg class="ic"><use href="#i-back"/></svg></button><h2>Your rides</h2></div>
+  <div class="sbody" id="histList"></div>
+</section>
+
+<section class="screen" id="scr-promos">
+  <div class="shead"><button class="ibtn" data-close="scr-promos"><svg class="ic"><use href="#i-back"/></svg></button><h2>Promotions</h2></div>
+  <div class="sbody">
+    <div class="promocard p1"><h3>25% off your next 3 rides</h3><p>Max discount Rs. 250. Rides Rs. 100 and above.</p><span class="code">ZRIDE25 <svg class="ic xs"><use href="#i-log"/></svg></span></div>
+    <div class="promocard p2"><h3>Rs. 150 off every referral</h3><p>Invite a friend — you both get Rs. 150 when they take their first ride.</p><span class="code">WELCOME150</span></div>
+    <div class="promocard p3"><h3>Free delivery day</h3><p>Rs. 80 off parcels & errands — Fridays only.</p><span class="code">PACKFREE</span></div>
+    <div class="sect">Have a code?</div>
+    <div class="field"><input id="promoInput" placeholder="Enter promo code"></div>
+    <button class="btn yellow" id="promoApply">Apply code</button>
+    <div class="sect">My codes</div><div id="myPromos"></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-safety">
+  <div class="shead"><button class="ibtn" data-close="scr-safety"><svg class="ic"><use href="#i-back"/></svg></button><h2>Safety</h2></div>
+  <div class="sbody">
+    <div class="card">
+      <div class="row" style="margin-bottom:8px"><svg class="ic" style="color:var(--red)"><use href="#i-alert"/></svg><h4 class="b">Emergency SOS</h4></div>
+      <p class="small muted">Hold the red SOS button during any trip to instantly call emergency services and share your live location with your trusted contacts and Zride's safety team.</p>
+    </div>
+    <div class="sect">Trusted contacts</div>
+    <div id="trustList"></div>
+    <button class="btn ghost" id="addTrustBtn"><svg class="ic sm"><use href="#i-plus"/></svg>Add trusted contact</button>
+    <div class="sect">Ride preferences</div>
+    <div class="card">
+      <div class="switchrow"><div class="grow"><h4>Share live trip</h4><p class="small muted">Auto-share trip link with contacts on every ride</p></div><div class="toggle" id="tglShare"><i></i></div></div>
+      <div class="switchrow"><div class="grow"><h4>Audio check-in</h4><p class="small muted">Record audio during trips for added security</p></div><div class="toggle" id="tglAudio"><i></i></div></div>
+      <div class="switchrow"><div class="grow"><h4>Route deviation alerts</h4><p class="small muted">Alert me if the driver leaves the planned route</p></div><div class="toggle on" id="tglDev"><i></i></div></div>
+    </div>
+    <div class="sect">Emergency numbers</div>
+    <div class="card"><p class="small">Police <b>100</b> • Ambulance <b>102</b> • Fire <b>101</b> • Tourist Police <b>1144</b> • Zride Safety Line <b>9801-000-000</b></p></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-settings">
+  <div class="shead"><button class="ibtn" data-close="scr-settings"><svg class="ic"><use href="#i-back"/></svg></button><h2>Settings</h2></div>
+  <div class="sbody">
+    <div class="sect">Appearance</div>
+    <div class="card">
+      <div class="switchrow"><div class="grow"><h4>Dark mode</h4><p class="small muted">Easier on the eyes at night</p></div><div class="toggle" id="tglDark"><i></i></div></div>
+      <div class="switchrow"><div class="grow"><h4>Simulated traffic info</h4><p class="small muted">Show demo traffic &amp; surge badge</p></div><div class="toggle on" id="tglSim"><i></i></div></div>
+    </div>
+    <div class="sect">Notifications</div>
+    <div class="card">
+      <div class="switchrow"><div class="grow"><h4>Order updates</h4><p class="small muted">Driver assigned, arriving, completed</p></div><div class="toggle on" id="tglN1"><i></i></div></div>
+      <div class="switchrow"><div class="grow"><h4>Promotions</h4><p class="small muted">Discounts and new features</p></div><div class="toggle" id="tglN2"><i></i></div></div>
+    </div>
+    <div class="sect">Account</div>
+    <div class="card">
+      <div class="lrow" id="setSwitchRole"><div class="lic yellow"><svg class="ic"><use href="#i-power"/></svg></div><div class="grow"><h4>Switch role</h4><p class="small muted">Rider, driver or worker — one account</p></div><svg class="ic sm muted"><use href="#i-chev"/></svg></div>
+      <div class="lrow" id="setReset"><div class="lic"><svg class="ic" style="color:var(--red)"><use href="#i-refresh"/></svg></div><div class="grow"><h4>Reset app data</h4><p class="small muted">Clear rides, wallet and preferences</p></div></div>
+    </div>
+    <p class="foot-note">Zride v1.5.0 • Kathmandu edition • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
+  </div>
+</section>
+
+<section class="screen" id="scr-profile">
+  <div class="shead"><button class="ibtn" data-close="scr-profile"><svg class="ic"><use href="#i-back"/></svg></button><h2>Profile</h2></div>
+  <div class="sbody">
+    <div class="center" style="margin:6px 0 18px">
+      <div class="avatar" id="profAvatar" style="width:86px;height:86px;font-size:30px;margin:0 auto 10px">Z</div>
+      <h3 id="profName">Zride User</h3>
+      <p class="small muted" id="profPhone">+977 —</p>
+      <span class="pill" style="margin-top:8px">★ <span id="profRate">4.9</span> member rating</span>
+    </div>
+    <div class="sect">Personal details</div>
+    <div class="field"><svg class="ic"><use href="#i-user"/></svg><input id="profNameInput" placeholder="Full name"></div>
+    <div class="field"><svg class="ic"><use href="#i-phone"/></svg><input id="profPhoneInput" placeholder="Phone"></div>
+    <div class="field"><svg class="ic"><use href="#i-globe"/></svg><input id="profEmailInput" placeholder="Email (for receipts)"></div>
+    <button class="btn yellow" id="profSave">Save changes</button>
+    <div class="sect">Ride history stats</div>
+    <div class="dstats">
+      <div class="t" style="background:var(--surface);border-radius:var(--r);box-shadow:var(--shadowSm)"><div class="small">Trips</div><h3 id="statTrips">0</h3></div>
+      <div class="t" style="background:var(--surface);border-radius:var(--r);box-shadow:var(--shadowSm)"><div class="small">Spent</div><h3 id="statSpent">₵0</h3></div>
+      <div class="t" style="background:var(--surface);border-radius:var(--r);box-shadow:var(--shadowSm)"><div class="small">Distance</div><h3 id="statKm">0 km</h3></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-saved">
+  <div class="shead"><button class="ibtn" data-close="scr-saved"><svg class="ic"><use href="#i-back"/></svg></button><h2>Saved places</h2></div>
+  <div class="sbody" id="savedList"></div>
+</section>
+
+<section class="screen" id="scr-sched">
+  <div class="shead"><button class="ibtn" data-close="scr-sched"><svg class="ic"><use href="#i-back"/></svg></button><h2>Scheduled rides</h2></div>
+  <div class="sbody" id="schedList"></div>
+</section>
+
+<section class="screen" id="scr-about">
+  <div class="shead"><button class="ibtn" data-close="scr-about"><svg class="ic"><use href="#i-back"/></svg></button><h2>About Zride</h2></div>
+  <div class="sbody">
+    <div class="center" style="margin:8px 0 16px">
+      <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg class="ic lg" style="stroke:#14181D"><use href="#i-bolt"/></svg></div>
+      <h3>Zride v1.5.0</h3><p class="small muted">Kathmandu super-app edition</p>
+    </div>
+    <div class="card"><h4 class="b" style="margin-bottom:6px">One app, every service</h4><p class="small muted">Zride is a Kathmandu-first super app: rides, cycle-courier delivery, food ordering, local shops, quick errands, an odd-jobs marketplace, professional services, a worker hub, achievements and an admin console — all on one map.</p></div>
+    <div class="card"><h4 class="b" style="margin-bottom:6px">100% free map stack</h4><p class="small muted">Map tiles &amp; data © OpenStreetMap contributors (ODbL). Address search: Nominatim. Routing &amp; ETA: public OSRM routing. No proprietary map SDK, no API keys, no paid services.</p></div>
+    <div class="card"><h4 class="b" style="margin-bottom:6px">How it works</h4><p class="small muted">Drivers, orders, traffic, chat replies and wallet movements are simulated on-device. The simulation runs ~6× real time so a trip takes about a minute. Phone numbers, payments and emergency calls go through the real networks.</p></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-dearn">
+  <div class="shead"><button class="ibtn" data-close="scr-dearn"><svg class="ic"><use href="#i-back"/></svg></button><h2>Earnings</h2></div>
+  <div class="sbody">
+    <div class="balcard">
+      <div class="small">Available for payout</div>
+      <h2 id="dEarnBal">Rs. 0</h2>
+      <div class="acts"><button id="dPayout"><svg class="ic"><use href="#i-cash"/></svg>Payout to bank</button></div>
+    </div>
+    <div class="earngrid">
+      <div class="card"><div class="small muted">Today gross</div><h3 id="deToday">Rs. 0</h3><p class="tiny muted">after 12% platform fee</p></div>
+      <div class="card"><div class="small muted">This week</div><h3 id="deWeek">Rs. 0</h3><p class="tiny muted">Mon – Sun</p></div>
+      <div class="card"><div class="small muted">Trips today</div><h3 id="deTrips">0</h3><p class="tiny muted">acceptance 92%</p></div>
+      <div class="card"><div class="small muted">Online time</div><h3 id="deHours">0h</h3><p class="tiny muted">avg Rs. 380/h</p></div>
+    </div>
+    <div class="sect">Last 7 days</div>
+    <div class="card"><div class="bars" id="earnBars"></div></div>
+    <div class="sect">Payout account</div>
+    <div class="card"><div class="row"><div class="lic yellow" style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center"><svg class="ic sm"><use href="#i-card"/></svg></div><div class="grow"><h4>eSewa •• 1234</h4><p class="small muted">Digital wallet (Nepal) — verified</p></div><span class="badge soft">PAYOUT</span></div></div>
+    <div class="sect">Recent trips</div><div id="dEarnTrips"></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-dprof">
+  <div class="shead"><button class="ibtn" data-close="scr-dprof"><svg class="ic"><use href="#i-back"/></svg></button><h2>Driver profile</h2></div>
+  <div class="sbody">
+    <div class="center" style="margin:6px 0 16px">
+      <div class="avatar" id="dProfAvatar" style="margin:0 auto 10px">K</div>
+      <h3 id="dProfName">Kwame M.</h3>
+      <div class="bigstar" style="justify-content:center;margin-top:6px"><svg class="ic"><use href="#i-star"/></svg><span id="dProfRate">4.93</span><span class="small muted" style="font-size:13px;font-weight:600">/ 5.0</span></div>
+      <p class="small muted" id="dProfMeta">1,284 trips • 97% acceptance</p>
+    </div>
+    <div class="sect">Vehicle</div>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px"><svg class="ic lg" style="color:var(--yellow2)"><use href="#i-car"/></svg><div class="grow"><h4 id="dProfCar">Toyota Corolla 2019</h4><p class="small muted" id="dProfPlate">Plate GR-1234-23 • Yellow-white taxi</p></div><button class="sm btn ghost" id="dEditCar">Edit</button></div>
+      <div class="divider"></div>
+      <div class="docrow"><svg class="ic sm ok"><use href="#i-check"/></svg><div class="grow"><h4 class="small b">Driver license</h4><p class="tiny muted">Valid — expires 14 Aug 2027</p></div><span class="badge soft">VERIFIED</span></div>
+      <div class="docrow"><svg class="ic sm ok"><use href="#i-check"/></svg><div class="grow"><h4 class="small b">Vehicle inspection</h4><p class="tiny muted">Passed 2 months ago</p></div><span class="badge soft">VERIFIED</span></div>
+      <div class="docrow"><svg class="ic sm ok"><use href="#i-check"/></svg><div class="grow"><h4 class="small b">Insurance</h4><p class="tiny muted">Comprehensive — active</p></div><span class="badge soft">VERIFIED</span></div>
+    </div>
+    <div class="sect">Rating breakdown</div>
+    <div class="card">
+      <div class="rbig receipt"><div class="row"><span class="small">5 ★</span><div class="progressline grow" style="margin:0"><i style="width:88%"></i></div></div></div>
+      <div class="rbig receipt"><div class="row"><span class="small">4 ★</span><div class="progressline grow" style="margin:0"><i style="width:9%"></i></div></div></div>
+      <div class="rbig receipt"><div class="row"><span class="small">3 ★</span><div class="progressline grow" style="margin:0"><i style="width:2%"></i></div></div></div>
+      <div class="rbig receipt"><div class="row"><span class="small">2 ★</span><div class="progressline grow" style="margin:0"><i style="width:1%"></i></div></div></div>
+    </div>
+    <div class="sect">Working preferences</div>
+    <div class="card">
+      <div class="switchrow"><div class="grow"><h4>Accept delivery orders</h4><p class="small muted">Parcels and food</p></div><div class="toggle on" id="tglD1"><i></i></div></div>
+      <div class="switchrow"><div class="grow"><h4>Intercity trips</h4><p class="small muted">Long-distance orders</p></div><div class="toggle" id="tglD2"><i></i></div></div>
+      <div class="switchrow"><div class="grow"><h4>Only cash orders</h4><p class="small muted">Skip card &amp; wallet orders</p></div><div class="toggle" id="tglD3"><i></i></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DRAWER ===== -->
+<div class="drawer" id="drawer">
+  <div class="veil" data-drawer-close></div>
+  <div class="panel">
+    <div class="dhead">
+      <div class="row" style="justify-content:space-between">
+        <div class="brand-chip" style="box-shadow:none;background:var(--surface2);padding:6px 12px 6px 8px"><span class="mini"><svg class="ic"><use href="#i-bolt"/></svg></span><b>Z<i>ride</i></b></div>
+        <span class="rolebadge" id="roleBadge">RIDER MODE</span>
+      </div>
+      <div class="dprof">
+        <div class="avatar" id="drawerAvatar">Z</div>
+        <div class="grow"><h4 id="drawerName">Zride User</h4><p class="small muted" id="drawerPhone">+977 —</p></div>
+        <button class="ibtn" id="drawerEdit"><svg class="ic sm"><use href="#i-chev"/></svg></button>
+      </div>
+    </div>
+    <div class="dnav" id="drawerNav"></div>
+    <div class="dfoot">
+      <div class="switchrow" style="border:0"><div class="grow"><h4 class="small">Dark mode</h4></div><div class="toggle" id="tglDarkDrawer"><i></i></div></div>
+      <p class="tiny muted" style="padding:6px 2px">Zride v1.5.0 • Kathmandu • Maps © OpenStreetMap</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DIALOGS ===== -->
+<div class="dlg" id="dlg-pay">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Payment method</h3>
+    <p class="small muted" style="margin-bottom:12px">Choose how you'll pay for this ride</p>
+    <div id="payMethods"></div>
+    <button class="btn ghost" id="payAddCard" style="margin-top:8px"><svg class="ic sm"><use href="#i-plus"/></svg>Add new card</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-promo">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Promo code</h3>
+    <p class="small muted" style="margin-bottom:12px">Apply a discount to this ride</p>
+    <div class="field"><svg class="ic"><use href="#i-tag"/></svg><input id="dlgPromoInput" placeholder="Enter code e.g. ZRIDE25"></div>
+    <div id="dlgPromoAvail" style="margin:8px 0"></div>
+    <button class="btn yellow" id="dlgPromoApply">Apply</button>
+    <button class="btn ghost" id="dlgPromoClear" style="margin-top:8px;display:none">Remove applied code</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-breakdown">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Price detail</h3>
+    <p class="small muted" style="margin-bottom:10px">Upfront pricing — no hidden costs</p>
+    <div class="receipt" id="breakdownBody"></div>
+    <button class="btn ghost" data-dlg-close style="margin-top:14px">Close</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-chat">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <div class="row" style="margin-bottom:8px">
+      <div class="avatar" style="width:40px;height:40px;font-size:15px" id="chatAvatar">K</div>
+      <div class="grow"><h3 id="chatName">Driver</h3><p class="small muted">Online now</p></div>
+      <button class="ibtn" data-dlg-close><svg class="ic sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="chatbox" id="chatBox"></div>
+    <div class="quickchips" id="chatQuick">
+      <span class="tag">I'm at the gate</span><span class="tag">2 minutes please</span><span class="tag">Looking for you 🚗</span><span class="tag">Come to main entrance</span>
+    </div>
+    <div class="field" style="margin:4px 0 0"><input id="chatInput" placeholder="Message…"><button class="ibtn" style="background:var(--yellow);color:#14181D" id="chatSend"><svg class="ic sm"><use href="#i-nav"/></svg></button></div>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-call">
+  <div class="veil"></div>
+  <div class="box center" style="max-width:320px">
+    <div class="avatar" style="margin:0 auto 12px" id="callAvatar">K</div>
+    <h3 id="callName">—</h3>
+    <p class="small muted" id="callState">Calling…</p>
+    <p class="b" id="callTimer" style="font-size:26px;margin:8px 0;visibility:hidden">00:00</p>
+    <button class="btn danger" id="callEnd" style="border-radius:50%;width:64px;height:64px;padding:0;margin:6px auto 0"><svg class="ic"><use href="#i-phone"/></svg></button>
+    <p class="tiny muted" style="margin-top:10px">Demo call — numbers are simulated</p>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-sos">
+  <div class="veil"></div>
+  <div class="box">
+    <div class="soshead"><svg class="ic lg"><use href="#i-alert"/></svg>Emergency assistance</div>
+    <p class="small muted" style="margin-bottom:12px">Your live location has been shared with Zride Safety. Choose one:</p>
+    <div class="emrow"><div class="num">100</div><div class="grow"><h4>Police — Nepal</h4><p class="small muted">Immediate danger, accident, threat</p></div><button class="callbtn" data-tel="100">Call</button></div>
+    <div class="emrow"><div class="num">102</div><div class="grow"><h4>Ambulance — Nepal</h4><p class="small muted">Medical emergencies &amp; rescue</p></div><button class="callbtn" data-tel="102">Call</button></div>
+    <div class="emrow"><div class="num">101</div><div class="grow"><h4>Fire Brigade</h4><p class="small muted">Fire &amp; rescue services</p></div><button class="callbtn" data-tel="101">Call</button></div>
+    <div class="emrow"><div class="num" style="background:rgba(46,144,250,.12);color:var(--blue)">＋</div><div class="grow"><h4>Notify trusted contacts</h4><p class="small muted">Send live location + trip details</p></div><button class="callbtn" style="background:var(--blue)" id="sosNotify">Send</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-schedule">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Schedule a ride</h3>
+    <p class="small muted" style="margin-bottom:12px">Pick a date &amp; time — driver arrives exactly then</p>
+    <div class="schedrow"><svg class="ic sm"><use href="#i-cal"/></svg><input type="date" id="schedDate"></div>
+    <div class="schedrow"><svg class="ic sm"><use href="#i-clock"/></svg><input type="time" id="schedTime"></div>
+    <button class="btn yellow" id="schedSave">Schedule ride</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-cancel">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Cancel ride?</h3>
+    <p class="small muted" style="margin-bottom:12px">Free cancellation within 3 minutes of matching.</p>
+    <div id="cancelReasons"></div>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-topup">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Top up wallet</h3>
+    <p class="small muted" style="margin-bottom:12px">Instant — via card or mobile money</p>
+    <div class="chiprow" id="topupChips"><span class="tag">Rs. 200</span><span class="tag">Rs. 500</span><span class="tag">Rs. 1000</span><span class="tag">Rs. 2000</span></div>
+    <div class="field"><svg class="ic"><use href="#i-wallet"/></svg><input id="topupAmount" type="number" inputmode="decimal" placeholder="Amount (Rs.)"></div>
+    <button class="btn yellow" id="topupGo">Top up</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-card">
+  <div class="veil" data-dlg-close></div>
+  <div class="box">
+    <h3>Add payment card</h3>
+    <p class="small muted" style="margin-bottom:12px">Demo — no real charge, data stays on device</p>
+    <div class="field"><svg class="ic"><use href="#i-card"/></svg><input id="cardNum" inputmode="numeric" placeholder="Card number" maxlength="19"></div>
+    <div class="row" style="gap:10px">
+      <div class="field grow"><input id="cardExp" placeholder="MM/YY" maxlength="5"></div>
+      <div class="field grow"><input id="cardCvv" inputmode="numeric" placeholder="CVV" maxlength="3"></div>
+    </div>
+    <button class="btn yellow" id="cardSave">Save card</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg-generic"><div class="veil" data-dlg-close></div><div class="box" id="dlgGenericBody"></div></div>
+
+<div class="alarmflash" id="alarmFlash"></div>
+<div class="toasts" id="toasts"></div>
+

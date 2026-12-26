@@ -1,0 +1,279 @@
+<!-- ===== PART 15 — v1.3.0: Zride Bus ticketing (intercity coaches) ===== -->
+<style>
+.buscard{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--surface)}
+.bustop{display:flex;align-items:baseline;gap:8px}
+.bustop h3{font-size:18px;font-weight:800}
+.bustop .arr{color:var(--muted);font-size:12px}
+.busattrs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.busattrs span{font-size:10.5px;font-weight:600;color:var(--text2);background:var(--surface3);border-radius:7px;padding:3px 7px}
+.busprice{font-size:16px;font-weight:800;color:var(--text)}
+.busprice small{display:block;font-size:10px;color:var(--muted);font-weight:600}
+/* seat map */
+.seatwrap{position:relative;padding:6px 0}
+.seatgrid{display:grid;grid-template-columns:28px 34px 12px 34px 34px;gap:7px;justify-content:center}
+.seat{height:32px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--text2)}
+.seat.bk{background:var(--surface3);border-style:dashed;color:var(--muted);cursor:not-allowed}
+.seat.sel{background:var(--yellow);border-color:var(--yellow);color:#14181D}
+.seat.drv{background:none;border:0;font-size:18px}
+.seataisle{background:none;border:0}
+.seatlbl{font-size:10px;color:var(--muted);text-align:center;padding:2px}
+.wheel{position:absolute;left:2px;top:38%;font-size:16px;transform:rotate(90deg)}
+/* ticket */
+.busticket{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px;background:var(--surface)}
+.bt-head{background:linear-gradient(120deg,var(--yellow),#FFB300);padding:12px 14px;color:#14181D}
+.bt-head h4{font-size:15px;font-weight:800}
+.bt-head p{font-size:11px;font-weight:600;opacity:.8}
+.bt-body{padding:12px 14px}
+.bt-qr{float:right;width:88px;height:88px;margin-left:10px;image-rendering:pixelated}
+.bt-ref{font-size:12px;font-weight:800;letter-spacing:1px}
+.bt-seats{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.bt-seats span{font-size:11px;font-weight:700;background:var(--surface3);border-radius:7px;padding:3px 8px}
+.bt-perf{border-top:2px dashed var(--line);margin:10px -14px 0;height:0;position:relative}
+.bt-perf:before,.bt-perf:after{content:'';position:absolute;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--bg)}
+.bt-perf:before{left:-7px}.bt-perf:after{right:-7px}
+</style>
+
+<section class="screen" id="scr-bus">
+  <div class="shead"><button class="ibtn" data-close="scr-bus"><svg class="ic"><use href="#i-back"/></svg></button><h2>Zride Bus </h2></div>
+  <div class="sbody">
+    <div class="seg" id="busSeg"><button class="on" data-bs="search">Find buses</button><button data-bs="tickets">My tickets <span id="busTkCount"></span></button></div>
+    <div id="busSearch">
+      <div class="lrow" style="padding:8px 0"><div class="lic yellow"><svg class="ic"><use href="#i-city"/></svg></div>
+        <div class="grow"><h5>From</h5><p>Kathmandu (Gongabu / Kalanki)</p></div></div>
+      <div class="sect">Going to</div>
+      <div class="chiprow" id="busTos" style="flex-wrap:wrap"></div>
+      <div class="sect">Date</div>
+      <div class="chiprow" id="busDates" style="flex-wrap:wrap"></div>
+      <div id="busList" style="margin-top:10px"></div>
+    </div>
+    <div id="busTickets" style="display:none"></div>
+  </div>
+</section>
+
+<section class="sheet" id="sh-busseats">
+  <div class="grip"></div>
+  <div class="body">
+    <h3 id="bsTitle">Select seats</h3>
+    <p class="tiny muted" id="bsSub" style="margin:2px 0 8px"></p>
+    <div class="seatwrap"><div class="wheel">🛞</div><div class="seatgrid" id="seatGrid"></div></div>
+    <div class="row" style="gap:14px;margin-top:10px;justify-content:center">
+      <span class="tiny"><i class="seat" style="display:inline-block;width:14px;height:14px;border-radius:4px"></i> free</span>
+      <span class="tiny"><i class="seat bk" style="display:inline-block;width:14px;height:14px;border-radius:4px"></i> booked</span>
+      <span class="tiny"><i class="seat sel" style="display:inline-block;width:14px;height:14px;border-radius:4px"></i> yours</span>
+    </div>
+    <div class="lrow" style="margin-top:8px"><div class="lic yellow"><svg class="ic"><use href="#i-cal"/></svg></div>
+      <div class="grow"><h5 id="bsSum">No seats selected</h5><p>Max 6 seats per booking</p></div><h4 id="bsFare">—</h4></div>
+    <button class="btn yellow" id="bsNext" style="width:100%;margin-top:8px" disabled>Continue</button>
+  </div>
+</section>
+
+<section class="sheet" id="sh-busbook">
+  <div class="grip"></div>
+  <div class="body">
+    <h3>Passenger details</h3>
+    <p class="tiny muted" style="margin:2px 0 8px" id="bbSub"></p>
+    <div class="field"><svg class="ic"><use href="#i-user"/></svg><input id="bbName" placeholder="Lead passenger name"></div>
+    <div class="field"><svg class="ic"><use href="#i-cal"/></svg><input id="bbPhone" type="tel" inputmode="numeric" placeholder="Phone (+977)"></div>
+    <div class="sect">Boarding point</div>
+    <div class="chiprow" id="bbBoard" style="flex-wrap:wrap">
+      <span class="tag on" data-bp="Gongabu (New Bus Park)">Gongabu</span><span class="tag" data-bp="Kalanki">Kalanki</span><span class="tag" data-bp="Swayambhu">Swayambhu</span><span class="tag" data-bp="Koteshwor">Koteshwor</span>
+    </div>
+    <div class="sect">Pay with</div>
+    <div class="chiprow" id="bbPay" style="flex-wrap:wrap">
+      <span class="tag" data-pay="wallet">💰 Wallet • <span id="bbWalletBal"></span></span>
+      <span class="tag on" data-pay="cash">💵 Cash at counter</span>
+      <span class="tag" data-pay="esewa">📲 eSewa </span>
+    </div>
+    <div class="lrow" style="margin-top:8px"><div class="lic yellow"><svg class="ic"><use href="#i-wallet"/></svg></div>
+      <div class="grow"><h5 id="bbFareLine">Fare</h5><p>Incl. Rs. 20 booking service fee</p></div><h4 id="bbFare">—</h4></div>
+    <button class="btn yellow" id="bbPayBtn" style="width:100%;margin-top:8px">Pay & book seats</button>
+  </div>
+</section>
+
+<script>
+/* ================= BUS — intercity coach ticketing ================= */
+const BUS={
+  TOS:[['Pokhara',201,27.7152,83.9821],['Chitwan (Sauraha)',152,27.5805,84.4981],['Bhairahawa',265,27.5055,83.4172],
+       ['Besisahar',175,28.2350,84.3780],['Birgunj',135,27.0110,84.8770],['Hetauda',148,27.4287,85.0323]],
+  OPS:[
+    {name:'Greenline Tours',cls:'Deluxe coach',price:1.0,dur:1.0,dep:'07:00',amen:['AC','WiFi','Water','Charging'],rate:4.6},
+    {name:'Swiss Travel',cls:'Luxury sofa',price:1.3,dur:0.95,dep:'07:30',amen:['AC','Sofa seats','Blanket','Snacks'],rate:4.8},
+    {name:'Baba Adventure',cls:'Night coach',price:0.85,dur:1.05,dep:'21:30',amen:['AC','Reclining','Charging'],rate:4.4},
+    {name:'Morning Star',cls:'Local express',price:0.55,dur:1.2,dep:'06:45',amen:['Fan','Local stops'],rate:4.1}],
+  dateIdx:0,toIdx:0,sel:null,
+  init(){ // wake arrival timers for upcoming tickets
+    DB.busTickets.filter(t=>t.status==='upcoming').forEach(t=>{
+      const ms=t.depTs+ (t.durMin||360)*60000/CFG.TIME_SCALE - Date.now();
+      if(ms>0)setTimeout(()=>{t.status='completed';saveDB();UI.toast(`Bus to ${t.to} arrived — hope the ride was smooth 🚌`);GAME.award(10,'Bus trip completed');},ms);
+      else{t.status='completed';}
+    });
+    this.bind();
+  },
+  bind(){
+    $('busSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      $('busSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      const s=b.dataset.bs==='search';
+      $('busSearch').style.display=s?'':'none';$('busTickets').style.display=s?'none':'';
+      if(!s)this.renderTickets();SND.tick();});
+    $('busTos').innerHTML=this.TOS.map((t,i)=>`<span class="tag ${i===0?'on':''}" data-to="${i}">📍 ${t[0]} • ${t[1]} km</span>`).join('');
+    $$('#busTos .tag').forEach(t=>t.onclick=()=>{this.toIdx=+t.dataset.to;
+      $$('#busTos .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.renderList();SND.tick();});
+    $('busDates').innerHTML=[0,1,2].map(i=>{const d=new Date(Date.now()+i*864e5);
+      return `<span class="tag ${i===0?'on':''}" data-d="${i}">${i===0?'Today':i===1?'Tomorrow':d.toLocaleDateString('en',{weekday:'short'})} ${d.getDate()}/${d.getMonth()+1}</span>`;}).join('');
+    $$('#busDates .tag').forEach(t=>t.onclick=()=>{this.dateIdx=+t.dataset.d;
+      $$('#busDates .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.renderList();SND.tick();});
+    $('bsNext').onclick=()=>this.bookOpen();
+    $('bbPayBtn').onclick=()=>this.pay();
+    $$('#bbBoard .tag').forEach(t=>t.onclick=()=>{$$('#bbBoard .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');});
+    $$('#bbPay .tag').forEach(t=>t.onclick=()=>{$$('#bbPay .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');});
+  },
+  open(){UI.show('scr-bus');$('busSearch').style.display='';$('busTickets').style.display='none';
+    $('busSeg').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===0));
+    this.renderList();this.renderTickets();},
+  // deterministic pseudo-random from a seed string (stable booked seats per op+date)
+  _hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0;}return h;},
+  _rand(seed){let h=this._hash(seed);return()=>{h=(h*1103515245+12345)>>>0;return h/4294967296;};},
+  offers(){ // operators for current to+date
+    const to=this.TOS[this.toIdx];
+    return this.OPS.map((o,i)=>{
+      const r=this._rand(o.name+this.toIdx+'-'+this.dateIdx);
+      const seatsLeft=4+Math.floor(r()*16);
+      return {...o,id:'op'+i,base:Math.round(to[1]*6.8*o.price/50)*50+50,seatsLeft,
+        durH:Math.round(to[1]/45*o.dur*10)/10,arr: this._arrTime(o.dep,Math.round(to[1]/45*o.dur*60))};});
+  },
+  _arrTime(dep,mins){const[h,m]=dep.split(':').map(Number);const t=new Date();t.setHours(h,m+mins,0,0);
+    return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');},
+  renderList(){
+    const to=this.TOS[this.toIdx];
+    const list=this.offers().sort((a,b)=>a.base-b.base);
+    $('busList').innerHTML=list.map(o=>`
+      <div class="buscard">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div class="bustop"><div><h3>${esc(o.name)}</h3><p class="tiny muted">${o.cls} • ★ ${o.rate} • ${o.durH} h</p></div></div>
+          <div class="busprice">${fmt(o.base)}<small>per seat</small></div></div>
+        <div class="row" style="justify-content:space-between;margin-top:6px">
+          <div><span class="countchip">🚌 ${o.dep} → ${o.arr}</span> <span class="seatpill ${o.seatsLeft<7?'hot':''}">${o.seatsLeft} seats left</span></div></div>
+        <div class="busattrs">${o.amen.map(a=>`<span>${a}</span>`).join('')}</div>
+        <button class="btn yellow" style="width:100%" data-op="${o.id}">Select seats</button>
+      </div>`).join('');
+    $$('#busList [data-op]').forEach(b=>b.onclick=()=>this.seatOpen(list.find(o=>o.id===b.dataset.op)));
+  },
+  seatOpen(op){
+    this.sel={op,seats:[],fare:0};
+    const to=this.TOS[this.toIdx];
+    $('bsTitle').textContent=op.name+' — '+to[0];
+    $('bsSub').textContent=`${op.dep} departure • ${op.cls} • demo seat availability`;
+    const rnd=this._rand(op.name+this.toIdx+'-d'+this.dateIdx);
+    const rows=11;
+    let html='';
+    for(let r=1;r<=rows;r++){
+      for(const p of ['A','B',null,'C','D']){
+        if(p===null){html+=`<span class="seat seataisle"></span>`;continue;}
+        const no=r+p;
+        const booked=rnd()<0.42;
+        html+=`<span class="seat ${booked?'bk':''}" data-no="${no}">${no}</span>`;}
+    }
+    html+=`<span class="seat drv">🧑‍✈️</span><span class="seat seataisle"></span><span class="seat seataisle"></span><span class="seat seataisle"></span><span class="seat seataisle"></span>`;
+    $('seatGrid').innerHTML=html;
+    $$('#seatGrid .seat[data-no]').forEach(s=>s.onclick=()=>{
+      const no=s.dataset.no;
+      if(s.classList.contains('bk'))return;
+      if(s.classList.contains('sel')){s.classList.remove('sel');this.sel.seats=this.sel.seats.filter(x=>x!==no);}
+      else{if(this.sel.seats.length>=6){UI.toast('Max 6 seats per booking','err');return;}
+        s.classList.add('sel');this.sel.seats.push(no);}
+      this._paintSeats();SND.tick();});
+    this._paintSeats();
+    UI.openSheet('sh-busseats');
+  },
+  _paintSeats(){
+    const n=this.sel.seats.length;
+    $('bsSum').textContent=n?`${n} seat${n>1?'s':''}: ${this.sel.seats.sort().join(', ')}`:'No seats selected';
+    $('bsFare').textContent=n?fmt(n*this.sel.op.base):'—';
+    $('bsNext').disabled=!n;
+  },
+  bookOpen(){
+    const op=this.sel.op,to=this.TOS[this.toIdx];
+    const d=new Date(Date.now()+this.dateIdx*864e5);
+    $('bbSub').textContent=`${op.name} • ${d.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'short'})} • ${op.dep} → ${op.arr} • seats ${this.sel.seats.join(', ')}`;
+    $('bbName').value=DB.name||'';$('bbPhone').value=DB.phone||'';
+    $('bbWalletBal').textContent=fmt(DB.wallet);
+    $('bbFareLine').textContent=`${this.sel.seats.length} × ${fmt(op.base)}`;
+    $('bbFare').textContent=fmt(this.sel.seats.length*op.base+20);
+    UI.openSheet('sh-busbook');
+  },
+  pay(){
+    const op=this.sel.op,to=this.TOS[this.toIdx];
+    const name=$('bbName').value.trim(),ph=$('bbPhone').value.trim();
+    if(!name||!ph){UI.toast('Add passenger name & phone','err');return;}
+    const payM=$$('#bbPay .tag.on')[0]?.dataset.pay||'cash';
+    const bp=$$('#bbBoard .tag.on')[0]?.dataset.bp||'Gongabu (New Bus Park)';
+    const total=this.sel.seats.length*op.base+20;
+    if(payM==='wallet'){
+      if(DB.wallet<total){UI.toast('Not enough wallet balance — pick cash or top up','err');return;}
+      DB.wallet-=total;DB.tx.unshift({id:uid(),t:`Bus ${to[0]} — ${op.name}`,a:-total,d:Date.now(),ic:'i-cal'});
+    }
+    const d=new Date(Date.now()+this.dateIdx*864e5);
+    const depH=op.dep.split(':')[0],depM=op.dep.split(':')[1];
+    d.setHours(+depH,+depM,0,0);
+    const t={id:uid(),ref:'ZRB-'+String(this._hash(op.name+Date.now())).slice(0,6),
+      op:op.name,cls:op.cls,to:to[0],depDate:d.getTime(),depTime:op.dep,arr:op.arr,durMin:Math.round(op.durH*60),
+      seats:[...this.sel.seats].sort(),passName:name,phone:ph,boarding:bp,pay:payM,
+      fare:this.sel.seats.length*op.base,fee:20,total,status:'upcoming',bookedTs:Date.now()};
+    DB.busTickets.unshift(t);saveDB();
+    const ms=t.depDate+t.durMin*60000/CFG.TIME_SCALE-Date.now();
+    setTimeout(()=>{t.status='completed';saveDB();UI.toast(`Bus to ${t.to} arrived — safe travels 🚌`);GAME.award(10,'Bus trip completed');BUS.renderTickets();},Math.max(ms,60000));
+    UI.closeSheet('sh-busbook');UI.closeSheet('sh-busseats');
+    $('busSeg').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===1));
+    $('busSearch').style.display='none';$('busTickets').style.display='';
+    this.renderTickets();
+    SND.done();UI.toast(`Booked! ${t.seats.length} seat(s) to ${t.to} — ref ${t.ref} 🎫`);
+  },
+  qr(seed){ // decorative demo QR (deterministic pattern — not scannable)
+    const h=this._hash(seed);let h2=h;
+    const rnd=()=>{h2=(h2*48271)%2147483647;return h2/2147483647;};
+    const N=21;let cells='';
+    const finder=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#14181D"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#14181D"/>`;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const inF=(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);
+      if(!inF&&rnd()<0.42)cells+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#14181D"/>`;}
+    return `<svg class="bt-qr" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges"><rect width="${N}" height="${N}" fill="#fff"/>${finder(0,0)}${finder(N-7,0)}${finder(0,N-7)}${cells}</svg>`;
+  },
+  renderTickets(){
+    const el=$('busTickets');if(!el)return;
+    const list=DB.busTickets;
+    $('busTkCount').textContent=list.length?`(${list.length})`:'';
+    if(!list.length){el.innerHTML='<div class="empty"><svg class="ic"><use href="#i-cal"/></svg><h4>No tickets yet</h4><p class="tiny muted">Book a coach to Pokhara, Chitwan and more</p></div>';return;}
+    el.innerHTML=list.map(t=>{
+      const d=new Date(t.depDate);
+      const upcoming=t.status==='upcoming';
+      const hrs=(t.depDate-Date.now())/36e5;
+      const pol=upcoming?(hrs>24?'Free cancellation until 24 h before departure':'Cancellation now: 20% fee (min Rs. 50)'):'';
+      return `<div class="busticket">
+        <div class="bt-head"><div class="row" style="justify-content:space-between"><h4>Kathmandu → ${esc(t.to)}</h4><span class="bt-ref">${t.ref}</span></div>
+          <p>${esc(t.op)} • ${esc(t.cls)}</p></div>
+        <div class="bt-body">${this.qr(t.ref+t.bookedTs)}
+          <p class="tiny muted">${d.toLocaleDateString('en',{weekday:'short',day:'numeric',month:'short'})}</p>
+          <h3 style="font-size:20px">${t.depTime} → ${t.arr}</h3>
+          <p class="tiny muted" style="margin:2px 0">Boarding: ${esc(t.boarding)} • ${esc(t.passName)} • ${esc(t.phone)}</p>
+          <div class="bt-seats">${t.seats.map(s=>`<span>Seat ${s}</span>`).join('')}</div>
+          <div style="clear:both"></div>
+          <div class="rbig" style="margin-top:8px"><span>Fare + service fee (${t.pay})</span><span>${fmt(t.total)}</span></div>
+          <div class="rbig tot"><span>${upcoming?'Status':'Status'}</span><span>${upcoming?'⏳ Upcoming':'✅ Completed'} </span></div>
+          ${upcoming?`<p class="tiny muted" style="margin-top:6px">${pol}</p>
+          <button class="btn sec" style="width:100%;margin-top:8px" data-bx="${t.id}">Cancel booking</button>`:''}
+          <div class="bt-perf"></div></div></div>`;}).join('');
+    $$('#busTickets [data-bx]').forEach(b=>b.onclick=()=>this.cancel(b.dataset.bx));
+  },
+  cancel(id){
+    const t=DB.busTickets.find(x=>x.id===id);if(!t)return;
+    const hrs=(t.depDate-Date.now())/36e5;
+    let refund=t.total;
+    if(hrs<=24){const fee=Math.max(50,Math.round(t.total*0.2));refund=t.total-fee;
+      UI.toast(`Cancelled — ${fmt(refund)} refunded (${fmt(fee)} fee)`,'err');}
+    else UI.toast(`Cancelled — full ${fmt(refund)} refunded to wallet`);
+    if(t.pay==='wallet'||refund>0){DB.wallet+=refund;
+      DB.tx.unshift({id:uid(),t:`Bus refund ${t.to} (${t.ref})`,a:refund,d:Date.now(),ic:'i-cal'});}
+    DB.busTickets=DB.busTickets.filter(x=>x.id!==id);saveDB();SND.tick();this.renderTickets();
+  }
+};
+</script>

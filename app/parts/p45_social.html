@@ -1,0 +1,318 @@
+<!-- ===== PART 45 — v4.0.0: Social suite — Social (feed), Reels, Watch (videos), Music ===== -->
+<style>
+/* social feed */
+.socsheet{position:fixed;inset:0;background:var(--bg);z-index:220;display:none;flex-direction:column}
+.socsheet.on{display:flex}
+.sochead{background:var(--surface);padding:34px 16px 0;display:flex;align-items:center;gap:10px;z-index:3}
+.sochead .grow h2{font-size:17px}
+.soctabs{display:flex;background:var(--surface);padding:0 8px;gap:4px;border-bottom:2px solid var(--line)}
+.soctabs button{flex:1;padding:10px 6px;border:0;background:none;font-weight:800;font-size:12px;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-2px}
+.soctabs button.on{color:var(--blue);border-color:var(--blue)}
+.socbody{flex:1;overflow-y:auto;padding:10px 12px 90px}
+.socbody::-webkit-scrollbar{width:0}
+/* posts */
+.post{background:var(--surface);border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.post .phead{display:flex;gap:10px;align-items:center;padding:10px 12px}
+.post .pav{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 38px}
+.post .ptxt{padding:0 14px 10px;font-size:13.5px;line-height:1.5}
+.post .pmedia{height:210px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative;overflow:hidden}
+.post .pmedia .pmv{position:absolute;inset:0;opacity:.25}
+.post .pacts{display:flex;border-top:1px solid var(--line)}
+.post .pacts button{flex:1;padding:10px 0;border:0;background:none;font-weight:700;font-size:12px;color:var(--muted)}
+.post .pacts button.on{color:#E5484D}
+.post .pacts button.cmt.on{color:var(--blue)}
+.pcm{padding:8px 14px 12px;background:var(--surface2);margin:0 10px 10px;border-radius:12px;font-size:12px}
+.pcm .c{margin-bottom:4px}
+.pcm .c b{font-size:11px}
+/* composer */
+.soccomposer{position:sticky;bottom:0;background:var(--surface);padding:10px 12px;border-top:1px solid var(--line);display:none}
+.soccomposer.on{display:block}
+/* reels grid */
+.iggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.igcell{aspect-ratio:9/14;background:linear-gradient(140deg,hsl(var(--h) 70% 55%),hsl(calc(var(--h) + 60) 65% 40%));display:flex;align-items:flex-end;padding:8px;color:#fff;font-size:11px;font-weight:800;position:relative;overflow:hidden}
+.igcell .igv{position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.28),transparent 55%)}
+.igcell .igplay{position:absolute;top:8px;right:8px;font-size:13px}
+/* video rows */
+.vidrow{display:flex;gap:10px;background:var(--surface);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.vidrow .vthumb{width:150px;height:100px;flex:0 0 150px;position:relative;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff}
+.vidrow .vinfo{padding:8px 10px}
+.vidrow .vinfo h4{font-size:13px}
+.vidrow .vinfo p{font-size:11px;color:var(--muted);margin-top:4px}
+.vbadge{position:absolute;bottom:5px;right:5px;background:rgba(0,0,0,.75);color:#fff;font-size:9.5px;padding:2px 6px;border-radius:6px;font-weight:800}
+/* music player */
+.muswrap{padding-bottom:20px}
+.musart{width:190px;height:190px;border-radius:26px;margin:14px auto;display:flex;align-items:center;justify-content:center;font-size:70px;
+  background:linear-gradient(140deg,hsl(var(--h) 80% 60%),hsl(calc(var(--h) + 50) 70% 45%));box-shadow:0 20px 44px -14px hsl(var(--h) 80% 50% / .55);transition:transform .5s}
+.musart.spin{animation:muspin 7s linear infinite}
+@keyframes muspin{to{transform:rotate(360deg)}}
+.musinfo{text-align:center}
+.musbar{width:82%;margin:10px auto;display:flex;align-items:center;gap:8px}
+.musbar input{flex:1}
+.musctl{display:flex;justify-content:center;align-items:center;gap:18px;margin:12px 0}
+.musctl button{border:0;background:none;font-size:26px;cursor:pointer}
+.musctl .big{font-size:52px}
+.muslist .mrow{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:14px;margin-bottom:6px;background:var(--surface);cursor:pointer}
+.muslist .mrow.on{background:linear-gradient(90deg,rgba(46,144,250,.18),rgba(201,182,255,.12));outline:1.5px solid var(--blue)}
+.muslist .mic{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.viz{display:flex;align-items:flex-end;gap:3px;height:34px;justify-content:center;margin-top:8px}
+.viz i{width:4px;background:var(--blue);border-radius:3px;animation:viz .7s ease-in-out infinite alternate}
+@keyframes viz{from{height:6px}to{height:30px}}
+</style>
+
+<!-- ===== SOCIAL SUITE sheet ===== -->
+<div class="socsheet" id="socWrap">
+  <div class="sochead">
+    <button class="ibtn" id="socBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2 id="socTitle">Social</h2><p class="tiny muted" id="socSub">posts, reels, videos & music</p></div>
+    <button class="ibtn" id="socCompose" style="background:var(--surface2)">✏️</button>
+  </div>
+  <div class="soctabs" id="socTabs">
+    <button class="on" data-t="feed">📰 Feed</button>
+    <button data-t="reels">🎬 Reels</button>
+    <button data-t="watch">📺 Watch</button>
+    <button data-t="music">🎵 Music</button>
+  </div>
+  <div class="socbody" id="socBody"></div>
+</div>
+
+<!-- compose dialog handled via DIALOGS.generic -->
+
+<script>
+/* ============================================================
+   SOCIAL — Facebook-ish feed, Instagram-ish reels, YouTube-ish
+   watch list, and a real WebAudio music player with visualizer.
+   ============================================================ */
+const SOCIAL={
+  tab:'feed',posts:[
+    {id:'p1',who:'KTM Coffee Club',av:'☕',hue:30,t:'Ktm aaya chai πine wale: our Durbar Marg roastery is pouring FREE filter coffee till 4pm. Yes, FREE. Gadi. (Say "Zride sent me") 🚗☕',emoji:'☕',bg:'linear-gradient(140deg,#C69C6D,#6B4226)',likes:231,cmts:[{w:'Anish',t:'finally coffee inflation ka answer 😂'},{w:'Maya',t:'omw, matcha tho? 🌿'}],mood:'☕'},
+    {id:'p2',who:'Anish K. Hardware',av:'🔧',hue:15,t:'PSA: load shedding is back?? Generator sales up 300% this week. We stock 2kVA silent gens, wiring kit free with every purchase. Teku, 2nd gate left.',emoji:'🛠️',bg:'linear-gradient(140deg,#8B9A9A,#2F4F4F)',likes:45,cmts:[{w:'Kiran',t:'taxi life = generator life'}]},
+    {id:'p3',who:'Bhaktapur Heritage Walk',av:'🏯',hue:350,t:'Sunrise 5:52am tomorrow at Nagarkot viewpoint. We leave from Sankhamul 4:30am. Rs 1200 incl breakfast + nyatapola selfie tax (kidding). Book via Zride → Tours.',emoji:'🌄',bg:'linear-gradient(140deg,#FF7E5F,#FEB47B)',likes:812,cmts:[{w:'Roshan',t:'the viewpoint never disappoints 🏔️'},{w:'Sarah',t:'count me in, day 13 in KTM! 🎒'}]},
+    {id:'p4',who:'Aashika',av:'👧',hue:340,t:'3 night shifts in a row + a patient who called me "didi" and gave me a mandarin 🍊 best job in the world 10/10 (my feet say 2/10)',emoji:'🍊',bg:'linear-gradient(140deg,#FFA3C2,#C9B6FF)',likes:129,cmts:[{w:'Gita',t:'nurses are heroes yaar 🙏'}]},
+    {id:'p5',who:'Thamel Live Music',av:'🎸',hue:210,t:'Friday open mic — bring guitars, bring courgage (typo intended, brings luck). Rs 300 entry, momo on the house. Jhamsikhel backyard.',emoji:'🎸',bg:'linear-gradient(140deg,#4ECDC4,#556270)',likes:76,cmts:[{w:'Nima',t:'might bring the beats 🎧'}]}
+  ],
+  myPosts:[],
+  reels:[
+    {id:'r1',who:'Prerana',av:'👩‍🎓',h:280,t:'I can\'t stop this feeling | cover',len:'0:34'},
+    {id:'r2',who:'Maya',av:'📱',h:310,t:'thrift haul — Rs 900 full fit 🧵',len:'0:58'},
+    {id:'r3',who:'Asmi',av:'👩‍🎤',h:300,t:'Lazimpat balcony cover: Resham',len:'1:12'},
+    {id:'r4',who:'Hari',av:'👴',h:35,t:'kite flying champion 1974 🪁',len:'0:21'},
+    {id:'r5',who:'Tenzin',av:'🧑‍🍳',h:20,t:'momo folding speedrun 48 in 60s 🥟',len:'0:47'},
+    {id:'r6',who:'Deepak',av:'🎙️',h:60,t:'evening drive through KTM traffic 🚕',len:'2:05'},
+    {id:'r7',who:'Nisha',av:'👧',h:330,t:'gap year diaries ep 3: chiya pasal',len:'0:39'},
+    {id:'r8',who:'Prakash',av:'🧐',h:210,t:'why Tinkune junction floods 🌧️',len:'1:30'},
+    {id:'r9',who:'Bibek',av:'👨‍💻',h:220,t:'coding at a chiyakothi hits different',len:'0:52'}
+  ],
+  watch:[
+    {id:'v1',who:'KTM Street Food',av:'🍜',h:25,t:'48 hours eating Newari food in Kathmandu (I gained 2kg)',views:'112K views',age:'2 weeks ago',len:'24:18',em:'🍛'},
+    {id:'v2',who:'Himal Vlogs',av:'🏔️',h:190,t:'Nagarkot sunrise hike — 4am club, no filter needed',views:'48K views',age:'1 month ago',len:'12:04',em:'🌄'},
+    {id:'v3',who:'KTM DJ',av:'🎧',h:300,t:'MIX: Nepali lo-fi for rainy evenings (1hr study/work)',views:'301K views',age:'3 months ago',len:'58:12',em:'🎚️'},
+    {id:'v4',who:'KTM Explorer',av:'🚕',h:120,t:'Riding a tempo from Kalanki to Airport in peak hour traffic',views:'87K views',age:'1 week ago',len:'18:33',em:'🚕'},
+    {id:'v5',who:'Sunita Bakes',av:'👩‍🍳',h:5,t:'Croissant from scratch — 3am bakery secrets',views:'256K views',age:'2 months ago',len:'09:47',em:'🥐'},
+    {id:'v6',who:'Nepal Nature',av:'🇳🇵',h:140,t:'One-horned rhino morning walk — Chitwan safaris',views:'412K views',age:'5 days ago',len:'15:22',em:'🦏'}
+  ],
+  /* music engine — WebAudio synth tracks */
+  tracks:[
+    {id:'m1',t:'Monsoon in KTM',a:'DJ Nima',h:190,em:'🌧️',bpm:76,scale:[0,3,5,7,10],root:196},
+    {id:'m2',t:'Momo Dreams',a:'Sunita & The Ovens',h:5,em:'🥟',bpm:104,scale:[0,2,4,7,9],root:220},
+    {id:'m3',t:'Himal Wind',a:'Roshan Acoustic',h:140,em:'🏔️',bpm:60,scale:[0,2,3,7,8],root:174.6},
+    {id:'m4',t:'Festival Lights',a:'Prerana Pop',h:280,em:'✨',bpm:118,scale:[0,2,4,7,11],root:246.9},
+    {id:'m5',t:'Ring Road Nights',a:'KTM Lofi Collective',h:220,em:'🌃',bpm:84,scale:[0,3,5,7,10],root:207.7},
+    {id:'m6',t:'Chiya Break',a:'Gita & Oldies',h:45,em:'☕',bpm:92,scale:[0,2,3,5,7],root:233.1}
+  ],
+  cur:null,playing:false,step:0,seq:null,vizT:null,
+
+  open(tab){
+    $('socWrap').classList.add('on');
+    this.tab=tab||this.tab;this.paintTabs();this.render();
+  },
+  close(){ $('socWrap').classList.remove('on'); this.stopMusic(); },
+  paintTabs(){$$('#socTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===this.tab));
+    $('socTitle').textContent={feed:'Social',reels:'Reels',watch:'Watch',music:'Music'}[this.tab];
+    $('socSub').textContent={feed:'posts from people & pages you follow',reels:'short videos from KTM creators',watch:'videos worth your evening',music:'synth radio — plays offline'}[this.tab];},
+
+  render(){
+    const b=$('socBody');
+    if(this.tab==='feed')b.innerHTML=this.renderFeed();
+    else if(this.tab==='reels')b.innerHTML=this.renderReels();
+    else if(this.tab==='watch')b.innerHTML=this.renderWatch();
+    else b.innerHTML=this.renderMusic();
+    this.bindBody();
+  },
+
+  /* ---------- FEED ---------- */
+  renderFeed(){
+    const all=[...this.myPosts,...this.posts];
+    return all.map(p=>`
+      <div class="post" data-p="${p.id}">
+        <div class="phead"><div class="pav" style="background:hsl(${p.hue} 65% 55%)">${p.av}</div>
+          <div class="grow"><h4 style="font-size:13px">${esc(p.who)}</h4><p class="tiny muted">${p.id[0]==='u'?'just now':'2h • Kathmandu'}</p></div>
+          <button class="ibtn tiny" style="background:var(--surface2)">•••</button></div>
+        <div class="ptxt">${esc(p.t)}</div>
+        <div class="pmedia" style="background:${p.bg||'var(--surface2)'}"><span>${p.emoji||p.mood||'💬'}</span></div>
+        <div class="row" style="padding:8px 14px 0"><span class="tiny muted">❤️ ${p.likes} • 💬 ${p.cmts.length}</span></div>
+        <div class="pacts">
+          <button data-a="like" class="${p.liked?'on':''}">❤️ ${p.liked?'Liked':'Like'}</button>
+          <button data-a="cmt" class="cmt">💬 Comment</button>
+          <button data-a="share">↗ Share</button>
+        </div>
+        <div class="pcm" style="display:none" data-cmts>
+          ${p.cmts.map(c=>`<div class="c"><b>${esc(c.w)}</b> ${esc(c.t)}</div>`).join('')}
+          <input class="field" style="margin:6px 0 0" placeholder="Write a comment…" data-cin>
+        </div>
+      </div>`).join('');
+  },
+  renderReels(){
+    return `<div style="margin-bottom:10px" class="row"><span class="tiny muted">tap a reel to play</span></div>
+    <div class="iggrid">${this.reels.map(r=>`
+      <div class="igcell" style="--h:${r.h}" data-r="${r.id}">
+        <div class="igv"></div><span class="igplay">▶ ${r.len}</span>
+        <span style="position:relative">${esc(r.t.length>26?r.t.slice(0,26)+'…':r.t)}</span></div>`).join('')}</div>`;
+  },
+  renderWatch(){
+    return this.watch.map(v=>`
+      <div class="vidrow" data-v="${v.id}">
+        <div class="vthumb" style="background:linear-gradient(140deg,hsl(${v.h} 70% 55%),hsl(${(v.h+40)%360} 65% 38%))">
+          <span>${v.em}</span><span class="vbadge">${v.len}</span></div>
+        <div class="vinfo"><h4>${esc(v.t)}</h4><p>${esc(v.who)}</p><p>${v.views} • ${v.age}</p></div>
+      </div>`).join('')+`<p class="tiny muted center">Streaming demo rows — full player lands with Watch v2</p>`;
+  },
+
+  /* ---------- MUSIC (real WebAudio) ---------- */
+  renderMusic(){
+    const t=this.cur||this.tracks[0];
+    return `<div class="muswrap">
+      <div class="musart" id="musArt" style="--h:${t.h}">${t.em}</div>
+      <div class="musinfo"><h3>${esc(t.t)}</h3><p class="tiny muted">${esc(t.a)} • synth radio</p></div>
+      <div class="musbar"><span class="tiny muted" id="musT0">0:00</span><input type="range" id="musSeek" min="0" max="100" value="0" style="accent-color:var(--blue)"><span class="tiny muted" id="musT1">∞</span></div>
+      <div class="viz" id="musViz">${'<i></i>'.repeat(16)}</div>
+      <div class="musctl">
+        <button id="musPrev">⏮</button>
+        <button class="big" id="musPlay">${this.playing?'⏸':'▶️'}</button>
+        <button id="musNext">⏭</button>
+      </div>
+      <div class="sect">Up next</div>
+      <div class="muslist">${this.tracks.map(x=>`
+        <div class="mrow ${x.id===t.id?'on':''}" data-m="${x.id}"><div class="mic" style="background:hsl(${x.h} 65% 55%)">${x.em}</div>
+        <div class="grow"><h4 style="font-size:13px">${esc(x.t)}</h4><p class="tiny muted">${esc(x.a)}</p></div>${x.id===t.id?'<span class="tag on">now</span>':''}</div>`).join('')}</div>
+    </div>`;
+  },
+
+  /* music engine: step sequencer over pentatonic-ish scales */
+  playTrack(id){
+    this.cur=this.tracks.find(t=>t.id===id)||this.tracks[0];
+    this.playing=true;this.step=0;
+    this.stopSeq();
+    const t=this.cur;
+    const beat=60/t.bpm;
+    this.seq=setInterval(()=>{
+      if(!this.playing)return;
+      const s=this.step++;
+      /* melody: wander the scale */
+      if(s%2===0){
+        const deg=t.scale[(s/2)%t.scale.length];
+        const f=t.root*Math.pow(2,deg/12)*(Math.random()<.25?2:1);
+        SND.tone(f,beat*.9,0,.16,'triangle');
+      }
+      /* bass every 4 beats */
+      if(s%4===0)SND.tone(t.root/2,beat*1.6,0,.2,'sine');
+      /* hat */
+      if(s%2===1)SND.tone(6800,.03,0,.05,'square');
+      /* kick */
+      if(s%8===0)SND.tone(70,.12,0,.3,'sine');
+      if(s%8===4)SND.tone(72,.09,0,.22,'sine');
+      this.viz();
+    },beat*1000/2*2);
+    $('musPlay').textContent='⏸';$('musArt').classList.add('spin');
+  },
+  stopSeq(){if(this.seq){clearInterval(this.seq);this.seq=null;}},
+  pause(){this.playing=false;this.stopSeq();
+    const p=$('musPlay');if(p)p.textContent='▶️';const a=$('musArt');if(a)a.classList.remove('spin');},
+  stopMusic(){this.pause();},
+  viz(){
+    const bars=$$('#musViz i');if(!bars.length)return;
+    bars.forEach(b=>b.style.height=rnd(5,30)+'px');
+  },
+
+  bindBody(){
+    /* feed */
+    $$('#socBody .post').forEach(el=>{
+      const p=[...this.posts,...this.myPosts].find(x=>x.id===el.dataset.p);
+      el.querySelectorAll('[data-a]').forEach(btn=>btn.onclick=()=>{
+        if(btn.dataset.a==='like'){p.liked=!p.liked;p.likes+=p.liked?1:-1;SND.tick();this.render();}
+        if(btn.dataset.a==='cmt'){const c=el.querySelector('[data-cmts]');c.style.display=c.style.display==='none'?'block':'none';}
+        if(btn.dataset.a==='share'){UI.toast('Post link copied 📋');SND.tick();}
+      });
+      const cin=el.querySelector('[data-cin]');
+      if(cin)cin.onkeydown=e=>{if(e.key==='Enter'&&cin.value.trim()){
+        p.cmts.push({w:DB.name||'You',t:cin.value.trim()});this.render();SND.tick();
+        /* a local replies to your comment like a human */
+        const who=pick(KTM_LIVE.online);
+        setTimeout(()=>{p.cmts.push({w:who.name,t:NPCB.reply(who.id,cin.value,{userName:DB.name||''}).bubbles[0]});if(this.tab==='feed')this.render();},rnd(2500,6000));
+      }};
+    });
+    /* reels */
+    $$('#socBody .igcell').forEach(el=>el.onclick=()=>{
+      const r=this.reels.find(x=>x.id===el.dataset.r);
+      const box=DIALOGS.generic('🎬 '+r.who,`
+        <div style="height:300px;border-radius:18px;background:linear-gradient(160deg,hsl(${r.h} 75% 55%),hsl(${(r.h+50)%360} 70% 38%));display:flex;align-items:center;justify-content:center;font-size:80px">${r.em||'🎬'}</div>
+        <p class="small center" style="margin-top:8px">${esc(r.t)}</p>
+        <div class="row" style="justify-content:space-around;margin-top:10px">
+          <button class="btn ghost" style="padding:10px 16px">❤️ ${rndi(400,9000)}</button>
+          <button class="btn ghost" style="padding:10px 16px">💬</button>
+          <button class="btn ghost" style="padding:10px 16px">↗</button>
+        </div>`);
+      box.querySelectorAll('.btn').forEach(b=>b.onclick=()=>{SND.tick();UI.closeDialog();});
+      SND.tick();
+    });
+    /* watch */
+    $$('#socBody .vidrow').forEach(el=>el.onclick=()=>{
+      const v=this.watch.find(x=>x.id===el.dataset.v);
+      DIALOGS.generic(v.em+' '+v.who,`
+        <div style="height:200px;border-radius:16px;background:linear-gradient(160deg,hsl(${v.h} 70% 55%),hsl(${(v.h+40)%360} 65% 40%));display:flex;align-items:center;justify-content:center;font-size:64px">${v.em}</div>
+        <h4 style="margin-top:10px">${esc(v.t)}</h4>
+        <p class="tiny muted">${v.views} • ${v.age} • ${v.len}</p>
+        <button class="btn yellow" style="width:100%;margin-top:10px" id="vdPlay">▶ Play now</button>`);
+      $('vdPlay').onclick=()=>{UI.closeDialog();this.open('music');};
+      SND.tick();
+    });
+    /* music */
+    const mp=$('musPlay');if(mp)mp.onclick=()=>{
+      if(this.playing){this.pause();}
+      else{this.playTrack((this.cur||this.tracks[0]).id);this.renderMusicBind();}
+    };
+    const mn=$('musNext');if(mn)mn.onclick=()=>{const i=this.tracks.indexOf(this.cur||this.tracks[0]);
+      this.playTrack(this.tracks[(i+1)%this.tracks.length].id);this.render();this.renderMusicBind();};
+    const mpr=$('musPrev');if(mpr)mpr.onclick=()=>{const i=this.tracks.indexOf(this.cur||this.tracks[0]);
+      this.playTrack(this.tracks[(i-1+this.tracks.length)%this.tracks.length].id);this.render();this.renderMusicBind();};
+    $$('#socBody .mrow').forEach(el=>el.onclick=()=>{this.playTrack(el.dataset.m);this.render();this.renderMusicBind();});
+  },
+  renderMusicBind(){this.bindBody();},
+
+  compose(){
+    const box=DIALOGS.generic('✏️ New post',`
+      <div class="field"><input id="cmpTxt" placeholder="What\'s happening in Kathmandu?"></div>
+      <div class="chiprow" id="cmpEmojis">${['☕','🏔️','🍛','🎉','🌧️','🚕','🎶','🔥'].map(e=>`<span class="tag">${e}</span>`).join('')}</div>
+      <button class="btn yellow" style="width:100%;margin-top:10px" id="cmpGo">Post it</button>`);
+    $$('#cmpEmojis .tag').forEach(t=>t.onclick=()=>{
+      $$('#cmpEmojis .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');SND.tick();});
+    $('cmpGo').onclick=()=>{
+      const txt=$('cmpTxt').value.trim();if(!txt){UI.toast('Say something first 🙂','err');return;}
+      const em=($$('#cmpEmojis .tag.on')[0]||{textContent:'💬'}).textContent;
+      this.myPosts.unshift({id:'u'+uid(),who:(DB.name||'You')+' (you)',av:'🙂',hue:200,t:txt,emoji:em,
+        bg:'linear-gradient(140deg,hsl(200 70% 55%),hsl(260 65% 45%))',likes:0,liked:false,cmts:[]});
+      UI.closeDialog();this.tab='feed';this.paintTabs();this.render();
+      UI.toast('Posted to your feed ✨');
+      /* locals react like humans */
+      const who=pick(KTM_LIVE.online);
+      setTimeout(()=>{const p=this.myPosts[0];if(p){p.cmts.push({w:who.name,t:NPCB.reply(who.id,txt,{userName:DB.name||''}).bubbles[0]});if(this.tab==='feed')this.render();}},rnd(3000,7000));
+    };
+  },
+
+  bind(){
+    $('socBack').onclick=()=>this.close();
+    $('socCompose').onclick=()=>this.compose();
+    $$('#socTabs button').forEach(b=>b.onclick=()=>{this.tab=b.dataset.t;this.paintTabs();this.render();SND.tick();});
+  },
+  init(){this.bind();}
+};
+</script>

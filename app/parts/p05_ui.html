@@ -1,0 +1,231 @@
+<script>
+/* ============================================================
+   UI framework + map engine
+   ============================================================ */
+const UI={
+  stack:[], dlgOpen:null,
+  toast(msg,type='ok'){const t=document.createElement('div');t.className='toast '+type;
+    t.innerHTML=`<svg class="ic sm"><use href="#${type==='err'?'i-alert':'i-check'}"/></svg><span>${msg}</span>`;
+    $('toasts').appendChild(t);SND.tick();
+    setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),450);},2600);},
+  show(id){$$('.screen').forEach(s=>s.classList.remove('show'));$(id).classList.add('show');},
+  hide(id){$(id).classList.remove('show');},
+  openSheet(id){this.closeSheets();$(id).classList.add('up');this.stack.push(id);this._mapBottom(id);},
+  closeSheet(id){$(id).classList.remove('up');this.stack=this.stack.filter(s=>s!==id);this._mapBottom();},
+  closeSheets(){this.stack.forEach(s=>$(s).classList.remove('up'));this.stack=[];this._mapBottom();},
+  _mapBottom(){const top=this.stack[this.stack.length-1];const el=top?$(top):null;
+    const h=el?Math.min(el.getBoundingClientRect().height,window.innerHeight*0.6):0;
+    document.documentElement.style.setProperty('--bsh',h+'px');},
+  dialog(id){$$('.dlg').forEach(d=>d.classList.remove('open'));$(id).classList.add('open');this.dlgOpen=id;},
+  closeDialog(){$$('.dlg').forEach(d=>d.classList.remove('open'));this.dlgOpen=null;},
+  ic(name,cls=''){return `<svg class="ic ${cls}"><use href="#${name}"/></svg>`;},
+  drawer(open){$('drawer').classList.toggle('open',open);},
+  theme(dark){document.body.classList.toggle('dark',dark);DB.settings.dark=dark;saveDB();
+    ['tglDark','tglDarkDrawer'].forEach(id=>$(id).classList.toggle('on',dark));
+    if(typeof MAP!=='undefined'&&MAP.map)MAP.retile();}
+};
+
+/* ---------- global runtime state ---------- */
+const S={userPos:{lat:27.7172,lng:85.3240},role:'rider',activePromo:null,
+  planned:null,trip:null,drv:null,drivers:[],userMarker:null,myLocMarker:null,geoWatch:null};
+
+/* ---------- MAP ---------- */
+const MAP={
+  L:null,map:null,routeLine:null,routeShade:null,pickupMk:null,destMk:null,stopMk:null,carMks:new Map(),
+  tileIdx:0,tileLayer:null,
+  addTiles(){ // current provider; after 4 tile errors, fall through to the next one
+    const t=CFG.TILES[Math.min(this.tileIdx,CFG.TILES.length-1)];
+    if(this.tileLayer)this.map.removeLayer(this.tileLayer);
+    this.tileLayer=L.tileLayer(DB.settings.dark&&t.darkUrl?t.darkUrl:t.url,
+      {maxZoom:19,subdomains:t.sub||'abc',attribution:t.attr}).addTo(this.map);
+    let errs=0;
+    this.tileLayer.on('tileerror',()=>{errs++;
+      if(errs>=4&&this.tileIdx<CFG.TILES.length-1){this.tileIdx++;this.addTiles();}});
+  },
+  retile(){if(this.map)this.addTiles();}, // re-render on light/dark toggle
+  init(){
+    this.map=L.map('map',{zoomControl:false,attributionControl:true,preferCanvas:true}).setView(CFG.CENTER,12.6);
+    this.tileIdx=0;this.addTiles();
+    this.map.attributionControl.setPrefix('Leaflet');
+    // Kathmandu service boundary (centralised config — expand via CFG.CITIES)
+    this.areaCircle=L.circle([CFG.SERVICE_AREA.lat,CFG.SERVICE_AREA.lng],
+      {radius:CFG.SERVICE_AREA.radiusKm*1000,color:'#2E90FA',weight:1.5,dashArray:'6 8',fill:false,interactive:false}).addTo(this.map);
+    // pins
+    this.pickupMk=L.marker(CFG.CENTER,{icon:this.pinIcon('pickup'),zIndexOffset:900}).addTo(this.map);
+    this.pickupMk.hide=L.Marker.prototype.hide||function(){};
+    this.hideAll();
+    this.map.on('click',e=>{
+      if(S.pickOnMap){const pk=S.pickOnMap;S.pickOnMap=null;S.planningMode=false;$('backChip').classList.remove('show');
+        GEO.reverse(e.latlng.lat,e.latlng.lng).then(p=>pk.cb(p,e.latlng));return;}
+      if(S.saveMapPos){Screens.saveMapPin(e.latlng);return;}
+      if(S.role==='rider'&&!S.trip&&S.planningMode){
+        Rider.setPickup(e.latlng);
+        S.planningMode=false;$('backChip').classList.remove('show');
+      }
+    });
+    this.map.on('movestart',()=>{});
+  },
+  pinIcon(kind){
+    const html=kind==='pickup'
+      ?`<div class="mk-pin" style="width:22px;height:22px;background:#14181D;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>`
+      :kind==='stop'
+      ?`<div class="mk-pin" style="width:20px;height:20px;background:#2E90FA;border:3px solid #fff;border-radius:4px;transform:rotate(45deg);box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>`
+      :`<div class="mk-pin" style="width:22px;height:22px;background:${'linear-gradient(140deg,#FFD200,#FFB300)'};border:3px solid #14181D;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>`;
+    return L.divIcon({html,className:'',iconSize:[22,22],iconAnchor:[11,22]});
+  },
+  userIcon(){return L.divIcon({html:'<div class="user-dot"></div>',className:'',iconSize:[18,18],iconAnchor:[9,9]});},
+  carIcon(color,kind='car'){
+    const ico=kind==='van'||kind==='box'?'i-van':kind==='moto'?'i-moto':kind==='cycle'?'i-cycle':'i-car';
+    return L.divIcon({html:`<div class="car-mk idle"><div class="carbody" style="border-color:${color||'#8A93A3'}">${UI.ic(ico)}</div></div>`,className:'',iconSize:[34,34],iconAnchor:[17,17]});
+  },
+  carIconActive(kind){
+    const ico=kind==='van'?'i-van':kind==='moto'?'i-moto':kind==='cycle'?'i-cycle':'i-car';
+    return L.divIcon({html:`<div class="car-mk"><div class="carbody">${UI.ic(ico)}</div></div>`,className:'',iconSize:[34,34],iconAnchor:[17,17]});
+  },
+  drawRoute(coords){this.clearRoute();
+    this.routeShade=L.polyline(coords,{color:'#14181D',weight:9,opacity:.25}).addTo(this.map);
+    this.routeLine=L.polyline(coords,{color:'#FFD200',weight:5,opacity:.95,lineCap:'round'}).addTo(this.map);},
+  clearRoute(){[this.routeLine,this.routeShade].forEach(l=>{if(l)this.map.removeLayer(l);});this.routeLine=this.routeShade=null;},
+  setPickup(latlng){if(this.pickupMk){this.pickupMk.setLatLng(latlng);this.pickupMk._icon&&(this.pickupMk._icon.style.display='');}},
+  setDest(latlng){if(!this.destMk){this.destMk=L.marker(latlng,{icon:this.pinIcon('dest'),zIndexOffset:900}).addTo(this.map);}else{this.destMk.setLatLng(latlng);}
+    if(this.destMk._icon)this.destMk._icon.style.display='';},
+  setStop(latlng){if(!this.stopMk){this.stopMk=L.marker(latlng,{icon:this.pinIcon('stop'),zIndexOffset:890}).addTo(this.map);}else{this.stopMk.setLatLng(latlng);}
+    if(this.stopMk._icon)this.stopMk._icon.style.display='';},
+  hideAll(){['pickupMk','destMk','stopMk'].forEach(k=>{const m=this[k];if(m&&m._icon)m._icon.style.display='none';});this.clearRoute();},
+  fitRoute(coords,pad=70){try{this.map.fitBounds(L.latLngBounds(coords),{padding:[pad,pad]});}catch(e){}},
+  fly(pos,z=14.5){this.map.flyTo([pos.lat,pos.lng],z,{duration:.8});},
+  carMarker(d){ // create/update idle driver marker
+    let m=this.carMks.get(d.id);
+    if(!m){m=L.marker([d.lat,d.lng],{icon:this.carIcon(d.color,d.kind),zIndexOffset:600,interactive:false}).addTo(this.map);this.carMks.set(d.id,m);}
+    m.setLatLng([d.lat,d.lng]);
+    if(m._icon){const b=m._icon.querySelector('.carbody');if(b)b.style.transform=`rotateZ(${d.brg||0}deg)`;}
+    return m;},
+  removeCar(id){const m=this.carMks.get(id);if(m){this.map.removeLayer(m);this.carMks.delete(id);}},
+  clearCars(){this.carMks.forEach(m=>this.map.removeLayer(m));this.carMks.clear();},
+  animate({marker,coords,targetSecs,onTick,onArrive,line=false,startFrac=0}){
+    const t0=Date.now();let done=false;const self=this;
+    let shade=null;
+    if(line){shade=L.polyline(coords,{color:'#2E90FA',weight:4,opacity:.6,dashArray:'2 8'}).addTo(this.map);}
+    const span=1-startFrac;
+    const iv=setInterval(()=>{
+      const el=(Date.now()-t0)/1000;let f=startFrac+span*(el/targetSecs);
+      if(f>=1&&!done){done=true;clearInterval(iv);
+        const l=coords[coords.length-1];marker.setLatLng(l);if(shade)self.map.removeLayer(shade);
+        onArrive&&onArrive();return;}
+      const p=pointAt(coords,clamp(f,0,1));
+      marker.setLatLng([p.lat,p.lng]);
+      if(marker._icon)marker._icon.style.transform=marker._icon.style.transform.replace(/ rotateZ\([^)]*\)/g,'')+' rotateZ('+p.brg+'deg)';
+      onTick&&onTick({f,remaining:(1-f)*targetSecs,p});
+    },120);
+    return {stop(){done=true;clearInterval(iv);if(shade)self.map.removeLayer(shade);}};
+  }
+};
+
+/* ---------- auth ---------- */
+const AUTH={
+  phone:'',
+  init(){
+    $('authSend').onclick=()=>{
+      const v=$('authPhone').value.replace(/\D/g,'');
+      if(v.length<9){UI.toast('Enter a valid phone number','err');return;}
+      this.phone=v;const n=v.length>=10? '+'+(v.startsWith('0')?'977'+v.slice(1):v):'+977'+v;
+      $('authPhoneEcho').textContent=n;
+      $('authStep1').style.display='none';$('authStep2').style.display='';SND.ping();
+      UI.toast('Verification code sent to your phone');
+    };
+    $('authBack').onclick=()=>{$('authStep2').style.display='none';$('authStep1').style.display='';};
+    $('authVerify').onclick=()=>{
+      const c=$('authOtp').value;
+      if(c.length!==4){UI.toast('Enter the 4-digit code','err');return;}
+      DB.phone='+'+(this.phone.startsWith('0')?'977'+this.phone.slice(1):this.phone);
+      DB.onboarded=true;saveDB();
+      $('authStep2').style.display='none';$('authStep3').style.display='';SND.done();
+    };
+    /* v4.1: role cards injected by ROLES.initAuth(); legacy buttons kept for fallback */
+    if(typeof ROLES!=='undefined'){ROLES.initAuth&&ROLES.initAuth();
+      const _f=this.finish.bind(this);
+      this.finish=function(role){
+        if(typeof ROLES!=='undefined'&&ROLES.pending){const r=ROLES.pending;ROLES.pending=null;ROLES.select(r);return;}
+        _f(role);};
+    }
+  },
+  finish(role){
+    if(!DB.name)DB.name=pick(FIRST)+' '+pick(LAST)[0]+'.';
+    saveDB();Boot.start(role);
+  }
+};
+
+/* ---------- drawer nav ---------- */
+const DRAWER={
+  nextRole(){return {rider:'driver',driver:'worker',worker:'rider'}[S.role];},
+  items(role){
+    const r=[
+      {id:'pool',ic:'i-user',t:'Zride Pool',s:'Share rides & split fares'},
+      {id:'bus',ic:'i-cal',t:'Bus tickets',s:'Kathmandu ⇄ Pokhara & more'},
+      {id:'tours',ic:'i-city',t:'Tours & day trips',s:'Guided packages & planner'},
+      {id:'plus',ic:'i-star',t:'Zride Plus & rewards',s:'Membership, tiers & referrals'},
+      {id:'activity',ic:'i-log',t:'My activity',s:'Food & shop orders, errands, services'},
+      {id:'wallet',ic:'i-wallet',t:'Wallet & payment',s:'Balance, cards, transactions'},
+      {id:'hist',ic:'i-log',t:'Your rides',s:'History & receipts'},
+      {id:'promos',ic:'i-tag',t:'Promotions',s:'Discounts & referral codes'},
+      {id:'saved',ic:'i-heart',t:'Saved places',s:'Home, work & custom'},
+      {id:'sched',ic:'i-cal',t:'Scheduled rides',s:DB.scheduled.length+' upcoming'},
+      {id:'safety',ic:'i-shield',t:'Safety',s:'SOS, trusted contacts'},
+      {id:'profile',ic:'i-user',t:'Profile',s:'Name, phone, rating'}
+    ];
+    const d=[
+      {id:'dearn',ic:'i-trend',t:'Earnings',s:'Payouts & daily stats'},
+      {id:'dprof',ic:'i-car',t:'Driver profile',s:'Vehicle, documents, ratings'},
+      {id:'hist',ic:'i-log',t:'Job history',s:'Completed orders'}
+    ];
+    const w=[
+      {id:'worker',ic:'i-tools',t:'Worker Hub',s:'Offers, tasks & earnings'},
+      {id:'wprof',ic:'i-gear',t:'Work preferences',s:'Skills, distance, vehicle'}
+    ];
+    const common=[
+      {id:'activity',ic:'i-log',t:'My activity',s:'Orders, errands & bookings'},
+      {id:'ach',ic:'i-star',t:'Achievements',s:'Points, badges & challenges'},
+      {id:'explore',ic:'i-city',t:'Explore 3D city',s:'Game-style Kathmandu map'},
+      {id:'business',ic:'i-store',t:'Business dashboard',s:'Manage your partner business'},
+      {id:'admin',ic:'i-shield',t:'Admin console',s:'Demo platform overview'},
+      {id:'settings',ic:'i-gear',t:'Settings',s:'Appearance, notifications'},
+      {id:'switch',ic:'i-power',t:'Switch to '+({rider:'Driver',driver:'Worker',worker:'Rider'})[this.nextRole()]+' mode',s:'One account, many roles'},
+      {id:'about',ic:'i-info',t:'About Zride',s:'v1.5.0 • Kathmandu edition'}
+    ];
+    if(role==='worker')return [...w,...r.filter(x=>['activity','wallet','safety','profile'].includes(x.id)),...common.filter(x=>!['activity'].includes(x.id))];
+    return role==='rider'?[...r,...common]:[...d,...common];
+  },
+  render(){
+    const role=S.role;
+    $('roleBadge').textContent={rider:'RIDER MODE',driver:'DRIVER MODE',worker:'WORKER MODE'}[role];
+    $('topWalletBal').textContent=fmt(DB.wallet);
+    $('topWallet').style.display=role==='rider'?'':'none';
+    const name=DB.name||'Zride User';
+    $('drawerName').textContent=name;$('drawerPhone').textContent=DB.phone||'+977 —';
+    const av=$('drawerAvatar');av.textContent=name[0]||'Z';av.style.background=`linear-gradient(140deg,${pick(AVATAR_COLORS)},${pick(AVATAR_COLORS)})`;
+    $('drawerNav').innerHTML=this.items(role).map(it=>`
+      <div class="lrow" data-nav="${it.id}"><div class="lic ${role==='driver'?'yellow':''}">${UI.ic(it.ic)}</div>
+      <div class="grow"><h4>${it.t}</h4><p>${it.s}</p></div>${UI.ic('i-chev','sm muted')}</div>`).join('');
+    $$('#drawerNav [data-nav]').forEach(el=>el.onclick=()=>{
+      UI.drawer(false);const id=el.dataset.nav;
+      if(id==='switch'){Boot.switchRole();return;}
+      if(id==='wallet'&&role==='rider')Screens.wallet();
+      else if(id==='worker')WORKER.enter();
+      else if(id==='wprof')WORKER.renderPrefs();
+      else if(id==='activity')ACTIVITY.open();
+      else if(id==='pool')POOL.open();
+      else if(id==='bus')BUS.open();
+      else if(id==='tours')TOURS.open();
+      else if(id==='plus')PERKS.open();
+      else if(id==='ach')GAME.open();
+      else if(id==='explore')EXPLORE.enter();
+      else if(id==='business')BIZ.open();
+      else if(id==='admin')ADMIN.open();
+      else if(id==='hist'&&role==='driver')Screens.hist(true);
+      else if(id==='dearn')Screens.dearn();
+      else if(id==='dprof')Screens.dprof();
+      else Screens[id]&&Screens[id]();
+    });
+  }
+};
+</script>

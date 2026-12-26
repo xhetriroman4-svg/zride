@@ -1,0 +1,183 @@
+<!-- ===== PART 33 — v3.0.0: Health — real OSM clinics, appointments, medicine reminders, Medical ID ===== -->
+<style>
+.hrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer}
+.dark .hrow{border-color:rgba(255,255,255,.07)}
+.hrow .hic{width:40px;height:40px;border-radius:13px;background:rgba(46,204,113,.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 40px}
+.medid{background:rgba(229,72,77,.08);border:1.5px solid rgba(229,72,77,.4);border-radius:16px;padding:13px}
+</style>
+
+<section class="screen" id="scr-health">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-health"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Health 🏥</h2><p class="small muted">Real clinics, appointments & reminders</p></div>
+  </div>
+  <div class="sbody">
+    <div class="seg" id="htSeg"><button class="on" data-s="near">🏥 Nearby</button><button data-s="appoint">📅 Appointments</button><button data-s="meds">💊 Medicine</button><button data-s="id">🆔 Medical ID</button></div>
+    <div id="htBody"></div>
+  </div>
+</section>
+
+<script>
+/* ================= HEALTH — OSM clinics + appointments + meds + ID ================= */
+const HEALTH={
+  seg:'near',
+  TYPES:[
+    {id:'hosp',t:'🏥 Hospitals',osm:'amenity=hospital'},
+    {id:'clinic',t:'🩺 Clinics',osm:'amenity=clinic'},
+    {id:'pharm',t:'💊 Pharmacies',osm:'amenity=pharmacy'},
+    {id:'dentist',t:'🦷 Dentists',osm:'amenity=dentist'},
+    {id:'blood',t:'🩸 Blood banks',osm:'healthcare=blood_donation|amenity=blood_bank'},
+    {id:'opto',t:'👓 Optometrists',osm:'healthcare=optometrist|shop=optician'},
+    {id:'vet',t:'🐾 Vets',osm:'amenity=veterinary'}],
+  init(){
+    $$('#htSeg button').forEach(b=>b.onclick=()=>{
+      $$('#htSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      this.seg=b.dataset.s;this.render();});
+    DB.meds=DB.meds||[];
+    DB.appoints=DB.appoints||[];
+    DB.medID=DB.medID||null;
+  },
+  open(){UI.show('scr-health');this.render();},
+  render(){
+    const el=$('htBody');
+    if(this.seg==='near'){
+      el.innerHTML='<div class="hscroll" id="htCats"></div><div id="htList"><p class="tiny muted">Pick a category…</div>';
+      $('htCats').innerHTML=this.TYPES.map(t=>`<span class="nbcat ${t.id==='hosp'?'on':''}" data-ht="${t.id}">${t.t}</span>`).join('');
+      $$('#htCats .nbcat').forEach(c=>c.onclick=()=>{this.htType=c.dataset.ht;this.loadNear();});
+      this.htType='hosp';this.loadNear();
+    }
+    else if(this.seg==='appoint')this.renderAppts();
+    else if(this.seg==='meds')this.renderMeds();
+    else this.renderID();
+  },
+  async loadNear(){
+    const t=this.TYPES.find(x=>x.id===this.htType);
+    $('htList').innerHTML='<p class="tiny muted">🔎 Searching OpenStreetMap…</p>';
+    // reuse CITY Overpass machinery
+    const parts=t.osm.split('|').map(x=>`nwr(around:5000,${S.userPos.lat.toFixed(5)},${S.userPos.lng.toFixed(5)})[${x}];`).join('');
+    const q=`[out:json][timeout:20];(${parts});out center tags 25;`;
+    let places=null;
+    for(let attempt=0;attempt<CITY.OVX.length&&!places;attempt++){
+      try{
+        const j=await CITY.ovFetch(CITY.OVX[(CITY._ovi+attempt)%CITY.OVX.length],q);
+        if(!j||!j.elements)throw 0;
+        places=j.elements.map(e=>{
+          const lat=e.lat??e.center?.lat,lng=e.lon??e.center?.lon;if(!lat)return null;
+          const tg=e.tags||{};
+          return {name:tg.name||'Unnamed '+t.id,phone:tg.phone,emerg:tg.emergency==='yes',
+            hrs:tg.opening_hours,lat,lng,dist:hav(S.userPos.lat,S.userPos.lng,lat,lng),live:true};}).filter(Boolean);
+        if(places.length)CITY._ovi=(CITY._ovi+attempt)%CITY.OVX.length;
+      }catch(e){}
+    }
+    if(!places||!places.length){
+      // fallback seeds
+      const F={hosp:[['Teaching Hospital, Maharajgunj',27.7210,85.3230,'24/7'],['Patan Hospital, Lagankhel',27.6660,85.3240,'24/7'],['TU Teaching Hospital',27.7210,85.3230,'24/7'],['Bir Hospital',27.7010,85.3150,'24/7'],['Kathmandu Model Hospital',27.6890,85.3340,'24 h']],
+        clinic:[['City Care Clinic, Baneshwor',27.6890,85.3370,'9–17'],['Sunrise Clinic, Thamel',27.7154,85.3128,'8–20']],
+        pharm:[['Sagarmatha Pharmacy, Boudha',27.7215,85.3620,'24h'],['Wellcare Pharmacy, Lazimpat',27.7230,85.3200,'8–22']],
+        dentist:[['Smile Dental, Durbar Marg',27.7130,85.3185,'10–18']],blood:[['Central Blood Bank, Kalimati',27.6960,85.3000,'9–15']],
+        opto:[['Vision Care Optics, New Road',27.7040,85.3110,'10–18']],vet:[['Mount Animal Clinic, Chabahil',27.7230,85.3450,'10–17']]}[this.htType]||[];
+      places=F.map(f=>({name:f[0],lat:f[1],lng:f[2],hrs:f[3],dist:hav(S.userPos.lat,S.userPos.lng,f[1],f[2]),live:false}));
+    }
+    places.sort((a,b)=>a.dist-b.dist);
+    $('htList').innerHTML=`<p class="tiny" style="margin:4px 0">${places.length} found ${places[0]&&places[0].live?'<span class="onlinebadge">LIVE OSM</span>':'(offline saved list)'}</p>`+
+      places.map((p,i)=>`
+      <div class="hrow" data-h="${i}">
+        <div class="hic">${t.id==='pharm'?'💊':'🏥'}</div>
+        <div class="grow"><h4 class="small b">${esc(p.name)}${p.emerg?' <span class="tag urgent">EMERGENCY</span>':''}</h4>
+        <p class="tiny muted">${p.dist.toFixed(1)} km • ${esc(p.hrs||'hours vary')}${p.phone?' • ☎ '+esc(p.phone):''}</p></div>
+        ${UI.ic('i-chev','sm muted')}</div>`).join('');
+    this._places=places;
+    $$('#htList .hrow').forEach(r=>r.onclick=()=>this.placeDetail(places[+r.dataset.h]));
+  },
+  placeDetail(p){
+    DIALOGS.generic('🏥 '+p.name,`
+      <p class="small muted">${p.dist.toFixed(1)} km from you • ${esc(p.hrs||'hours vary')}</p>
+      <div class="row" style="gap:8px;margin-top:12px">
+        <button class="btn ghost grow" id="hpCall">${p.phone?'☎ Call':'☎ Call (no phone listed)'}</button>
+        <button class="btn yellow grow" id="hpGo">🚕 Ride there</button>
+        <button class="btn ghost grow" id="hpBook">📅 Book</button></div>`);
+    $('hpCall').onclick=()=>{if(p.phone)location.href='tel:'+p.phone;else UI.toast('No phone on record — tap Ride');};
+    $('hpGo').onclick=()=>{UI.closeDialog();UI.hide('scr-health');
+      S.planned={pickup:{name:nearName(S.userPos.lat,S.userPos.lng),detail:'Current location',lat:S.userPos.lat,lng:S.userPos.lng},
+        dest:{name:p.name,detail:'Health facility',lat:p.lat,lng:p.lng},classId:'economy',distKm:p.dist,durMin:p.dist*3,surge:1,coords:null};
+      UI.show('scr-search');Rider.renderPlanSheet();};
+    $('hpBook').onclick=()=>this.book(p);
+  },
+  book(p){
+    DIALOGS.form('Appointment — '+p.name,[
+      {id:'apWhen',ph:'When (today 3pm, tomorrow…)',ic:'i-cal'},
+      {id:'apWhy',ph:'Reason (checkup, fever…)',ic:'i-file'}],
+      'You will get a confirmation here and a reminder 1 hour before.').then(v=>{
+      if(!v||!v.apWhen)return;
+      DB.appoints.unshift({id:uid(),place:p.name,when:v.apWhen,why:v.apWhy||'—',lat:p.lat,lng:p.lng,ts:Date.now(),status:'confirmed'});
+      saveDB();this.render();this.seg='appoint';
+      UI.toast('✅ Appointment booked — reminder set');
+      SND.done();
+    });
+  },
+  renderAppts(){
+    $('htBody').innerHTML=(DB.appoints||[]).length?DB.appoints.map(a=>`
+      <div class="jobcard"><div class="jtop"><h4>${esc(a.place)}</h4>
+      <span class="tag">${a.status.toUpperCase()}</span></div>
+      <p class="tiny muted">📅 ${esc(a.when)} • ${esc(a.why)}</p>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn ghost grow" data-ago="${a.id}">🚕 Ride</button>
+        <button class="btn danger grow" data-acx="${a.id}">Cancel</button></div></div>`).join('')
+      :'<div class="empty"><h3>No appointments</h3><p class="small">Find a clinic in Nearby and book.</p></div>';
+    $$('#htBody [data-ago]').forEach(b=>b.onclick=()=>{const a=DB.appoints.find(x=>x.id===b.dataset.ago);
+      S.planned={pickup:{name:nearName(S.userPos.lat,S.userPos.lng),detail:'Current location',lat:S.userPos.lat,lng:S.userPos.lng},
+        dest:{name:a.place,detail:'Appointment',lat:a.lat,lng:a.lng},classId:'economy',distKm:2,durMin:9,surge:1,coords:null};
+      UI.hide('scr-health');UI.show('scr-search');Rider.renderPlanSheet();});
+    $$('#htBody [data-acx]').forEach(b=>b.onclick=()=>{DB.appoints=DB.appoints.filter(x=>x.id!==b.dataset.acx);saveDB();this.render();});
+  },
+  renderMeds(){
+    $('htBody').innerHTML=`<div class="card">
+      <div class="field"><svg class="ic"><use href="#i-plus"/></svg><input id="medName" placeholder="Medicine (e.g. Metformin 500mg)"></div>
+      <div class="field" style="margin-top:8px"><svg class="ic"><use href="#i-clock"/></svg><input id="medTimes" placeholder="Times (8am 2pm 8pm)"></div>
+      <button class="btn yellow" id="medAdd" style="width:100%;margin-top:8px">＋ Add reminder</button>
+      <p class="tiny muted" style="margin-top:6px">Reminders fire while Zride is open — 30-second repeat until taken.</p></div>
+      <div id="medList" style="margin-top:10px"></div>`;
+    $('medAdd').onclick=()=>{
+      const n=$('medName').value.trim(),t=$('medTimes').value.trim();
+      if(!n){UI.toast('Medicine name required','err');return;}
+      DB.meds.unshift({id:uid(),name:n,times:t||'8am 8pm',next:null,takenToday:0});
+      saveDB();this.renderMeds();UI.toast('💊 Reminder added');SND.done();
+    };
+    $('medList').innerHTML=(DB.meds||[]).length?DB.meds.map(m=>`
+      <div class="jobcard"><div class="jtop"><h4>💊 ${esc(m.name)}</h4>
+      <span class="tag">${m.takenToday} taken today</span></div>
+      <p class="tiny muted">⏰ ${esc(m.times)}</p>
+      <button class="btn yellow" data-mtake="${m.id}" style="width:100%;margin-top:8px">✅ Mark taken now</button>
+      <button class="btn ghost" data-mdel="${m.id}" style="width:100%;margin-top:6px">🗑 Remove</button></div>`).join('')
+      :'<div class="empty"><h3>No medicine reminders</h3><p class="small">Add your daily medicine with times.</p></div>';
+    $$('#medList [data-mtake]').forEach(b=>b.onclick=()=>{const m=DB.meds.find(x=>x.id===b.dataset.mtake);
+      m.takenToday++;saveDB();this.renderMeds();UI.toast('✅ Taken — next reminder on schedule');});
+    $$('#medList [data-mdel]').forEach(b=>b.onclick=()=>{DB.meds=DB.meds.filter(x=>x.id!==b.dataset.mdel);saveDB();this.renderMeds();});
+  },
+  renderID(){
+    const m=DB.medID;
+    $('htBody').innerHTML=`<div class="card">
+      <p class="tiny muted" style="margin-bottom:8px">Shows inside your SOS sheet for first responders — unlocked from your lock screen equivalent in an emergency.</p>
+      <div class="medid" id="htIdBox">${m?`
+        <h4>🆘 MEDICAL ID — ${esc(m.name)}</h4>
+        <p class="small" style="margin-top:6px">Blood group: <b>${esc(m.blood)}</b>${m.allergy?' • Allergies: <b>'+esc(m.allergy)+'</b>':''}</p>
+        ${m.cond?'<p class="small">Conditions: '+esc(m.cond)+'</p>':''}
+        ${m.meds?'<p class="small">Current medicine: '+esc(m.meds)+'</p>':''}
+        <p class="small">Emergency contact: <b>${esc(m.contact||'—')}</b></p>`
+        :'<h4>🆘 No Medical ID set</h4><p class="small muted">Fill it once — blood group, allergies, emergency contact.</p>'}</div>
+      <button class="btn yellow" id="htIdEdit" style="width:100%;margin-top:10px">${m?'Edit':'Create'} Medical ID</button></div>`;
+    $('htIdEdit').onclick=()=>DIALOGS.form('Medical ID 🆘',[
+      {id:'miName',ph:'Full name',ic:'i-user',value:m?m.name:DB.name},
+      {id:'miBlood',ph:'Blood group',ic:'i-heart',value:m?m.blood:''},
+      {id:'miAllergy',ph:'Allergies (penicillin…)',ic:'i-alert',value:m?m.allergy:''},
+      {id:'miCond',ph:'Conditions (diabetes…)',ic:'i-file',value:m?m.cond:''},
+      {id:'miMeds',ph:'Current medicine',ic:'i-plus',value:m?m.meds:''},
+      {id:'miContact',ph:'Emergency contact phone',ic:'i-phone',value:m?m.contact:''}],
+      'Stored only on your device — never uploaded anywhere.').then(v=>{
+      if(!v||!v.miName)return;
+      DB.medID={name:v.miName,blood:v.miBlood||'—',allergy:v.miAllergy||'',cond:v.miCond||'',meds:v.miMeds||'',contact:v.miContact||''};
+      saveDB();this.renderID();UI.toast('🆘 Medical ID saved — goes with every SOS');
+    });
+  }
+};
+</script>

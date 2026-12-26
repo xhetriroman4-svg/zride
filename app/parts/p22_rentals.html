@@ -1,0 +1,223 @@
+<!-- ===== PART 22 — v1.5.0: Rentals — chauffeur by the hour + peer-to-peer vehicle marketplace ===== -->
+<style>
+.pkg{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer;background:var(--surface)}
+.pkg.on{border-color:var(--yellow);background:rgba(255,210,0,.08)}
+.pkg .row{justify-content:space-between;align-items:center}
+.rentcard{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--surface)}
+.rentcard .vpic{width:46px;height:46px;border-radius:12px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.stepctl{display:flex;align-items:center;gap:10px}
+.stepctl button{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-weight:800;font-size:16px}
+.renttimer{font-variant-numeric:tabular-nums;font-size:26px;font-weight:800;text-align:center;color:var(--blue)}
+.kmcap{background:var(--surface2);border-radius:12px;padding:10px;text-align:center}
+</style>
+
+<section class="screen" id="scr-rentals">
+  <div class="shead"><button class="ibtn" data-close="scr-rentals"><svg class="ic"><use href="#i-back"/></svg></button><h2>🔑 Rentals</h2></div>
+  <div class="sbody">
+    <div class="segrow" id="rtSeg" style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="on" data-rs="hour" style="flex:1;padding:9px;border-radius:12px;border:1px solid var(--line);font-weight:800;font-size:13px">🚗 Chauffeur by the hour</button>
+      <button data-rs="own" style="flex:1;padding:9px;border-radius:12px;border:1px solid var(--line);font-weight:800;font-size:13px">🏍️ Rent from owners</button></div>
+    <div id="rtHour">
+      <p class="small muted" style="margin-bottom:10px">Car + professional driver, door to door. Fixed package, fuel included, driver waits at every stop. </p>
+      <div id="rtPkgs"></div>
+      <p class="tiny muted">Extra km Rs. 28 • extra hour Rs. 450 • time compressed so you can finish a full day rental quickly.</p>
+    </div>
+    <div id="rtOwn" style="display:none">
+      <p class="small muted" style="margin-bottom:10px">Local owners rent out vehicles with insurance & helmet included where noted. Pay deposit from wallet (refunded on return). </p>
+      <div id="rtList"></div>
+      <div class="owncard" id="rtAdd" style="cursor:pointer">
+        <div class="row" style="justify-content:space-between"><h4 class="b">🛵 Own a vehicle?</h4></div>
+        <p class="tiny muted" style="margin:4px 0 8px">List it on Zride and earn when you're not riding — self-onboarding, payouts to Zride Wallet.</p>
+        <button class="btn yellow" style="width:100%">List my vehicle</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="sh-rentlive">
+  <div class="grip"></div>
+  <div class="body">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><h3 id="rlTitle">Rental in progress</h3><p class="tiny muted" id="rlPkg"></p></div>
+      <button class="ibtn" id="rlEnd" style="color:var(--red)">End</button></div>
+    <div class="renttimer" id="rlTimer">00:00</div>
+    <div class="lrow" style="background:var(--surface2);border-radius:14px;padding:10px" id="rlDrv"></div>
+    <div class="kmcap" id="rlKm" style="margin-top:8px"></div>
+    <p class="tiny muted" style="margin-top:8px"> compressed time — end anytime; extra km charged at Rs. 28.</p>
+  </div>
+</section>
+
+<section class="sheet" id="sh-rentbook">
+  <div class="grip"></div>
+  <div class="body">
+    <h3 id="rbTitle">Rent vehicle</h3>
+    <p class="tiny muted" id="rbSub" style="margin:2px 0 10px"></p>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h4 class="b">Days</h4>
+      <div class="stepctl"><button id="rbMinus">−</button><b id="rbDays" style="font-size:18px;min-width:26px;text-align:center">1</b><button id="rbPlus">+</button></div></div>
+    <div class="switchrow" id="rbHelmetRow"><div class="grow"><h4>Helmet add-on</h4><p class="small muted">Rs. 100/day (bikes & scooters)</p></div><div class="toggle" id="rbHelmet"><i></i></div></div>
+    <div id="rbQuote" style="margin:10px 0"></div>
+    <button class="btn yellow" id="rbGo" style="width:100%">Request booking</button>
+    <p class="tiny muted" style="margin-top:6px">Owner confirms in seconds. Deposit holds in escrow, refunded on return.</p>
+  </div>
+</section>
+
+<script>
+/* ================= RENTALS — hourly chauffeur + P2P marketplace ================= */
+const RENTALS={
+  PKGS:[
+    {id:'p4',name:'Half day — city errands',h:4,km:40,price:3500,car:'Suzuki Swift (economy)'},
+    {id:'p4x',name:'Half day — XL',h:4,km:40,price:5000,car:'Toyota Hiace 8-seater'},
+    {id:'p8',name:'Full day — Kathmandu valley',h:8,km:80,price:6000,car:'Suzuki Swift (economy)'},
+    {id:'p8x',name:'Full day — XL group',h:8,km:80,price:8500,car:'Toyota Hiace 8-seater'},
+    {id:'p12',name:'Sunrise to sunset — all-day',h:12,km:120,price:9000,car:'Hyundai Venue (SUV)'}],
+  OWNERS:[
+    {id:'v1',ic:'🛵',name:'Honda Dio (scooter)',own:'Sanjay Maharjan',rate:4.8,days:900,helm:true,at:'Patan, Kupondole',dep:3000},
+    {id:'v2',ic:'🏍️',name:'Bajaj Pulsar 220',own:'Bikash Tamang',rate:4.9,days:1200,helm:true,at:'Chabahil',dep:4000},
+    {id:'v3',ic:'🏍️',name:'Royal Enfield Classic 350',own:'Prakash Gurung',rate:4.7,days:1800,helm:true,at:'Thamel',dep:5000},
+    {id:'v4',ic:'🚗',name:'Suzuki Ertiga 7-seater',own:'Sunita Rai',rate:4.9,days:6500,helm:false,at:'Baneshwor',dep:12000},
+    {id:'v5',ic:'🚙',name:'Hyundai Venue (auto)',own:'Kiran Thapa',rate:4.8,days:8000,helm:false,at:'Kalanki',dep:15000},
+    {id:'v6',ic:'🚐',name:'Mahindra Scorpio 4WD',own:'Hari Sharma',rate:4.6,days:10000,helm:false,at:'Bhaktapur',dep:18000}],
+  pkg:null,veh:null,days:1,helmet:false,
+  init(){
+    $$('#rtSeg button').forEach(b=>b.onclick=()=>{
+      $$('#rtSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      $('rtHour').style.display=b.dataset.rs==='hour'?'':'none';
+      $('rtOwn').style.display=b.dataset.rs==='own'?'':'none';this.render();SND.tick();});
+    $('rtPkgs').innerHTML=this.PKGS.map((p,i)=>`
+      <div class="pkg" data-p="${i}"><div class="row"><div><b>${esc(p.name)}</b><br><small class="tiny muted">${esc(p.car)} • ${p.h} h / ${p.km} km • fuel included</small></div>
+      <b style="color:var(--blue);white-space:nowrap">Rs. ${fmt(p.price)}</b></div></div>`).join('');
+    $$('#rtPkgs .pkg').forEach(c=>c.onclick=()=>{
+      $$('#rtPkgs .pkg').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+      this.pkg=this.PKGS[+c.dataset.p];$('rbHelmetRow').style.display='none';this.openBook('pkg');});
+    $('rtAdd').onclick=()=>this.addMine();
+    $('rbMinus').onclick=()=>{this.days=Math.max(1,this.days-1);this.bookQuote();};
+    $('rbPlus').onclick=()=>{this.days=Math.min(7,this.days+1);this.bookQuote();};
+    $('rbHelmet').onclick=()=>{this.helmet=!this.helmet;$('rbHelmet').classList.toggle('on',this.helmet);this.bookQuote();};
+    $('rbGo').onclick=()=>this.confirmBook();
+    $('rlEnd').onclick=()=>this.endLive();
+    this.render();
+  },
+  open(){UI.show('scr-rentals');this.render();},
+  render(){
+    const mine=DB.rentals||[];
+    $('rtList').innerHTML=mine.concat(this.OWNERS).map(v=>`
+      <div class="rentcard" data-v="${v.id}">
+        <div class="vpic">${v.ic}</div>
+        <div class="grow"><h4 class="small b">${esc(v.name)} ${v.mine?'<span class="wbadge">YOUR LISTING</span>':''}</h4>
+        <p class="tiny muted">${esc(v.own)} • ★ ${v.rate} • ${esc(v.at)}</p>
+        <p class="tiny muted">Rs. ${fmt(v.days)}/day ${v.helm?'• 🪖 helmet incl.':''} • deposit Rs. ${fmt(v.dep)}</p></div>
+        <button class="hgbtn">${v.mine?'View':'Rent'}</button></div>`).join('');
+    $$('#rtList .rentcard').forEach(c=>c.onclick=()=>{
+      const id=c.dataset.v;const mine=DB.rentals?.find(x=>x.id===id);
+      if(mine){UI.toast('Your listing is live — Zride handles bookings');return;}
+      this.veh=this.OWNERS.find(x=>x.id===id);
+      $('rbHelmetRow').style.display=this.veh.helm?'':'none';
+      this.days=1;this.helmet=false;$('rbHelmet').classList.remove('on');
+      this.openBook('veh');});
+  },
+  openBook(kind){
+    this.kind=kind;
+    const p=this.pkg,v=this.veh;
+    $('rbTitle').textContent=kind==='pkg'?p.name:`Rent ${v.name}`;
+    $('rbSub').textContent=kind==='pkg'?`${p.car} • driver included • ${p.h} h / ${p.km} km`:`${v.own} • ★ ${v.rate} • ${v.at} • deposit Rs. ${fmt(v.dep)}`;
+    $('rbDays').textContent=this.days;
+    this.bookQuote();UI.openSheet('sh-rentbook');
+  },
+  bookQuote(){
+    $('rbDays').textContent=this.days;
+    let total,lines;
+    if(this.kind==='pkg'){total=this.pkg.price;lines=[{l:`${this.pkg.h} h / ${this.pkg.km} km package (fuel incl.)`,a:total}];}
+    else{const base=this.veh.days*this.days;
+      const hel=this.veh.helm&&this.helmet?100*this.days:0;
+      total=base+hel+this.veh.dep;
+      lines=[{l:`${esc(this.veh.name)} × ${this.days} day${this.days>1?'s':''}`,a:base},
+        ...(hel?[{l:'Helmet × '+this.days, a:hel}]:[]),
+        {l:'Refundable deposit (escrow)',a:this.veh.dep}];}
+    $('rbQuote').innerHTML=`<div class="card" style="padding:10px">`+lines.map(l=>`<div class="rbig"><span>${l.l}</span><span>Rs. ${fmt(l.a)}</span></div>`).join('')+
+      `<div class="rbig tot"><span>Total${this.kind==='veh'?' (deposit refunded)':''}</span><span>Rs. ${fmt(total)}</span></div></div>`;
+    this._total=total;
+    $('rbGo').textContent=`${this.kind==='pkg'?'Start rental':'Request booking'} — Rs. ${fmt(total)}`;
+  },
+  confirmBook(){
+    const t=this._total;
+    if(DB.wallet<t){UI.toast(`Need Rs. ${fmt(t)} in wallet — top up first`,'err');return;}
+    if(this.kind==='pkg'){
+      DB.wallet-=t;DB.tx.unshift({id:uid(),t:`Hourly rental — ${this.pkg.name}`,a:-t,d:Date.now(),ic:'i-car'});
+      saveDB();UI.closeSheet('sh-rentbook');this.startLive();
+    }else{
+      DB.wallet-=t;DB.tx.unshift({id:uid(),t:`Rental booking — ${this.veh.name} (${this.days}d)`,a:-t,d:Date.now(),ic:'i-car'});
+      DB.rentalActive={veh:this.veh,days:this.days,helmet:this.helmet,total:t,dep:this.veh.dep,ts:Date.now()};
+      saveDB();SND.done();UI.closeSheet('sh-rentbook');
+      UI.toast(`📞 ${this.veh.own} will confirm shortly`);SND.ping();
+      setTimeout(()=>{
+        if(!DB.rentalActive)return;
+        UI.toast(`✅ ${this.veh.own} confirmed! Pick up at ${this.veh.at} — deposit held in escrow`);SND.done();
+        GAME.award(6,'rented a vehicle');},rnd(5000,10000));
+    }
+  },
+  /* --- hourly chauffeur live runner (TOURS-style, demo compressed) --- */
+  startLive(){
+    if(S._rental){UI.toast('A rental is already running','err');return;}
+    const p=this.pkg;
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    const hit=SIM.nearest({lat:u.lat,lng:u.lng},'car');
+    const driver=hit?hit.d:{id:uid(),name:pick(FIRST)+' '+pick(LAST),car:pick(CARS)[0],kind:'car',plate:PLATE(),
+      rate:rnd(4.6,5).toFixed(2),trips:rndi(400,2800),lat:u.lat,lng:u.lng,brg:0,color:pick(AVATAR_COLORS)};
+    S._rental={p,driver,t0:Date.now(),iv:null};
+    driver.busy=true;saveDB();
+    $('rlTitle').textContent='Rental in progress';$('rlPkg').textContent=`${p.name} • ${p.h} h / ${p.km} km • Rs. ${fmt(p.price)} paid`;
+    $('rlDrv').innerHTML=`<div class="hav2" style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:${driver.color};color:#14181D">${esc(driver.name[0])}</div>
+      <div class="grow"><h5>${esc(driver.name)} <span class="tiny muted">★ ${driver.rate}</span></h5><p>${esc(driver.car)} • ${esc(driver.plate.replace(/ /g,''))}</p></div>
+      <button class="hgbtn" onclick="DIALOGS.call('${esc(driver.name)}')">Call</button>`;
+    UI.openSheet('sh-rentlive');
+    UI.toast(`🚗 ${driver.name} is on the way with your ${p.car.split(' ')[0]}`);
+    SND.ping();
+    this.tickOn(S._rental);
+  },
+  tickOn(T){
+    const scale=CFG.TIME_SCALE||20;
+    T.iv=setInterval(()=>{
+      if(S._rental!==T){clearInterval(T.iv);return;}
+      const sec=(Date.now()-T.t0)/1000;
+      const simMin=sec*scale/60;            // demo-compressed minutes
+      const simKm=simMin*15/60; // city pace 15 km/h (sim)
+      const mm=Math.floor(simMin/60),ss=Math.floor(simMin%60);
+      $('rlTimer').textContent=`${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')} (of ${T.p.h} h)`;
+      $('rlKm').innerHTML=`<b>${Math.min(simKm,T.p.km).toFixed(0)} km</b> of ${T.p.km} km included`+
+        (simKm>T.p.km?`<br><span class="tiny" style="color:var(--red)">extra km billed at Rs. 28 on return</span>`:'');
+    },1000);
+  },
+  endLive(){
+    const T=S._rental;if(!T)return;
+    clearInterval(T.iv);
+    const simMin=(Date.now()-T.t0)/1000*(CFG.TIME_SCALE||20)/60;
+    const simKm=Math.min(simMin*15/60,T.p.km*1.6);
+    const extraKm=Math.max(0,Math.round(simKm-T.p.km));
+    const extra=extraKm*28;
+    const done=Math.round(Math.min(100,simMin/(T.p.h*60)*100));
+    DIALOGS.confirm('End rental?',`Used ~${simKm.toFixed(0)} km (${done}% of day). ${extraKm?`Extra: ${extraKm} km → Rs. ${fmt(extra)} added.`:'No extra charges.'}`)
+      .then(ok=>{
+        if(!ok){this.startResume(T);return;}
+        if(extra>0&&DB.wallet>=extra){DB.wallet-=extra;
+          DB.tx.unshift({id:uid(),t:'Rental extra km — '+extraKm+' km',a:-extra,d:Date.now(),ic:'i-car'});}
+        S._rental=null;UI.closeSheet('sh-rentlive');saveDB();
+        UI.toast('🏁 Rental ended — receipt in Wallet'+(extra?` (+Rs. ${fmt(extra)} extra km)`:''));
+        GAME.award(10,'finished an hourly rental');EXPLORE.render&&EXPLORE.render();});
+  },
+  startResume(T){S._rental=T;this.tickOn(T);UI.openSheet('sh-rentlive');},
+  /* --- owner self-onboarding --- */
+  addMine(){
+    DIALOGS.form('List your vehicle',[{id:'vName',ph:'Vehicle — e.g. Honda Dio (scooter)',ic:'i-car'},
+      {id:'vRate',ph:'Rate per day (Rs.)',ic:'i-wallet',type:'number'},
+      {id:'vAt',ph:'Pickup area — e.g. Baneshwor',ic:'i-city'}],'Listing goes live instantly, deposits held in Zride escrow.')
+      .then(v=>{
+        if(!v||!v.vName||!(+v.vRate>0)){UI.toast('Name and daily rate are required','err');return;}
+        DB.rentals=DB.rentals||[];
+        DB.rentals.unshift({id:uid(),ic:'🛵',name:v.vName,own:DB.profile?.name||'You',rate:rnd(4.5,5).toFixed(1),
+          days:+v.vRate,helm:/scooter|bike|motor|dio|pulsar|enfield/i.test(v.vName),at:v.vAt||'Kathmandu',dep:Math.round(+v.vRate*3),mine:true,ts:Date.now()});
+        saveDB();SND.done();this.render();
+        UI.toast(`🛵 ${v.vName} listed — bookings will start arriving!`);
+        GAME.award(8,'listed a vehicle on Zride');});
+  }
+};
+</script>

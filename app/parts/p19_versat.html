@@ -1,0 +1,199 @@
+<!-- ===== PART 19 — v1.4.0: Versatility — batch errands (multi-stop) + merchant self-onboarding ===== -->
+<style>
+.stoprow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--surface)}
+.stoprow .n{width:26px;height:26px;border-radius:50%;background:var(--yellow);color:#14181D;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.stoprow h5{font-size:13.5px}.stoprow p{font-size:11px;color:var(--muted)}
+.stoprow .del{color:var(--red);font-weight:800;padding:4px}
+.vecline{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:12px;padding:10px;margin-top:4px}
+.vecline .vic{font-size:22px}
+.owncard{border:2px solid var(--yellow);border-radius:14px;padding:12px;margin-bottom:10px;background:linear-gradient(135deg,rgba(255,210,0,.12),transparent)}
+</style>
+
+<section class="sheet" id="sh-batch">
+  <div class="grip"></div>
+  <div class="body">
+    <h3>📦 Batch errand</h3>
+    <p class="tiny muted" style="margin:2px 0 8px">One courier, 2–3 stops, one fee. Stops auto-ordered nearest-first, back to your door.</p>
+    <div class="sect">Stops (tap to add, in any order)</div>
+    <div class="chiprow" id="btShops" style="flex-wrap:wrap"></div>
+    <div id="btStops" style="margin-top:8px"></div>
+    <div class="field"><svg class="ic"><use href="#i-box"/></svg><input id="btItems" placeholder="Shopping list — rice 5kg, oil 1L, medicine…"></div>
+    <div class="row" style="gap:10px">
+      <div class="field grow"><svg class="ic"><use href="#i-wallet"/></svg><input id="btBudget" type="number" inputmode="numeric" placeholder="Product budget (Rs.)"></div>
+      <div class="field grow"><svg class="ic"><use href="#i-cal"/></svg><select id="btWeight" style="flex:1;background:none;border:0;outline:0;font-size:13px;color:inherit">
+        <option value="0">≤ 5 kg — bicycle porter</option><option value="6">5–12 kg — motorbike</option>
+        <option value="13">12–25 kg — tempoo van</option><option value="26">25 kg+ — mini truck</option></select></div></div>
+    <div class="vecline"><span class="vic" id="btVic">🚲</span><div class="grow"><h5 id="btVeh">Bicycle porter matched</h5><p id="btKm">Add stops to see route & fee</p></div></div>
+    <div id="btQuote" style="margin-top:8px"></div>
+    <button class="btn yellow" id="btPost" style="width:100%;margin-top:8px" disabled>Post batch errand</button>
+  </div>
+</section>
+
+<section class="sheet" id="sh-merchant">
+  <div class="grip"></div>
+  <div class="body">
+    <h3>🏪 List your own shop</h3>
+    <p class="tiny muted" style="margin:2px 0 8px">Self-onboarding — no agent call needed. Your store appears in Local Shops instantly. </p>
+    <div class="field"><svg class="ic"><use href="#i-store"/></svg><input id="mcName" placeholder="Shop name — e.g. Hari Kirana Pasal"></div>
+    <div class="sect">Category</div>
+    <div class="chiprow" id="mcKind" style="flex-wrap:wrap">
+      <span class="tag on" data-k="Grocery">🛒 Grocery / Kirana</span><span class="tag" data-k="Hardware">🔧 Hardware</span>
+      <span class="tag" data-k="Pharmacy">💊 Pharmacy</span><span class="tag" data-k="Tea & Cafe">☕ Tea & Cafe</span>
+      <span class="tag" data-k="Stationery">📚 Stationery</span></div>
+    <div class="sect">Starter menu (edit later in Business dashboard)</div>
+    <div id="mcItems"></div>
+    <button class="btn yellow" id="mcGo" style="width:100%;margin-top:8px">List my shop — go live</button>
+  </div>
+</section>
+
+<script>
+/* ================= VERSAT — batch errands + merchant onboarding ================= */
+const VERSAT={
+  SHOPS:[['Kalimati Vegetable Market',27.6960,85.3000],['Bhatbhateni Naxal',27.7220,85.3250],
+    ['Asan Spice Bazaar',27.7068,85.3084],['New Road Stationery',27.7040,85.3095],
+    ['Teku Hardware',27.6938,85.3072],['Lagankhel Market',27.6667,85.3250],
+    ['Chabahil Pharmacy',27.7217,85.3457],['Balaju Tea Pasal',27.7346,85.3018]],
+  STARTER:{'Grocery':[['Rice 5kg',650],['Mustard oil 1L',320],['Eggs (12)',260]],
+    'Hardware':[['Hammer',450],['Screwdriver set',380],['Wire 10m',290]],
+    'Pharmacy':[['Paracetamol',60],['ORS packets',45],['Bandage roll',110]],
+    'Tea & Cafe':[['Milk tea',30],['Samosa',40],['Sel roti',60]],
+    'Stationery':[['Notebook',95],['Pen pack',120],['Geometry box',240]]},
+  sel:[],
+  init(){
+    // --- batch errands: entry card inside scr-errands + sheet logic ---
+    const erNew=$('erNew');
+    if(erNew&&!$('batchEntry')){erNew.insertAdjacentHTML('afterbegin',`
+      <div class="lrow" id="batchEntry" style="cursor:pointer;background:linear-gradient(135deg,rgba(46,144,250,.08),transparent);border:1px solid rgba(46,144,250,.25);border-radius:14px;margin-bottom:10px">
+        <div class="lic blue"><svg class="ic"><use href="#i-box"/></svg></div>
+        <div class="grow"><h4 class="b">📦 Batch run — 2–3 stops, one courier</h4>
+        <p class="small muted">Shops auto-ordered nearest-first • matched by parcel weight</p></div>
+        <span class="tiny b" style="color:var(--blue)">NEW</span></div>`);
+      $('batchEntry').onclick=()=>this.batchOpen();
+    }
+    $('btShops').innerHTML=this.SHOPS.map((s,i)=>`<span class="tag" data-i="${i}" style="margin:0 6px 8px 0">📍 ${s[0].split(' ').slice(0,2).join(' ')}</span>`).join('');
+    $$('#btShops .tag').forEach(t=>t.onclick=()=>{
+      const i=+t.dataset.i;
+      if(this.sel.find(x=>x.i===i)){this.sel=this.sel.filter(x=>x.i!==i);t.classList.remove('on');}
+      else{if(this.sel.length>=3){UI.toast('Batch runs take up to 3 stops','err');return;}
+        this.sel.push({i});t.classList.add('on');SND.tick();}
+      this.paint();});
+    $$('#btStops').ondblclick=()=>{};
+    $('btWeight').onchange=()=>this.paint();
+    $('btPost').onclick=()=>this.post();
+    // --- merchant onboarding: entry card in scr-shops + sheet ---
+    const st=$('shopTypes');if(st&&!$('mcEntry')){
+      st.insertAdjacentHTML('beforebegin',`
+      <div class="owncard" id="mcEntry" style="cursor:pointer">
+        <div class="row" style="justify-content:space-between"><h4 class="b">🏪 Own a shop?</h4></div>
+        <p class="tiny muted" style="margin:4px 0 8px">List it in 30 seconds — self-onboarding, no agent call. Appears instantly in Local Shops.</p>
+        <button class="btn yellow" style="width:100%">List my shop</button></div>`);
+      $('mcEntry').onclick=()=>this.merchantOpen();
+    }
+    const _sr=SHOPS.render.bind(SHOPS);
+    SHOPS.render=function(){_sr();VERSAT.tagMine();};
+  },
+  /* ---- batch ---- */
+  batchOpen(){
+    this.sel=[];$$('#btShops .tag').forEach(t=>t.classList.remove('on'));
+    $('btItems').value='';$('btBudget').value='';$('btWeight').value='0';
+    this.paint();UI.openSheet('sh-batch');
+  },
+  veh(){const w=+($('btWeight')?.value||0);return w===0?['🚲','Bicycle porter']:w===6?['🏍️','Motorbike']:w===13?['🛵','Tempoo van']:['🚚','Mini truck'];},
+  _order(){
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    const rest=this.sel.map(x=>({x,s:this.SHOPS[x.i]}));const out=[];let lat=u.lat,lng=u.lng;
+    while(rest.length){let bi=0,bd=9e9;
+      rest.forEach((r,i)=>{const d=hav(lat,lng,r.s[1],r.s[2]);if(d<bd){bd=d;bi=i;}});
+      out.push(rest.splice(bi,1)[0]);lat=out[out.length-1].s[1];lng=out[out.length-1].s[2];}
+    return out;
+  },
+  paint(){
+    const list=this.sel.map(x=>({x,s:this.SHOPS[x.i]}));
+    $('btStops').innerHTML=this._order().map((r,i)=>`
+      <div class="stoprow"><div class="n">${i+1}</div><div class="grow"><h5>${esc(r.s[0])}</h5><p>stop ${i+1} of ${this.sel.length} • nearest-first</p></div>
+      <span class="del" data-del="${r.x.i}">✕</span></div>`).join('')
+      ||'<p class="tiny muted">Pick 2–3 shops above…</p>';
+    $$('#btStops [data-del]').forEach(b=>b.onclick=()=>{
+      this.sel=this.sel.filter(x=>x.i!==+b.dataset.del);
+      $$('#btShops .tag').forEach(t=>t.classList.toggle('on',this.sel.some(x=>x.i===+t.dataset.i)));
+      this.paint();});
+    const [vic,veh]=this.veh();$('btVic').textContent=vic;$('btVeh').textContent=veh+' matched by parcel weight';
+    if(this.sel.length>=2){
+      const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+      const ord=this._order();let lat=u.lat,lng=u.lng,km=0;
+      ord.forEach(r=>{km+=hav(lat,lng,r.s[1],r.s[2]);lat=r.s[1];lng=r.s[2];});
+      km+=hav(lat,lng,u.lat,u.lng);km*=1.35;
+      const w=+($('btWeight').value||0);
+      const q=ERRAND.quote(km,{weight:w,urgent:false});
+      const extra=(this.sel.length-1)*40;
+      q.total+=extra;q.lines.push({l:'Multi-stop handling ('+(this.sel.length-1)+' extra)',a:extra});
+      $('btKm').textContent=`${(km).toFixed(1)} km route • ${this.sel.length} stops + home drop`;
+      $('btQuote').innerHTML=`<div class="card" style="padding:10px">`+q.lines.map(l=>`<div class="rbig"><span>${esc(l.l)}</span><span>${fmt(l.a)}</span></div>`).join('')+
+        `<div class="rbig tot"><span>Courier fee (product budget paid on receipt)</span><span>${fmt(q.total)}</span></div></div>`;
+      this._lastQuote={total:q.total,km,weight:w,order:ord};
+      $('btPost').disabled=false;
+    }else{$('btQuote').innerHTML='';$('btKm').textContent='Add stops to see route & fee';$('btPost').disabled=true;}
+  },
+  post(){
+    const q=this._lastQuote;if(!q)return;
+    const items=$('btItems').value.trim()||'(see receipt)';
+    const er={id:uid(),type:'batch',locName:'Batch: '+q.order.map(r=>r.s[0].split(' ').slice(0,2).join(' ')).join(' → '),
+      lat:q.order[q.order.length-1].s[1],lng:q.order[q.order.length-1].s[2],
+      stops:q.order.map(r=>({name:r.s[0],lat:r.s[1],lng:r.s[2]})),routeKm:+q.km.toFixed(2),
+      vehicle:this.veh()[1],items,budget:+$('btBudget').value||0,weight:+($('btWeight').value||0),
+      urgent:false,fee:q.total,feePay:'cash',status:'open',mine:true,ts:Date.now(),courier:null,actual:null,chat:[]};
+    DB.errands.unshift(er);saveDB();SND.done();
+    UI.toast('📦 Batch errand published — couriers notified');
+    GAME.award(5,'posted a batch errand');
+    ERRANDS.renderMine();ERRANDS.simulate(er.id);EXPLORE.render();
+    UI.closeSheet('sh-batch');UI.show('scr-errands');
+    $$('#erSeg button').forEach(b=>b.classList.toggle('on',b.dataset.seg==='mine'));
+    $('erNew').style.display='none';$('erMine').style.display='';
+  },
+  /* ---- merchant ---- */
+  merchantOpen(){
+    if(DB.merchant){ // manage existing store
+      const m=DB.merchant;
+      $('mcName').value=m.name;
+      $$('#mcKind .tag').forEach(t=>t.classList.toggle('on',t.dataset.k===m.cat));
+      $('mcGo').textContent='Update my shop';
+    }else{$('mcName').value='';$('mcGo').textContent='List my shop — go live';}
+    $$('#mcKind .tag').forEach(t=>t.onclick=()=>{$$('#mcKind .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.paintMenu();});
+    this.paintMenu();UI.openSheet('sh-merchant');
+  },
+  paintMenu(){
+    const k=$$('#mcKind .tag.on')[0]?.dataset.k||'Grocery';
+    $('mcItems').innerHTML=this.STARTER[k].map(([n,p],i)=>`
+      <div class="field"><svg class="ic"><use href="#i-tag"/></svg><input data-mi="${i}" data-p="${p}" value="${esc(n)} — Rs. ${p}" style="color:var(--text2)"></div>`).join('');
+  },
+  go(){
+    const name=$('mcName').value.trim();
+    if(!name){UI.toast('Give your shop a name','err');return;}
+    const cat=$$('#mcKind .tag.on')[0]?.dataset.k||'Grocery';
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    DB.merchant={id:uid(),name,cat,hrs:'6:00–20:00',lat:u.lat,lng:u.lng,ts:Date.now(),
+      items:this.STARTER[cat].map(([n,p])=>({name:n,price:p}))};
+    DB.business={...(DB.business||{}),owned:{id:DB.merchant.id,kind:'shop',name,open:true}};
+    saveDB();SND.done();
+    UI.toast(`🏪 ${name} is live in Local Shops — manage it any time`);
+    SHOPS.render();this.tagMine();UI.closeSheet('sh-merchant');
+  },
+  tagMine(){
+    const list=$('shopList');if(!list||!DB.merchant)return;
+    if($('shopList').querySelector('[data-owned]'))return;
+    const m=DB.merchant;
+    list.insertAdjacentHTML('afterbegin',`
+      <div class="bizcard" data-owned="1" style="border:1.5px solid var(--yellow)">
+        <div class="bpic" style="background:#FFF4CC">🏪</div>
+        <div class="grow"><h4>${esc(m.name)} <span class="wbadge">YOUR STORE</span></h4>
+        <p class="tiny muted">${esc(m.cat)} • ★ New • near ${nearName(m.lat,m.lng)[0]} • ${esc(m.hrs)}</p>
+        <p class="tiny muted">${m.items.length} products • 🛵 delivery available</p></div></div>`);
+    list.firstElementChild.onclick=()=>this.manage();
+  },
+  manage(){
+    const m=DB.merchant;if(!m)return;
+    UI.toast('Manage items, prices & open hours in Business dashboard →');
+    UI.closeSheets();BIZ.open();
+  }
+};
+</script>

@@ -1,0 +1,165 @@
+<!-- ===== PART 43 — v4.0.0: Date — swipe-match dating with NPC-powered chat ===== -->
+<style>
+/* swipe cards */
+.dtwrap{position:relative;height:calc(100vh - 210px);min-height:420px;max-width:380px;margin:0 auto}
+.dtcard{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:var(--surface2);
+  box-shadow:0 18px 40px -12px rgba(0,0,0,.35);display:flex;flex-direction:column;transition:transform .45s cubic-bezier(.2,.8,.3,1),opacity .4s;touch-action:none}
+.dtcard .photo{flex:1;display:flex;align-items:center;justify-content:center;font-size:110px;
+  background:linear-gradient(160deg,hsl(var(--hue) 85% 62%),hsl(calc(var(--hue) + 40) 75% 48%))}
+.dtcard .meta{padding:14px 16px;background:var(--surface)}
+.dtcard .meta h3{font-size:19px}
+.dtcard .meta p{font-size:12px;color:var(--muted);margin-top:3px}
+.dtchiprow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dtchip{font-size:10px;background:var(--surface2);border-radius:20px;padding:4px 9px;font-weight:700;color:var(--ink2)}
+.dtacts{display:flex;gap:14px;justify-content:center;margin-top:12px}
+.dtact{width:56px;height:56px;border-radius:50%;border:0;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.25)}
+.dtact.no{background:#FFE0E3;transform:rotate(-8deg)}
+.dtact.yes{background:#D3F5D9;transform:rotate(8deg)}
+.dtact.info{background:#E0E7FF;width:44px;height:44px;font-size:18px}
+.dthint{position:absolute;top:14px;font-size:13px;font-weight:900;padding:6px 12px;border-radius:14px;opacity:0;transition:opacity .2s;z-index:5;pointer-events:none}
+.dthint.l{left:14px;background:#E5484D;color:#fff;transform:rotate(-12deg)}
+.dthint.r{right:14px;background:#0AA863;color:#fff;transform:rotate(12deg)}
+.dtcard.gone-l{transform:translate(-130%,40px) rotate(-18deg)!important;opacity:0}
+.dtcard.gone-r{transform:translate(130%,40px) rotate(18deg)!important;opacity:0}
+/* match dialog */
+.dtmatchpop{text-align:center;padding:10px 0}
+.dtmatchpop .avs{display:flex;justify-content:center;gap:8px;margin:12px 0}
+.dtmatchpop .av{width:84px;height:84px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(140deg,#FFA3C2,#C9B6FF)}
+.dtmatchpop h2{font-size:24px;background:linear-gradient(90deg,#FF6B9D,#A78BFA);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+
+<!-- ===== DATE — swipe screen ===== -->
+<section class="screen" id="scr-date">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-date"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Date 💘</h2><p class="small muted">Swipe, match & talk — profiles reply like real people</p></div>
+    <button class="ibtn" id="dtFilterBtn" style="background:var(--surface2)">⚙️</button>
+  </div>
+  <div class="sbody">
+    <div class="card" id="dtPrefs" style="display:none;padding:10px 14px">
+      <div class="row" style="justify-content:space-between"><div><h4>Show me</h4></div>
+        <div class="chiprow"><span class="tag on" data-g="f">👩 Girls</span><span class="tag" data-g="m">👨 Boys</span><span class="tag" data-g="any">💫 Both</span></div></div>
+    </div>
+    <div class="dtwrap" id="dtWrap">
+      <div class="dthint l" id="dtHintL">NOPE</div>
+      <div class="dthint r" id="dtHintR">LOVE</div>
+      <div class="dtcard" id="dtCard">
+        <div class="photo" id="dtPhoto">👧</div>
+        <div class="meta">
+          <h3 id="dtName">Aashika, 23</h3>
+          <p id="dtSub">Nurse at Patan Hospital • Lagankhel</p>
+          <div class="dtchiprow" id="dtChips"></div>
+        </div>
+      </div>
+    </div>
+    <div class="dtacts">
+      <button class="dtact no" id="dtNo">✖</button>
+      <button class="dtact info" id="dtInfo">ℹ️</button>
+      <button class="dtact yes" id="dtYes">💘</button>
+    </div>
+    <p class="tiny muted center" style="margin-top:8px">Matches appear in Messages 💬 — chat with your match like a real person</p>
+  </div>
+</section>
+
+<script>
+/* ============================================================
+   DATE — persona decks, swipe gestures, match + hand-off to CHAT
+   ============================================================ */
+const DATE={
+  deck:[],idx:0,filter:(DB.dash&&DB.dash.dtGender)||'f',drag:null,cur:null,
+  buildDeck(){
+    let pool=NPC_PERSONAS.filter(p=>this.filter==='any'||p.gender===(this.filter==='f'?'f':'m'));
+    if(!pool.length)pool=NPC_PERSONAS.slice();
+    this.deck=pool.slice().sort(()=>Math.random()-.5);this.idx=0;this.render();
+  },
+  open(){UI.show('scr-date');this.buildDeck();},
+  render(){
+    const p=this.deck[this.idx];
+    if(!p){this.cur=null;
+      $('dtName').textContent='That\'s everyone for now';$('dtSub').textContent='New profiles appear daily — KTM is shy 😄';
+      $('dtPhoto').textContent='🌱';$('dtChips').innerHTML='';return;}
+    this.cur=p;
+    $('dtPhoto').style.setProperty('--hue',p.hue);
+    $('dtPhoto').textContent=p.avatar;
+    $('dtName').textContent=`${p.name}, ${p.age}`;
+    $('dtSub').textContent=`${p.work} • ${p.area}`;
+    $('dtChips').innerHTML=[p.avatar+' '+p.age,p.likes[0],p.likes[1],'🇳🇵 '+p.area.split(',')[0]].map(c=>`<span class="dtchip">${esc(c)}</span>`).join('');
+    const card=$('dtCard');card.classList.remove('gone-l','gone-r');card.style.transform='';card.style.opacity=1;
+  },
+  swipe(dir){ /* dir -1 no, +1 yes */
+    const p=this.cur;if(!p)return;
+    const card=$('dtCard');
+    card.classList.add(dir>0?'gone-r':'gone-l');SND.tick();
+    if(dir>0){ /* match probability scales with warmth */
+      const mem=NPCB.memFor(p.id);mem.affection=Math.max(mem.affection,.55);
+      setTimeout(()=>this.match(p),380);
+    }
+    setTimeout(()=>{this.idx=(this.idx+1)%this.deck.length;this.render();},460);
+  },
+  match(p){
+    UI.closeDialog();
+    const box=DIALOGS.generic('💘 It\'s a match!',`
+      <div class="dtmatchpop">
+        <div class="avs"><div class="av">🙂</div><div class="av">${p.avatar}</div></div>
+        <h2>You &amp; ${esc(p.name)} matched!</h2>
+        <p class="small muted">Same taste in ${esc(p.likes[0])} — that's science. Say hi!</p>
+        <button class="btn yellow" id="dtSayHi" style="width:100%;margin-top:10px">💬 Say hi</button>
+        <button class="btn ghost" id="dtSkip" style="width:100%;margin-top:8px">Keep swiping</button>
+      </div>`);
+    $('dtSayHi').onclick=()=>{
+      UI.closeDialog();
+      /* seed a CHAT thread with this persona and let NPC engine drive it */
+      DATE.openChat(p);
+    };
+    $('dtSkip').onclick=()=>UI.closeDialog();
+    SND.alert&&SND.alert();
+  },
+  openChat(p){
+    /* reuse the app-wide messenger: persona threads live in DB.threads */
+    let th=DB.threads.find(t=>t.pid===p.id);
+    if(!th){th={id:uid(),pid:p.id,name:p.name,sub:p.work,msgs:[],lastT:Date.now(),isNPC:true};
+      DB.threads.push(th);
+      /* persona opens the conversation */
+      const r=NPCB.reply(p.id,'',{userName:DB.name||''});
+      const opener=pick(p.lines.greet);
+      th.msgs.push({who:'them',txt:opener,t:Date.now()});
+      saveDB();}
+    CHAT.open(th.id);
+  },
+  bind(){
+    const card=$('dtCard');
+    /* pointer drag */
+    card.addEventListener('pointerdown',e=>{
+      this.drag={x0:e.clientX,y0:e.clientY,dx:0};
+      card.setPointerCapture&&card.setPointerCapture(e.pointerId);
+    });
+    card.addEventListener('pointermove',e=>{
+      if(!this.drag)return;const dx=e.clientX-this.drag.x0,dy=e.clientY-this.drag.y0;this.drag.dx=dx;
+      card.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx*.08}deg)`;
+      const l=$('dtHintL'),r=$('dtHintR');
+      l.style.opacity=dx<-40?Math.min(1,(-dx-40)/80):0;
+      r.style.opacity=dx>40?Math.min(1,(dx-40)/80):0;
+    });
+    const end=()=>{
+      if(!this.drag)return;
+      const dx=this.drag.dx||0;this.drag=null;
+      if(dx<-90){this.swipe(-1);}
+      else if(dx>90){this.swipe(1);}
+      else{card.style.transform='';$('dtHintL').style.opacity=0;$('dtHintR').style.opacity=0;}
+    };
+    card.addEventListener('pointerup',end);
+    card.addEventListener('pointercancel',end);
+    $('dtYes').onclick=()=>this.swipe(1);
+    $('dtNo').onclick=()=>this.swipe(-1);
+    $('dtInfo').onclick=()=>{const p=this.cur;if(!p)return;
+      DIALOGS.generic(p.avatar+' '+p.name,`<p class="small">${esc(p.bio)}</p>
+        <p class="tiny muted" style="margin-top:8px">Works: ${esc(p.work)}<br>Lives: ${esc(p.area)}<br>Into: ${p.likes.map(esc).join(', ')}</p>`);};
+    $('dtFilterBtn').onclick=()=>{const el=$('dtPrefs');el.style.display=el.style.display==='none'?'block':'none';};
+    $$('#dtPrefs .tag').forEach(t=>t.onclick=()=>{
+      $$('#dtPrefs .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+      this.filter=t.dataset.g;DB.dash=DB.dash||{};DB.dash.dtGender=this.filter;saveDB();
+      this.buildDeck();SND.tick();});
+  },
+  init(){this.bind();}
+};
+</script>

@@ -1,0 +1,113 @@
+<!-- ===== PART 50 — v4.1: ROLE SYSTEM — every user type gets its own hub ============ -->
+<style>
+/* Role select — 6 cards */
+.rolesGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+.rolecard{position:relative;border-radius:18px;padding:14px 12px 12px;text-align:left;background:var(--surface2);border:1.5px solid transparent;cursor:pointer;transition:transform .16s cubic-bezier(.34,1.56,.64,1),border-color .2s;overflow:hidden}
+.rolecard:active{transform:scale(.94)}
+.rolecard.on{border-color:var(--violet,#5B41D8);background:linear-gradient(150deg,rgba(91,65,216,.12),rgba(61,180,218,.07))}
+.rolecard .rc-ic{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:8px;box-shadow:0 8px 18px -8px rgba(0,0,0,.35)}
+.rolecard h4{font-size:14px}
+.rolecard p{font-size:10.5px;line-height:1.35;margin-top:3px}
+.dark .rolecard{background:rgba(255,255,255,.05)}
+/* Drawer role switcher sheet */
+.rolemenu{padding:6px 14px 14px}
+.rolemenu h3{margin:8px 0 10px;font-size:16px}
+.rolemenu .rrow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;margin-bottom:8px;cursor:pointer;transition:transform .15s}
+.rolemenu .rrow:active{transform:scale(.97)}
+.rolemenu .rrow.cur{background:linear-gradient(90deg,rgba(91,65,216,.14),rgba(61,180,218,.08));border:1px solid rgba(91,65,216,.25)}
+.rolemenu .rrow .r-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;flex:none}
+.rolemenu .rrow p{font-size:11.5px;margin-top:2px}
+</style>
+
+<script>
+/* ================= ROLES v4.1 =================
+   Six first-class user types. DB.role persists choice; ROLES.select(role)
+   is the single entry point for both onboarding and the switcher. */
+const ROLES={
+  order:['rider','driver','worker','business','responder','rider2'],
+  DEFS:{
+    rider:{ic:'🚗',t:'Rider',s:'Rides, delivery, food, errands — everything as a customer',bg:'linear-gradient(140deg,#5B41D8,#3DB4DA)',tile:{bg:'#BFE3FF',hue:0}},
+    driver:{ic:'🚕',t:'Driver',s:'Go online, get orders, track earnings on the live map',bg:'linear-gradient(140deg,#FFD200,#FF9800)',tile:{bg:'#FFE9B8',hue:1}},
+    worker:{ic:'🚲',t:'Worker',s:'Jobs, gigs & errands — set your skills and get offers',bg:'linear-gradient(140deg,#0CDAD5,#3DB4DA)',tile:{bg:'#C5F6E8',hue:2}},
+    business:{ic:'🏪',t:'Business',s:'Own a shop or restaurant? Manage orders & menu live',bg:'linear-gradient(140deg,#FF6B9D,#FFC24B)',tile:{bg:'#FFD9E6',hue:3}},
+    responder:{ic:'🚑',t:'Emergency unit',s:'Ambulance, police or fire — receive SOS dispatches',bg:'linear-gradient(140deg,#E5484D,#B02B30)',tile:{bg:'#FFD4D5',hue:4}},
+  },
+  /* roles list used by switcher (rider2 hidden = rider repeats cycle) */
+  list(){return ['rider','driver','worker','business','responder'];},
+
+  /* --- onboarding step 3: render 5 role cards --- */
+  initAuth(){
+    const host=$('authStep3');if(!host)return;
+    const box=document.createElement('div');box.id='authRoles';
+    host.insertBefore(box,host.firstChild);
+    this.renderAuthCards();
+    /* keep legacy buttons hidden — role cards replace them */
+    ['roleRider','roleDriver','roleWorker'].forEach(id=>{$(id).style.display='none';});
+  },
+  renderAuthCards(){
+    $('authRoles').innerHTML=`<div class="rolesGrid">`+this.list().map(r=>{
+      const d=this.DEFS[r];
+      return `<button class="rolecard" data-role="${r}" id="rc-${r}">
+        <div class="rc-ic" style="background:${d.bg}">${d.ic}</div>
+        <h4 class="b">${d.t}</h4><p class="muted">${d.s}</p></button>`;}).join('')+`</div>
+      <p class="foot-note" style="margin-top:2px">One account — you can switch roles anytime from the ☰ menu.</p>`;
+    $$('#authRoles .rolecard').forEach(c=>c.onclick=()=>{
+      $$('#authRoles .rolecard').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');SND.tick();
+      this.select(c.dataset.role);});
+  },
+
+  /* --- choose(role): from onboarding or switcher --- */
+  async select(role,opts={}){
+    if(!this.DEFS[role])role='rider';
+    DB.role=role;DB.onboarded=true;
+    this.grantTile(role);
+    saveDB();
+    if(!opts.silent)UI.toast(this.DEFS[role].t+' mode — welcome! '+this.DEFS[role].ic);
+    Boot.start(role);
+  },
+  /* ensure the role's hub tile is on the dashboard */
+  grantTile(role){
+    DB.dash=DB.dash||{};
+    const map={driver:'rides',worker:'jobs',business:'shops',responder:'community'};
+    if(map[role])DB.dash[map[role]]=1;
+    if(role==='responder'&&!DB.dash.emergency)DB.dash.emergency=1;
+  },
+
+  /* --- drawer: role switcher sheet (replaces blind cycle) --- */
+  renderMenu(){
+    const cur=DB.role||'rider';
+    $('roleMenuBody').innerHTML=`<h3 class="b">Switch your role</h3>`+
+      this.list().map(r=>{const d=this.DEFS[r];
+        const on=r===cur;
+        return `<div class="rrow ${on?'cur':''}" data-rr="${r}">
+          <div class="r-ic" style="background:${d.bg}">${d.ic}</div>
+          <div class="grow"><h4 class="small b">${d.t}${on?' <span class="tiny" style="color:var(--violet,#5B41D8)">• current</span>':''}</h4>
+          <p class="tiny muted">${d.s}</p></div>
+          ${on?'':UI.ic('i-chev','sm muted')}</div>`;}).join('')+
+      `<p class="tiny muted center" style="margin-top:8px">Switching keeps your account, wallet & history.</p>`;
+    $$('#roleMenuBody [data-rr]').forEach(row=>row.onclick=()=>{
+      const r=row.dataset.rr;
+      if(r===(DB.role||'rider')){UI.drawer(false);UI.closeDialog();return;}
+      UI.closeDialog();
+      Boot.switchRole(r);
+    });
+  },
+
+  /* --- role entry routing (called by Boot.start / switchRole) --- */
+  enter(role){
+    if(role==='driver')return Driver.enter();
+    if(role==='worker')return WORKER.enter();
+    if(role==='business')return BIZ.enter();
+    if(role==='responder')return RESPONDER.enter();
+    return Rider.enter();
+  },
+  leave(role){
+    if(role==='driver')return Driver.leave();
+    if(role==='worker')return WORKER.leave();
+    if(role==='business')return BIZ.leave();
+    if(role==='responder')return RESPONDER.leave();
+    return true;
+  }
+};
+</script>

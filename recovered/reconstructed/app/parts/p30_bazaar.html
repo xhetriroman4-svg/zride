@@ -1,0 +1,197 @@
+<!-- ===== PART 30 — v3.0.0: Bazaar — OLX-style P2P marketplace with escrow ===== -->
+<style>
+.adcard{background:var(--surface2);border-radius:16px;margin-bottom:10px;cursor:pointer;border:1px solid rgba(0,0,0,.05);overflow:hidden}
+.dark .adcard{border-color:rgba(255,255,255,.06)}
+.adpic{height:110px;background:linear-gradient(140deg,rgba(255,210,0,.2),rgba(46,144,250,.14));display:flex;align-items:center;justify-content:center;font-size:44px}
+.adbody{padding:10px 12px}
+.adbody h4{font-size:14px}
+.adprice{color:#0AA863;font-weight:800;font-size:16px}
+.promotag{background:rgba(255,210,0,.2);color:#8A6D00;font-size:9px;font-weight:800;padding:2px 7px;border-radius:7px}
+</style>
+
+<!-- ===== BAZAAR ===== -->
+<section class="screen" id="scr-bazaar">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-bazaar"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Bazaar 🛍️</h2><p class="small muted">Buy &amp; sell anything — people to people</p></div>
+  </div>
+  <div class="sbody">
+    <div class="field"><svg class="ic"><use href="#i-search"/></svg><input id="bzQ" placeholder="Search — iPhone, scooty, guitar, room…"></div>
+    <div class="hscroll" id="bzCats" style="margin-top:8px"></div>
+    <div class="seg" id="bzSeg"><button class="on" data-s="all">All ads</button><button data-s="mine">My ads</button><button data-s="favs">Favorites ⭐</button></div>
+    <div id="bzList"></div>
+    <button class="btn yellow" id="bzPost" style="width:100%;margin-top:8px">＋ Post your ad — FREE</button>
+  </div>
+</section>
+
+<!-- post ad dialog -->
+<div class="dlg veil" id="dlg-bzpost" data-dlg-close>
+  <div class="dlgbox">
+    <h3>Post an ad 🛍️</h3>
+    <div class="field"><svg class="ic"><use href="#i-tag"/></svg><input id="bzTitle" placeholder="What are you selling? (e.g. Honda Dio 2019)"></div>
+    <div class="row" style="gap:10px">
+      <div class="field grow"><svg class="ic"><use href="#i-wallet"/></svg><input id="bzPrice" type="number" inputmode="numeric" placeholder="Price (Rs.)"></div>
+      <div class="field grow"><svg class="ic"><use href="#i-pin"/></svg><input id="bzArea" placeholder="Area (Thamel…)"></div>
+    </div>
+    <div class="field"><svg class="ic"><use href="#i-file"/></svg><textarea id="bzDesc" rows="2" placeholder="Condition, details, reason for selling…"></textarea></div>
+    <button class="btn yellow" id="bzGo" style="width:100%;margin-top:10px">Publish ad</button>
+  </div>
+</div>
+
+<script>
+/* ================= BAZAAR — P2P marketplace ================= */
+const BAZAAR={
+  cats:['All','Mobiles','Vehicles','Electronics','Furniture','Fashion','Rooms','Sports','Books','Music','Jobs','Other'],
+  IC:{Mobiles:'📱',Vehicles:'🏍️',Electronics:'💻',Furniture:'🪑',Fashion:'👕',Rooms:'🏠',Sports:'⚽',Books:'📚',Music:'🎸',Jobs:'💼',Other:'📦'},
+  seed(){
+    DB.bazaar=DB.bazaar||[];
+    if(DB.bazaar._seeded)return;
+    const ads=[
+      {t:'Honda Dio 2019 — 12k km',p:145000,cat:'Vehicles',area:'Baneshwor',d:'Scooty in mint condition, new battery, full papers, ready to ride.',e:'🏍️'},
+      {t:'iPhone 12 64GB',p:62000,cat:'Mobiles',area:'Thamel',d:'Battery 89%, no scratches, box + original charger included.',e:'📱'},
+      {t:'Yamaha FZ waiting for you',p:260000,cat:'Vehicles',area:'Kalanki',d:'157cc, 2nd owner, new tyres, all documents up to date.',e:'🏍️'},
+      {t:'Guitar — acoustic Yamaha F310',p:8500,cat:'Music',area:'Patan',d:'Perfect for beginners, new strings, gig bag included.',e:'🎸'},
+      {t:'1BHK flat — Sanepa',p:18000,cat:'Rooms',area:'Sanepa',d:'Monthly rent, water included, 5 min walk to Lagankhel.',e:'🏠'},
+      {t:'Asus gaming laptop RTX 3050',p:98000,cat:'Electronics',area:'Chabahil',d:'16GB RAM, SSD 512, barely used for 8 months.',e:'💻'},
+      {t:'Study table + chair',p:3500,cat:'Furniture',area:'Koteshwor',d:'Wooden, sturdy, perfect for students moving in.',e:'🪑'},
+      {t:'Potato harvest — 40kg sack',p:1600,cat:'Other',area:'Kalimati',d:'Fresh from Dhading, wholesale price per sack.',e:'🥔'},
+      {t:'Football boots size 42',p:3200,cat:'Sports',area:'Boudha',d:'Nike, used twice, selling as too small.',e:'⚽'},
+      {t:'Nepali novel collection',p:1200,cat:'Books',area:'Lazimpat',d:'12 titles, all in good condition — Mustang, Palpasa Café and more.',e:'📚'},
+      {t:'Office chair ergonomic',p:4200,cat:'Furniture',area:'New Baneshwor',d:'Mesh back, adjustable height, moving out sale.',e:'🪑'},
+      {t:'Cannon camera EOS 700D',p:45000,cat:'Electronics',area:'Durbar Marg',d:'With 18-55 lens, 2 batteries, 32GB card.',e:'📷'},
+      {t:'Room for student — Kalanki',p:6500,cat:'Rooms',area:'Kalanki',d:'Single room, attached bath, tiffin available.',e:'🏠'},
+      {t:'Suzuki Access 125',p:165000,cat:'Vehicles',area:'Tinkune',d:'2021 model, one owner, servicing done last week.',e:'🏍️'},
+      {t:'Wardrobe 3-door',p:9500,cat:'Furniture',area:'Satdobato',d:'Mirror included, disassembled for easy transport.',e:'🪑'},
+      {t:'Cello for music lovers',p:15000,cat:'Music',area:'Jawalakhel',d:'Student cello, includes bow and hard case.',e:'🎻'}];
+    DB.bazaar=ads.map((a,i)=>({id:'bz'+(i+1),title:a.t,price:a.p,cat:a.cat,area:a.area,desc:a.d,emoji:a.e,
+      seller:{name:pick(FIRST)+' '+pick(LAST)[0]+'.',rate:rnd(4.2,4.9).toFixed(1)},ts:Date.now()-rndi(1,48)*3600000,promo:Math.random()<.25}));
+    DB.bazaar._seeded=true;saveDB();
+  },
+  init(){
+    this.seed();
+    $('bzQ').oninput=debounce(()=>this.render(),320);
+    $('bzPost').onclick=()=>this.postDlg();
+    $('bzGo').onclick=()=>this.publish();
+    $$('#bzSeg button').forEach(b=>b.onclick=()=>{$$('#bzSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');this.render();});
+    $('bzCats').innerHTML=this.cats.map((c,i)=>`<span class="nbcat ${i===0?'on':''}" data-c="${c}">${this.IC[c]||'🏷️'} ${c}</span>`).join('');
+    this.cat='All';
+    $$('#bzCats .nbcat').forEach(b=>b.onclick=()=>{$('#bzCats .nbcat.on')||0;$$('#bzCats .nbcat').forEach(x=>x.classList.remove('on'));b.classList.add('on');this.cat=b.dataset.c;this.render();});
+    this.render();
+  },
+  open(){UI.show('scr-bazaar');this.render();},
+  ads(){
+    const seg=$$('#bzSeg button.on')[0]?.dataset.s||'all';
+    const q=$('bzQ').value.trim().toLowerCase();
+    const favs=DB.bzFavs=DB.bzFavs||[];
+    return DB.bazaar.filter(a=>{
+      if(seg==='mine'&&!a.mine)return false;
+      if(seg==='favs'&&!favs.includes(a.id))return false;
+      if(this.cat!=='All'&&a.cat!==this.cat)return false;
+      if(q&&!(a.title+' '+a.desc+' '+a.area).toLowerCase().includes(q))return false;
+      return true;});
+  },
+  render(){
+    const list=this.ads();
+    $('bzList').innerHTML=list.length?list.map(a=>`
+      <div class="adcard" data-a="${a.id}">
+        <div class="adpic">${a.emoji||this.IC[a.cat]||'📦'}</div>
+        <div class="adbody">
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <h4>${esc(a.title)}</h4>
+            ${a.promo?'<span class="promotag">⭐ PROMOTED</span>':''}</div>
+          <div class="adprice">${fmt(a.price)}</div>
+          <p class="tiny muted">📍 ${esc(a.area)} • ${new Date(a.ts).toLocaleDateString()} ${a.mine?'• YOUR AD':''}</p>
+          <div class="row" style="justify-content:space-between;margin-top:4px">
+            <span class="tiny muted">👤 ${esc(a.seller.name)} ★${a.seller.rate}</span>
+            <span class="tiny b" data-fav="${a.id}" style="color:var(--yellow2)">${(DB.bzFavs||[]).includes(a.id)?'⭐ saved':'☆ save'}</span>
+          </div>
+        </div></div>`).join('')
+      :'<div class="empty"><h3>No ads found</h3><p class="small">Post yours — it appears instantly to everyone nearby.</p></div>';
+    $$('#bzList .adcard').forEach(c=>c.onclick=e=>{
+      if(e.target.dataset.fav!==undefined){const id=e.target.dataset.fav;
+        DB.bzFavs=DB.bzFavs||[];DB.bzFavs.includes(id)?DB.bzFavs=DB.bzFavs.filter(x=>x!==id):DB.bzFavs.push(id);
+        saveDB();this.render();SND.tick();return;}
+      this.detail(c.dataset.a);});
+  },
+  detail(id){
+    const a=DB.bazaar.find(x=>x.id===id);if(!a)return;
+    const mine=a.mine;
+    DIALOGS.generic((a.emoji||'')+' '+a.title,`
+      <div class="adpic" style="border-radius:14px">${a.emoji||this.IC[a.cat]||'📦'}</div>
+      <div class="rbig" style="margin-top:10px"><span>Price</span><b style="color:#0AA863">${fmt(a.price)}</b></div>
+      <p class="small" style="margin-top:8px">${esc(a.desc)}</p>
+      <p class="tiny muted" style="margin-top:6px">📍 ${esc(a.area)} • category ${esc(a.cat)} • seller ${esc(a.seller.name)} ★${a.seller.rate}</p>
+      ${mine?'':`<div class="row" style="gap:8px;margin-top:12px">
+        <button class="btn ghost grow" id="adChat">💬 Chat seller</button>
+        <button class="btn yellow grow" id="adBuy">🤝 Buy — escrow</button></div>
+        <p class="tiny muted" style="margin-top:8px">Escrow: your money is held by Zride, released to the seller only after you confirm the item.</p>
+        ${DB.points>=100?'<button class="btn ghost" id="adPromo" style="width:100%;margin-top:8px">⭐ Promote ad with 100 SuperPoints</button>':''}`}`);
+    if(!mine){
+      $('adChat')&&($('adChat').onclick=()=>{UI.closeDialog();
+        CHAT.open({id:'seller_'+a.id,name:a.seller.name,emoji:'👤',peer:true,area:a.area});});
+      $('adBuy')&&($('adBuy').onclick=()=>this.escrow(a));
+      $('adPromo')&&($('adPromo').onclick=()=>{DB.points-=100;a.promo=true;saveDB();GAME.render();
+        UI.toast('⭐ Ad promoted to everyone nearby');UI.closeDialog();this.render();});
+    }
+  },
+  escrow(a){
+    if(DB.wallet<a.price){UI.toast('Not enough wallet — top up first (Rs. '+a.price+')','err');Screens.wallet();return;}
+    DB.wallet-=a.price;DB.walletPending+=a.price;
+    DB.tx.unshift({id:uid(),t:'Bazaar escrow hold — '+a.title,a:-a.price,d:Date.now(),ic:'i-store'});
+    DB.bzOrders=DB.bzOrders||[];
+    DB.bzOrders.unshift({id:uid(),adId:a.id,title:a.title,price:a.price,escrowed:a.price,released:0,status:'held',ts:Date.now()});
+    saveDB();SND.done();
+    UI.closeDialog();
+    UI.toast('🤝 Escrow holds '+fmt(a.price)+' — meet & inspect the item');
+    // seller confirms → buyer confirms → release
+    setTimeout(()=>{const o=DB.bzOrders.find(x=>x.adId===a.id&&x.status==='held');
+      if(!o)return;o.status='delivered';saveDB();
+      UI.toast('📦 Seller marked item handed over — confirm when you check it');},14000);
+  },
+  confirmBz(o){
+    o.status='released';o.released=o.escrowed;
+    DB.walletPending-=o.escrowed;
+    DB.tx.unshift({id:uid(),t:'Bazaar payment released — '+o.title,a:0,d:Date.now(),ic:'i-check'});
+    saveDB();SND.done();
+    UI.toast('✅ '+fmt(o.price)+' released to the seller — deal complete!');
+    GAME.award(15,'completed a Bazaar deal');
+    starRate('Rate the deal',v=>{UI.toast('Thanks — rated '+v+'⭐');});
+  },
+  onLive(msg){ // other devices' ads appear live
+    if(msg.type==='new-ad'){
+      DB.bazaar=DB.bazaar||[];
+      if(!DB.bazaar.find(a=>a.title===msg.ad.title)){
+        DB.bazaar.unshift({...msg.ad,seller:{name:msg.fromName||'Zride user',rate:'4.6'}});
+        saveDB();UI.toast('🛍️ New ad nearby: '+msg.ad.title);
+        if($('scr-bazaar').classList.contains('show'))this.render();}
+    }
+  },
+  postDlg(){UI.dialog('dlg-bzpost');},
+  publish(){
+    const t=$('bzTitle').value.trim(),p=+$('bzPrice').value,area=$('bzArea').value.trim()||'Kathmandu';
+    if(!t||!p){UI.toast('Title and price required','err');return;}
+    const cat=this.guessCat(t);
+    const a={id:uid(),title:t,price:p,cat,area,desc:$('bzDesc').value.trim()||'(no description)',emoji:this.IC[cat],
+      seller:{name:DB.name,rate:'4.7'},ts:Date.now(),mine:true,promo:false};
+    DB.bazaar.unshift(a);saveDB();SND.done();
+    UI.closeDialog();
+    ['bzTitle','bzPrice','bzDesc'].forEach(id=>{try{$(id).value='';}catch(e){}});
+    $('bzArea').value='';
+    this.render();
+    UI.toast('✅ Ad live — visible to everyone nearby');
+    GAME.award(5,'posted a Bazaar ad');
+    RT.connect();
+    if(RT.connected)RT.pub('bazaar',{type:'new-ad',ad:{title:a.title,price:a.price,cat:a.cat,area:a.area,emoji:a.emoji,desc:a.desc,ts:a.ts},fromName:DB.name});
+  },
+  guessCat(t){
+    t=t.toLowerCase();
+    if(/iphone|samsung|phone|mobile|xiaomi|redmi/.test(t))return 'Mobiles';
+    if(/dio|bike|scoot|yamaha|fz|hero|suzuki|honda|access|vehicle/.test(t))return 'Vehicles';
+    if(/laptop|monitor|tv|camera|pc|speaker|console/.test(t))return 'Electronics';
+    if(/table|chair|wardrobe|sofa|bed|furniture/.test(t))return 'Furniture';
+    if(/jacket|shoes|shirt|kurta|dress|fashion/.test(t))return 'Fashion';
+    if(/room|flat|house|bhk/.test(t))return 'Rooms';
+    return 'Other';
+  }
+};
+</script>

@@ -1,0 +1,96 @@
+<!-- ===== PART 48 — v4.0.0: Hub glue — wires Date, KTM Live, Social, AI Studio, SageX into dash/drawer/boot/assistant ===== -->
+<script>
+/* ================= HUB4 — registration & wiring ================= */
+const HUB4={
+  init(){
+    this.dash();
+    this.drawer();
+    this.assist();
+    this.versionStrings();
+    DASH.render(); // re-render with the new tiles (HUB3 rendered before wrap)
+  },
+
+  /* --- dashboard tiles --- */
+  dash(){
+    const _t=DASH.tiles.bind(DASH);
+    DASH.tiles=function(){
+      const base=_t();
+      const d=DB.dash||{};
+      const extra=[
+        {id:'date',show:d.date??1,t:'Date',ic:'💘',bg:'#FFA3C2',run:()=>DATE.open()},
+        {id:'ktmlive',show:d.ktmlive??1,t:'KTM Live',ic:'🏔️',bg:'#BFE3FF',run:()=>KTM_LIVE.open()},
+        {id:'social',show:d.social??1,t:'Social',ic:'📱',bg:'#C9B6FF',run:()=>SOCIAL.open('feed')},
+        {id:'aistudio',show:d.aistudio??1,t:'AI Studio',ic:'🎨',bg:'#FFD97A',run:()=>AISTUDIO.open('tools')},
+        {id:'sagex',show:d.sagex??1,t:'SageX',ic:'✨',bg:'#DDD1FF',run:()=>SAGEX.open()}
+      ].filter(x=>x.show);
+      return [...base.slice(0,-1),...extra,base[base.length-1]];
+    };
+  },
+
+  /* --- drawer rows (append after hub3's "More services") --- */
+  drawer(){
+    const _dr=DRAWER.render.bind(DRAWER);
+    DRAWER.render=function(){
+      _dr();
+      const nav=$('drawerNav');
+      if(nav&&!$$('[data-nav=hub4row]',nav).length){
+        nav.insertAdjacentHTML('beforeend',`
+          <div class="lrow" data-nav="hub4row"><div class="lic">✨</div><div class="grow"><h4>SageX world</h4><p>Date • Live • Social • AI</p></div>${UI.ic('i-chev','sm muted')}</div>
+          <div class="lrow" data-nav="hub4ai"><div class="lic">🎨</div><div class="grow"><h4>AI Studio</h4><p>generate images, music & more</p></div>${UI.ic('i-chev','sm muted')}</div>`);
+        $$('[data-nav=hub4row]',nav)[0].onclick=()=>{
+          UI.drawer(false);
+          DIALOGS.generic('✨ SageX world',`
+            <div class="jobline" data-go="sagex"><div class="lic">✨</div><div class="grow"><h4 class="small b">SageX website</h4><p class="tiny muted">the scroll-animated story of Zride</p></div></div>
+            <div class="jobline" data-go="date"><div class="lic">💘</div><div class="grow"><h4 class="small b">Date</h4><p class="tiny muted">swipe, match & talk</p></div></div>
+            <div class="jobline" data-go="ktmlive"><div class="lic">🏔️</div><div class="grow"><h4 class="small b">Kathmandu Live</h4><p class="tiny muted">public chat with the city</p></div></div>
+            <div class="jobline" data-go="social"><div class="lic">📱</div><div class="grow"><h4 class="small b">Social</h4><p class="tiny muted">feed, reels, watch, music</p></div></div>`);
+          $$('[data-go]').forEach(j=>j.onclick=()=>{
+            UI.closeDialog();
+            ({sagex:()=>SAGEX.open(),date:()=>DATE.open(),ktmlive:()=>KTM_LIVE.open(),social:()=>SOCIAL.open('feed')})[j.dataset.go]();
+          });
+        };
+        $$('[data-nav=hub4ai]',nav)[0].onclick=()=>{UI.drawer(false);AISTUDIO.open('tools');};
+      }
+    };
+  },
+
+  /* --- assistant intents --- */
+  assist(){
+    const _send=ASSIST.send.bind(ASSIST);
+    ASSIST.send=function(){
+      const v=($('assistInput').value||'').toLowerCase();
+      if(/date|dating|girlfriend|boyfriend|single|match/.test(v)){_send();return;}
+      if(/live|group chat|public chat|ktm live/.test(v)){
+        $('assistInput').value='';KTM_LIVE.open();UI.closeDialog&&UI.closeDialog();return;}
+      if(/social|reel|feed|instagram|facebook|music|watch/.test(v)){
+        $('assistInput').value='';SOCIAL.open(v.includes('music')?'music':(v.includes('reel')?'reels':(v.includes('watch')?'watch':'feed')));return;}
+      if(/ai studio|generate|image gen|music gen|video gen|text gen|ai key/.test(v)){
+        $('assistInput').value='';AISTUDIO.open('tools');return;}
+      if(/sagex/.test(v)){
+        $('assistInput').value='';SAGEX.open();return;}
+      _send();
+    };
+  },
+
+  versionStrings(){
+    const _items=DRAWER.items.bind(DRAWER);
+    DRAWER.items=function(role){
+      const arr=_items(role);
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.0.0 • SageX edition • Kathmandu';});
+      return arr;
+    };
+  }
+};
+
+/* boot hook: outermost Boot.init wrap — HUB4 pre-inits modules,
+   then calls the previous (HUB3) chain, then wires dash/drawer/assist.
+   NOTE: p48 loads AFTER p41, so `Boot.init` here is already HUB3's wrap. */
+const _boot4=Boot.init.bind(Boot);
+Boot.init=async function(){
+  loadDB(); // DB must exist before new modules' init
+  DATE.init();KTM_LIVE.init();SOCIAL.init();AISTUDIO.init();SAGEX.init();
+  await _boot4();
+  HUB4.init();
+  if(typeof BEAUTY!=='undefined')BEAUTY.init(); // v4.0.1 design upgrade (tints after DASH wraps)
+};
+</script>

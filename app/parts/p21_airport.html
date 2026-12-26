@@ -1,0 +1,105 @@
+<!-- ===== PART 21 — v1.5.0: Airport mode — arrivals board, fixed TIA fare zones, meet & greet ===== -->
+<style>
+.flboard{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}
+.flrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+.flrow:last-child{border-bottom:0}
+.flrow .code{font-weight:800;font-size:12px;background:var(--surface3);border-radius:8px;padding:3px 8px;min-width:52px;text-align:center}
+.flrow .st{font-size:10.5px;font-weight:800;border-radius:7px;padding:3px 8px;white-space:nowrap}
+.st.landed{background:rgba(46,204,113,.15);color:#1E9E5A}
+.st.ontime{background:rgba(46,144,250,.12);color:var(--blue)}
+.st.delayed{background:rgba(255,157,0,.15);color:#D97706}
+.zonecard{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;background:var(--surface)}
+.zonecard.on{border-color:var(--yellow);background:rgba(255,210,0,.08)}
+.zonecard b{font-size:13.5px}.zonecard small{color:var(--muted);font-size:11px}
+.zonecard .price{font-weight:800;font-size:14px;color:var(--blue);white-space:nowrap}
+.landbar{background:linear-gradient(135deg,rgba(46,144,250,.12),transparent);border:1px solid rgba(46,144,250,.3);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+</style>
+
+<section class="screen" id="scr-airport">
+  <div class="shead"><button class="ibtn" data-close="scr-airport"><svg class="ic"><use href="#i-back"/></svg></button><h2>✈️ Airport — TIA</h2></div>
+  <div class="sbody">
+    <div class="landbar"><div class="row" style="justify-content:space-between">
+      <div><h4 class="b" id="apNext">Next arrival</h4><p class="tiny muted">Tribhuvan International Airport (TIA)</p></div>
+      <div style="text-align:right"><h4 class="b" id="apCount" style="color:var(--blue)">—</h4><p class="tiny muted">live countdown</p></div></div></div>
+    <div class="sect">Arrivals board </div>
+    <div class="flboard" id="apBoard"></div>
+    <div class="sect">Meet &amp; Greet — fixed fare, no surge, ever</div>
+    <div id="apZones"></div>
+    <p class="tiny muted" style="margin:4px 0 10px">Zride flat airport rates (fixed-zone pricing) • driver waits <b>45 min free</b> after landing • free cancellation if flight is cancelled.</p>
+    <div class="field"><svg class="ic"><use href="#i-user"/></svg><input id="apName" placeholder="Name on the placard"></div>
+    <div class="chiprow" id="apClass" style="margin:8px 0">
+      <span class="tag on" data-m="1">🚗 Economy ×1</span><span class="tag" data-m="1.25">🚙 Sedan ×1.25</span><span class="tag" data-m="1.6">🚐 XL ×1.6</span></div>
+    <button class="btn yellow" id="apBook" style="width:100%" disabled>Book Meet &amp; Greet pickup</button>
+    <p class="tiny muted" style="margin-top:8px"> booking rides your normal Zride pipeline — driver assignment, live map, receipt, rating.</p>
+  </div>
+</section>
+
+<script>
+/* ================= AIRPORT — TIA arrivals + meet & greet ================= */
+const AIRPORT={
+  FLIGHTS:[
+    {code:'QR 651',al:'Qatar Airways',from:'Doha',t:'14:05',type:'intl',min:4},
+    {code:'6E 219',al:'IndiGo',from:'Delhi',t:'15:20',type:'intl',min:22},
+    {code:'TK 726',al:'Turkish Airlines',from:'Istanbul',t:'13:45',type:'intl',min:9},
+    {code:'RA 206',al:'Nepal Airlines',from:'Bangkok',t:'16:10',type:'intl',min:31},
+    {code:'U4 216',al:'Buddha Air',from:'Pokhara',t:'15:55',type:'dom',min:2},
+    {code:'YT 114',al:'Yeti Airlines',from:'Nepalgunj',t:'16:30',type:'dom',min:14}],
+  ZONES:[
+    ['Thamel','Tourist hub — 6.5 km',1200,27.7154,85.3128],
+    ['Boudha','Stupa area — 3.5 km',900,27.7215,85.3620],
+    ['New Baneshwor','Financial hub — 8 km',950,27.6893,85.3375],
+    ['Patan / Lalitpur','Durbar Square side — 9 km',1050,27.6700,85.3250],
+    ['Bhaktapur','Heritage city — 13 km',1300,27.6710,85.4298],
+    ['Kalanki','West ring road — 11 km',1100,27.6935,85.2810]],
+  zone:null,mult:1,
+  init(){
+    $('apBoard').innerHTML=this.FLIGHTS.map(f=>{
+      const r=Math.random();const st=r<.45?['landed','LANDED']:r<.8?['ontime','ON TIME']:['delayed','DELAYED +'+rndi(10,45)+'m'];
+      return `<div class="flrow"><span class="code">${f.code}</span>
+        <div class="grow"><h5 class="small b">${esc(f.al)}</h5><p class="tiny muted">${esc(f.from)} → KTM • sched ${f.t}</p></div>
+        <span class="st ${st[0]}">${st[1]}</span></div>`;}).join('');
+    $('apZones').innerHTML=this.ZONES.map((z,i)=>`
+      <div class="zonecard" data-z="${i}"><div class="grow"><b>${esc(z[0])}</b><br><small>${esc(z[1])}</small></div>
+      <span class="price">Rs. ${fmt(z[2])}</span></div>`).join('');
+    $$('#apZones .zonecard').forEach(c=>c.onclick=()=>{
+      $$('#apZones .zonecard').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+      this.zone=this.ZONES[+c.dataset.z];$('apBook').disabled=false;
+      const m=$$('#apClass .tag.on')[0]?.dataset.m||1;
+      $('apBook').textContent=`Book Meet & Greet — ${fmt(Math.round(this.zone[2]*m))}`;SND.tick();});
+    $$('#apClass .tag').forEach(t=>t.onclick=()=>{
+      $$('#apClass .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.mult=+t.dataset.m;
+      if(this.zone){$('apBook').textContent=`Book Meet & Greet — ${fmt(Math.round(this.zone[2]*this.mult))}`;}SND.tick();});
+    if(DB.profile?.name&&!$('apName').value)$('apName').value=DB.profile.name;
+    $('apBook').onclick=()=>this.book();
+    this._tick();setInterval(()=>this._tick(),1000);
+  },
+  open(){UI.show('scr-airport');},
+  _tick(){
+    const f=this.FLIGHTS.reduce((a,b)=>a.min<b.min?a:b);
+    $('apNext').textContent=`Next arrival: ${f.code} (${f.from})`;
+    const s=f.min*60-((Date.now()/1000)% (f.min*60));
+    const mm=Math.floor(s/60),ss=Math.floor(s%60);
+    if($('apCount'))$('apCount').textContent=`${mm}:${String(ss).padStart(2,'0')}`;
+  },
+  book(){
+    if(!this.zone)return;
+    const name=$('apName').value.trim()||DB.profile?.name||'Guest';
+    if(S.trip){UI.toast('Finish your current ride first','err');return;}
+    const z=this.zone;
+    const pu={name:'TIA — Arrivals Gate 2',detail:`Meet & greet for ${name} • placard`,lat:27.6966,lng:85.3591};
+    const dest={name:z[0],detail:z[1],lat:z[3],lng:z[4]};
+    const rt=GEO.fallbackRoute([[pu.lat,pu.lng],[dest.lat,dest.lng]]);
+    const km=+(rt.distKm*1.2).toFixed(1);
+    const total=Math.round(z[2]*this.mult);
+    S.planned={pickup:pu,dest,classId:this.mult===1.6?'xl':this.mult===1.25?'sedan':'economy',
+      distKm:km,durMin:Math.round(km*2.4),surge:1,coords:rt.coords,tag:'airport'};
+    Rider._lastFare={base:total,total,lines:[{l:`TIA flat zone — ${z[0]} (${this.mult}× vehicle)`,a:total}],
+      fixed:true,meta:'Airport flat fare — no surge, 45 min free waiting'};
+    UI.closeSheets();
+    UI.show('scr-search');
+    Rider.order();
+    UI.toast(`✈️ Meet & Greet: driver waits at Gate 2 with a "${name}" placard — 45 min free waiting`);
+    GAME.award(3,'booked airport pickup');
+  }
+};
+</script>

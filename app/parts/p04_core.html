@@ -1,0 +1,438 @@
+<script>
+/* ============================================================
+   Zride — full ride-hailing app (single file, zero backend)
+   Free stack: Leaflet + OpenStreetMap tiles + Nominatim + OSRM
+   ============================================================ */
+'use strict';
+
+/* ---------- tiny DOM & math helpers ---------- */
+const $=id=>document.getElementById(id);
+const $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{const v=Math.round(n*100)/100;const int=Math.round(v);
+  return 'Rs. '+(Math.abs(v-int)<0.005?int.toLocaleString('en-IN'):v.toFixed(2));};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const rndi=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const uid=()=>Math.random().toString(36).slice(2,10);
+const d2r=d=>d*Math.PI/180;
+const lerp=(a,b,t)=>a+(b-a)*t;
+function hav(lat1,lng1,lat2,lng2){const R=6371,dLat=d2r(lat2-lat1),dLng=d2r(lng2-lng1);const a=Math.sin(dLat/2)**2+Math.cos(d2r(lat1))*Math.cos(d2r(lat2))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(a));}
+function bearing(lat1,lng1,lat2,lng2){const y=Math.sin(d2r(lng2-lng1))*Math.cos(d2r(lat2));const x=Math.cos(d2r(lat1))*Math.sin(d2r(lat2))-Math.sin(d2r(lat1))*Math.cos(d2r(lat2))*Math.cos(d2r(lng2-lng1));return (Math.atan2(y,x)*180/Math.PI+360)%360;}
+function polyLen(p){let t=0;for(let i=1;i<p.length;i++)t+=hav(p[i-1][0],p[i-1][1],p[i][0],p[i][1]);return t;}
+function pointAt(poly,f){ // position + heading at fraction f of polyline
+  const total=polyLen(poly);let target=clamp(f,0,1)*total,acc=0;
+  for(let i=1;i<poly.length;i++){const seg=hav(poly[i-1][0],poly[i-1][1],poly[i][0],poly[i][1]);
+    if(acc+seg>=target||i===poly.length-1){const t=seg? (target-acc)/seg:0;
+      const lat=lerp(poly[i-1][0],poly[i][0],t),lng=lerp(poly[i-1][1],poly[i][1],t);
+      return {lat,lng,brg:bearing(poly[i-1][0],poly[i-1][1],poly[i][0],poly[i][1])};}
+    acc+=seg;}
+  const l=poly[poly.length-1];return {lat:l[0],lng:l[1],brg:0};}
+function fracOf(poly,pos){ // fraction of a point along polyline (nearest vertex projection)
+  let best=0,bd=1e9,acc=0;const total=polyLen(poly)||1;
+  for(let i=0;i<poly.length;i++){const d=hav(pos.lat,pos.lng,poly[i][0],poly[i][1]);if(d<bd){bd=d;best=acc;}acc+=i?hav(poly[i-1][0],poly[i-1][1],poly[i][0],poly[i][1]):0;}
+  return best/total;}
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- config & static data ---------- */
+const CFG={
+  CITY:'Kathmandu, Nepal', COUNTRY:'NP', DIAL:'+977', LANG:'en',
+  CENTER:[27.7172,85.3240], CUR:'Rs. ',
+  TIME_SCALE:6, // simulation speed multiplier
+  // Kathmandu-first service area — flip cities on here to expand later
+  SERVICE_AREA:{name:'Kathmandu',lat:27.7172,lng:85.3240,radiusKm:9},
+  CITIES:[{id:'ktm',name:'Kathmandu',on:true},{id:'lalitpur',name:'Lalitpur (Patan)',on:false},
+          {id:'bhaktapur',name:'Bhaktapur',on:false},{id:'pokhara',name:'Pokhara',on:false}],
+  // Intercity fixed routes from Kathmandu (destinations may be outside the service area)
+  INTERCITY:[
+    {name:'Pokhara (Lakeside)',km:201,fare:11500,dur:390,lat:28.2096,lng:83.9856},
+    {name:'Chitwan (Sauraha)',km:152,fare:8500,dur:300,lat:27.5805,lng:84.4981},
+    {name:'Kurintar Riverside',km:106,fare:6200,dur:210,lat:27.6587,lng:84.7206},
+    {name:'Bandipur',km:143,fare:8000,dur:270,lat:27.9389,lng:84.4059},
+    {name:'Daman Viewpoint',km:82,fare:5200,dur:180,lat:27.6126,lng:85.0822},
+    {name:'Trishuli Rafting Point',km:83,fare:5000,dur:180,lat:27.9147,lng:84.9167}],
+  PHOTON:'https://photon.komoot.io',
+  NOMINATIM:'https://nominatim.openstreetmap.org',
+  OSRM:'https://router.project-osrm.org/route/v1/driving/',
+  // Tile providers, tried in order: tile.openstreetmap.org 403-blocks stock app
+  // User-Agents (see osm.wiki/Blocked), and CARTO watermarks keyless tiles with
+  // "API KEY REQUIRED" — so the app-friendly community mirrors come first.
+  TILES:[
+    {url:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',sub:'abc',
+     attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; openstreetmap.fr'},
+    {url:'https://tile.openstreetmap.de/{z}/{x}/{y}.png',sub:'abc',
+     attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; FOSSGIS e.V.'},
+    {url:'https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}.png',sub:'abc',
+     attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; Wikimedia Maps'},
+    {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sub:'abc',
+     attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}
+  ],
+  STORE:'zride_np_v3'
+};
+const CLASSES=[
+  {id:'economy',name:'Economy',icon:'i-car',desc:'Affordable everyday rides',seats:4,base:60,perKm:45,perMin:2,min:120,eta:1,w:55,best:false},
+  {id:'bike',name:'Bike',icon:'i-moto',desc:'Fastest through KTM traffic',seats:1,base:40,perKm:32,perMin:1.5,min:80,eta:1,w:20,moto:true},
+  {id:'comfort',name:'Comfort',icon:'i-car',desc:'Newer cars, extra legroom',seats:4,base:90,perKm:55,perMin:2.5,min:180,eta:1,w:15,best:true},
+  {id:'xl',name:'XL Minivan',icon:'i-van',desc:'Up to 6 seats, group trips',seats:6,base:110,perKm:60,perMin:3,min:250,eta:1.4,w:6},
+  {id:'delivery',name:'Delivery',icon:'i-box',desc:'Cycle & bike parcel delivery',seats:0,base:30,perKm:70,perMin:0.5,min:70,eta:1.1,w:4,parcel:true},
+  {id:'intercity',name:'Intercity',icon:'i-train',desc:'Kathmandu ⇄ out of valley',seats:4,base:900,perKm:45,perMin:3,min:1500,eta:2,w:0,intercity:true}
+];
+const PROMOS={
+  ZRIDE25:{type:'pct',val:25,min:100,max:250,label:'25% off rides from Rs. 100 (max Rs. 250)'},
+  WELCOME150:{type:'flat',val:150,min:300,label:'Rs. 150 off rides over Rs. 300'},
+  PACKFREE:{type:'flat',val:80,min:90,label:'Rs. 80 off any delivery'},
+  FRIEND50:{type:'flat',val:50,min:0,label:'Rs. 50 referral bonus'}
+};
+const FIRST=['Bikash','Sita','Ramesh','Anita','Prakash','Sunita','Deepak','Kiran','Sarita','Nabin','Puja','Rajesh','Maya','Hari','Laxman','Gita','Sanjay','Rekha','Bishal','Kabita','Dipesh','Mina'];
+const LAST=['Shrestha','Tamang','Gurung','Thapa','Magar','Rai','Limbu','Karki','Adhikari','Sharma','Neupane','Bhandari','Chaudhary','Poudel','Sherpa','Maharjan'];
+const PLATE=()=>`BA ${rndi(1,9)} ${pick(['CHA','JHA','KHA','PA'])} ${rndi(1000,9999)}`;
+const CARS=[['Toyota Corolla','sedan'],['Hyundai i10','sedan'],['Kia Rio','sedan'],['Maruti Suzuki Dzire','sedan'],['Datsun Go','sedan'],['Honda City','sedan'],['Toyota Hiace','van'],['Kia Carnival','van'],['Hyundai Creta','suv'],['Tata Nexon','suv'],['Skoda Superb','premium'],['Suzuki Ertiga','van'],['Mahindra Scorpio','suv']];
+const AVATAR_COLORS=['#FFD200','#FFB020','#7CC0FF','#A0E7A0','#FFA3C2','#C9B6FF','#FFD97A','#8BE0D4'];
+const CANCEL_REASONS=['Driver is taking too long','Changed my mind','Found another ride','Wrong pickup location','Booked by mistake','Price too high'];
+
+/* ---------- Preset POIs — Kathmandu (offline search fallback) ---------- */
+const POIS=[
+ ['Tribhuvan International Airport','Airport Rd, Gaushala',27.6966,85.3591,'i-plane'],
+ ['Thamel','Thamel Marg, Kathmandu',27.7154,85.3128,'i-city'],
+ ['Basantapur Durbar Square','Old Kathmandu',27.7045,85.3073,'i-flag'],
+ ['Asan Bazar','Asan Tole, Indra Chowk',27.7085,85.3100,'i-city'],
+ ['New Road Gate','New Rd, Kathmandu',27.7040,85.3110,'i-city'],
+ ['Boudhanath Stupa','Boudha, Kathmandu',27.7215,85.3620,'i-flag'],
+ ['Pashupatinath Temple','Bank of Bagmati, Gaushala',27.7105,85.3485,'i-flag'],
+ ['Swayambhunath Stupa','Swayambhu, Kathmandu',27.7148,85.2903,'i-flag'],
+ ['Durbar Marg','Narayanhiti, Kathmandu',27.7130,85.3185,'i-city'],
+ ['Narayanhiti Palace Museum','Durbar Marg',27.7185,85.3205,'i-pin'],
+ ['Ratna Park','Ratnapark, Kathmandu',27.7070,85.3155,'i-pin'],
+ ['Singha Durbar','Gyaneshwor Rd',27.7010,85.3190,'i-pin'],
+ ['Maitighar Mandala','Maitighar',27.6930,85.3210,'i-pin'],
+ ['Tripureshwor','Tripureshwor, Kathmandu',27.6930,85.3120,'i-city'],
+ ['Kalimati Vegetable Market','Kalimati, Kathmandu',27.6960,85.3000,'i-city'],
+ ['Kalanki Chowk','Kalanki, Kathmandu',27.6940,85.2830,'i-pin'],
+ ['Balaju Chowk','Balaju, Kathmandu',27.7230,85.3000,'i-pin'],
+ ['Gongabu New Bus Park','Gongabu, Ring Road',27.7350,85.3120,'i-train'],
+ ['Lazimpat','Lazimpat, Kathmandu',27.7230,85.3200,'i-city'],
+ ['Naxal Bhagawati','Naxal, Kathmandu',27.7220,85.3240,'i-city'],
+ ['Chabahil Chautara','Chabahil, Kathmandu',27.7230,85.3450,'i-pin'],
+ ['Teaching Hospital','Maharajgunj, Kathmandu',27.7210,85.3230,'i-pin'],
+ ['Civil Hospital','Baneshwor, Kathmandu',27.6890,85.3350,'i-pin'],
+ ['Koteshwor Chowk','Koteshwor, Kathmandu',27.6780,85.3490,'i-pin'],
+ ['Tinkune','Tinkune, Kathmandu',27.6870,85.3480,'i-city'],
+ ['Baneshwor Chowk','New Baneshwor',27.6890,85.3370,'i-pin'],
+ ['Kupondole Height','Kupondole, Lalitpur border',27.6830,85.3160,'i-city'],
+ ['Patan Durbar Square','Mangal Bazar, Patan',27.6728,85.3250,'i-flag'],
+ ['Jawalakhel','Jawalakhel, Lalitpur border',27.6760,85.3130,'i-city'],
+ ['Lagankhel Bus Park','Lagankhel, Patan',27.6667,85.3240,'i-train'],
+ ['Sanepa','Sanepa, Lalitpur border',27.6810,85.3130,'i-city'],
+ ['Satdobato Ring Road','Satdobato, Lalitpur border',27.6580,85.3250,'i-pin'],
+ ['Kirtipur','Kirtipur, Kathmandu',27.6784,85.2790,'i-city'],
+ ['Budhanilkantha Temple','Budhanilkantha, Kathmandu',27.7789,85.3620,'i-flag'],
+ ['Teku Bagmati Bridge','Teku, Kathmandu',27.6940,85.3040,'i-pin'],
+ ['Exhibition Road','Bhrikutimandap, Kathmandu',27.7020,85.3170,'i-city']
+];
+
+/* ---------- persistent state ---------- */
+let DB=null;
+function dbDefault(){return{
+  name:'',phone:'',email:'',role:'rider',onboarded:false,
+  wallet:500,walletPending:0,tx:[],cards:[{num:'**** **** **** 4242',exp:'12/29',brand:'VISA',default:false}],pm:'cash',
+  promos:['WELCOME150'],rides:[],recents:[],scheduled:[],trust:[{name:'Sita Sharma',phone:'+977 980-1234567'}],
+  saved:{home:null,work:null},customSaved:[],
+  settings:{dark:false,sim:true,notif1:true,notif2:false,share:false,audio:false,dev:true,women:false,festival:false},
+  driver:{online:false,earnings:0,gross:0,trips:0,rate:4.93,accept:97,car:'Toyota Corolla 2019',plate:'BA 2 CHA 4821',week:[1200,1850,940,2100,1650,2400,1100],earnLog:[]},
+  stats:{trips:0,spent:0,km:0},
+  // --- super app state ---
+  jobs:[],errands:[],orders:[],bookings:[],points:0,badges:[],
+  // --- v1.3.0: pool, bus, tours, plus/rewards ---
+  poolRides:[],busTickets:[],tours:[],plus:null,refCode:null,referrals:[],rentals:[],rentalActive:null,
+  worker:{online:false,skills:[],minPay:100,distKm:6,vehicle:'bicycle',earnings:0,gross:0,
+          tasks:0,tasksToday:0,rate:4.9,week:[0,0,0,0,0,0,0],earnLog:[]},
+  business:{owned:null,open:true},
+  responder:{unit:'ambulance',online:false,handled:0,rating:4.9,shiftMin:0,log:[]},
+  dash:{jobs:1,food:1,errands:1,shops:1,services:1},
+  challengesSeen:{}
+};}
+function loadDB(){try{DB=JSON.parse(localStorage.getItem(CFG.STORE))||dbDefault();}catch(e){DB=dbDefault();}
+  const d=dbDefault();for(const k in d)if(DB[k]===undefined)DB[k]=d[k];}
+function saveDB(){try{localStorage.setItem(CFG.STORE,JSON.stringify(DB));}catch(e){}}
+function resetDB(){localStorage.removeItem(CFG.STORE);loadDB();}
+
+/* ---------- pricing engine ---------- */
+const Pricing={
+  calc(cls,meta,surge=1){
+    const c=CLASSES.find(x=>x.id===cls)||CLASSES[0];
+    let dist=meta.distKm,dur=meta.durMin;
+    let base=c.base+ c.perKm*dist + c.perMin*dur;
+    if(cls==='intercity'&&dist>50)base=c.base+ c.perKm*dist + c.perMin*dur;
+    base=Math.max(c.min,base)*surge;
+    const platform=base*0.10;
+    let total=base;
+    const lines=[
+      {l:'Base fare',a:c.base},
+      {l:`Distance (${dist.toFixed(1)} km × ${CFG.CUR}${c.perKm})`,a:c.perKm*dist},
+      {l:`Time (${Math.round(dur)} min × ${CFG.CUR}${c.perMin})`,a:c.perMin*dur}
+    ];
+    if(surge>1)lines.push({l:`High demand ×${surge.toFixed(1)}`,a:base-c.base-c.perKm*dist-c.perMin*dur});
+    let disc=0;
+    const promo=DB.promos.find(p=>S.activePromo===p);
+    if(promo&&PROMOS[promo]){
+      const pr=PROMOS[promo];
+      if(total>=pr.min||pr.min===0){
+        disc=pr.type==='pct'?Math.min(pr.max, total*pr.val/100):pr.val;
+        disc=Math.min(disc,total-c.min*0.5);
+        lines.push({l:`Promo ${promo}`,a:-disc});
+      }
+    }
+    total=total-disc;
+    total=Math.round(total); // whole rupees
+    lines.push({l:'Platform &amp; service fee',a:platform});
+    return {total,base,platform,disc,lines,cls:c};
+  },
+  surge(){const h=new Date().getHours();const peak=(h>=7&&h<=9)||(h>=16&&h<=19);return DB.settings.sim? (peak? rnd(1.15,1.35):(Math.random()<.2?rnd(1.05,1.15):1)):1;}
+};
+
+/* ---------- sounds ---------- */
+const SND={ctx:null,
+  ac(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}return this.ctx;},
+  tone(f,d,t=0,vol=.22,type='sine'){const c=this.ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(c.destination);
+    const s=c.currentTime+t;g.gain.setValueAtTime(0.001,s);g.gain.exponentialRampToValueAtTime(vol,s+.02);g.gain.exponentialRampToValueAtTime(0.001,s+d);o.start(s);o.stop(s+d+.05);},
+  ping(){this.tone(880,.12);this.tone(1320,.18,.1);},
+  order(){this.tone(660,.12,0,.3,'square');this.tone(660,.12,.18,.3,'square');this.tone(990,.2,.36,.3,'square');},
+  arrive(){this.tone(523,.15);this.tone(659,.15,.14);this.tone(784,.25,.28);},
+  done(){this.tone(784,.12);this.tone(988,.12,.1);this.tone(1319,.3,.2);},
+  alert(){for(let i=0;i<3;i++){this.tone(740,.14,i*.22,.35,'square');this.tone(554,.14,i*.22+.11,.35,'square');}},
+  tick(){this.tone(1244,.05,0,.12,'square');}
+};
+
+/* ---------- free geo services (with offline fallbacks) ---------- */
+const GEO={
+  _cache:{},_lastCall:0,
+  async fetchJSON(url,ms=6500){
+    const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+    try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw 0;return await r.json();}
+    finally{clearTimeout(t);}
+  },
+  async search(q){
+    q=q.trim();if(!q)return[];
+    const key='s:'+q.toLowerCase();
+    if(this._cache[key])return this._cache[key];
+    const now=Date.now();const wait=Math.max(0,1100-(now-this._lastCall));
+    if(wait)await sleep(wait);
+    this._lastCall=Date.now();
+    let res=[];
+    try{ // Photon: OSM-based, no UA/rate policy, works on mobile networks
+      const j=await this.fetchJSON(`${CFG.PHOTON}/api/?q=${encodeURIComponent(q)}&lat=27.7172&lon=85.3240&limit=8&lang=en`,6000);
+      res=(j.features||[]).map(f=>{const p=f.properties||{},c=f.geometry?.coordinates||[];
+        return {name:p.name||p.street||p.city||q,
+          detail:[p.street,p.district||p.city,p.state].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', '),
+          lat:c[1],lng:c[0],type:p.osm_value||'place',icon:'i-pin'};})
+        .filter(r=>r.name&&r.lat);
+      const me=S?.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]}; // nearest matches first
+      res.sort((a,b)=>hav(me.lat,me.lng,a.lat,a.lng)-hav(me.lat,me.lng,b.lat,b.lng));
+    }catch(e){}
+    if(!res.length)try{ // Nominatim backup (1 req/s, requires identifying UA)
+      const box='85.10,27.55,85.55,27.90'; // viewbox around Kathmandu (lng1,lat1,lng2,lat2)
+      const j=await this.fetchJSON(`${CFG.NOMINATIM}/search?format=jsonv2&q=${encodeURIComponent(q+', Kathmandu')}&viewbox=${box}&bounded=1&limit=8&addressdetails=1`);
+      res=j.map(r=>({name:r.namedetails?.name||r.name||(r.display_name||'').split(',')[0],
+        detail:(r.display_name||'').split(',').slice(1,4).join(',').trim(),
+        lat:+r.lat,lng:+r.lon,type:r.type||'place',icon:'i-pin'})).filter(r=>r.name);
+    }catch(e){}
+    if(res.length){this._cache[key]=res;return res;}
+    return this.fallbackSearch(q);
+  },
+  fallbackSearch(q){
+    const ql=q.toLowerCase();
+    let res=POIS.filter(p=>p[0].toLowerCase().includes(ql)||p[1].toLowerCase().includes(ql))
+      .map(p=>({name:p[0],detail:p[1],lat:p[2],lng:p[3],type:'poi',icon:p[4]}));
+    if(!res.length){ // synthesise a plausible point
+      let h=0;for(const ch of ql)h=(h*31+ch.charCodeAt(0))>>>0;
+      res=[{name:q,detail:'Kathmandu area (offline estimate)',lat:CFG.CENTER[0]+((h%200)-100)/800,lng:CFG.CENTER[1]+((h%160)-80)/800,type:'synth',icon:'i-pin'}];
+    }
+    return res;
+  },
+  async reverse(lat,lng){
+    const key='r:'+lat.toFixed(4)+','+lng.toFixed(4);
+    if(this._cache[key])return this._cache[key];
+    try{ // Photon first (see search)
+      const j=await this.fetchJSON(`${CFG.PHOTON}/reverse?lat=${lat}&lon=${lng}&lang=en`,6000);
+      const p=(j.features||[])[0]?.properties||{};
+      if(p.name||p.street||p.city){
+        const r={name:p.name||p.street||'Dropped pin',
+          detail:[p.street,p.district||p.city,p.state].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', '),
+          lat,lng,icon:'i-pin'};
+        this._cache[key]=r;return r;}
+      throw 0;
+    }catch(e){}
+    try{ // Nominatim backup
+      const j=await this.fetchJSON(`${CFG.NOMINATIM}/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=17`);
+      const name=j.namedetails?.name||j.name||'Dropped pin';
+      const detail=(j.display_name||'').split(',').slice(1,4).join(',').trim();
+      const r={name,detail,lat,lng,icon:'i-pin'};this._cache[key]=r;return r;
+    }catch(e){
+      let best=null,bd=1e9;
+      for(const p of POIS){const d=hav(lat,lng,p[2],p[3]);if(d<bd){bd=d;best=p;}}
+      const r={name:bd<0.6?best[0]:'Dropped pin',detail:bd<0.6?'near '+best[1]:`${(bd*1000).toFixed(0)} m from ${best[0]}, Kathmandu`,lat,lng,icon:'i-pin'};
+      return r;
+    }
+  },
+  async route(pts){ // pts=[[lat,lng],...] → {coords,distKm,durMin}
+    const coordsStr=pts.map(p=>`${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(';');
+    try{
+      const j=await this.fetchJSON(`${CFG.OSRM}${coordsStr}?overview=full&geometries=geojson`,7000);
+      if(j.code!=='Ok'||!j.routes?.length)throw 0;
+      const r=j.routes[0];
+      return {coords:r.geometry.coordinates.map(c=>[c[1],c[0]]),distKm:r.distance/1000,durMin:r.duration/60,real:true};
+    }catch(e){return this.fallbackRoute(pts);}
+  },
+  fallbackRoute(pts){ // curved synthetic path
+    const coords=[];
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1];
+      const d=hav(a[0],a[1],b[0],b[1]);
+      const n=clamp(Math.round(d*22),10,90);
+      const jx=(i%2?1:-1)*d*0.06;
+      const mx=(a[0]+b[0])/2+jx*0.5,my=(a[1]+b[1])/2+jx;
+      for(let k=0;k<=n;k++){const t=k/n,t2=(1-t);
+        coords.push([t2*t2*a[0]+2*t2*t*mx+t*t*b[0],t2*t2*a[1]+2*t2*t*my+t*t*b[1]]);
+      }
+      if(i<pts.length-2)coords.pop();
+    }
+    const distKm=Math.max(0.4,polyLen(coords)*1.12);
+    return {coords,distKm,durMin:distKm/26*60+rnd(1,4),real:false};
+  }
+};
+
+/* ---------- online / offline watch ---------- */
+const NET={on:navigator.onLine,
+  init(){addEventListener('online',()=>this.set(true));addEventListener('offline',()=>this.set(false));},
+  set(v){this.on=v;$('offlineBanner').classList.toggle('on',!v);if(!v)UI.toast('Offline — map & search use cached data','err');}
+};
+
+/* ============================================================
+   KATHMANDU-FIRST SUPER APP — shared config & demo data
+   (All businesses, workers & listings below are clearly-labelled
+   DEMO data: this build runs fully on-device, no live backend.)
+   ============================================================ */
+const AREA={
+  inside(lat,lng){const a=CFG.SERVICE_AREA;return hav(lat,lng,a.lat,a.lng)<=a.radiusKm;},
+  dist(lat,lng){const a=CFG.SERVICE_AREA;return hav(lat,lng,a.lat,a.lng);},
+  msg(name){return `${name?esc(name):'That location'} is outside the Kathmandu service area — we're coming soon to Lalitpur, Bhaktapur & Pokhara.`;}
+};
+/* Cycle-courier errand pricing: Rs. 70/km base + load & priority factors */
+const ERRAND={perKm:70,base:30,min:70,
+  quote(distKm,{weight=0,urgent=false}={}){
+    const d=Math.max(0.5,distKm);
+    const lines=[{l:'Base fee',a:this.base},{l:`Distance (${d.toFixed(1)} km × Rs. 70)`,a:Math.round(d*this.perKm)}];
+    let wt=0;
+    if(weight>25){wt=250;lines.push({l:'Heavy load (25kg+)',a:wt});}
+    else if(weight>12){wt=120;lines.push({l:'Heavy load (12–25kg)',a:wt});}
+    else if(weight>5){wt=50;lines.push({l:'Load 5–12kg',a:wt});}
+    const pr=urgent?Math.round((this.base+d*this.perKm+wt)*0.25):0;
+    if(pr)lines.push({l:'Urgent priority (+25%)',a:pr});
+    let total=Math.max(this.min,Math.round(this.base+d*this.perKm+wt+pr));
+    return {total,lines};
+  }};
+
+/* ---------- job categories ---------- */
+const JOBCATS=[
+  {id:'household',name:'Household work',ic:'i-tools',subs:['Painting','Cleaning','Plumbing','Electrical repairs','Furniture assembly','Furniture shifting','Gardening','Home maintenance']},
+  {id:'errand',name:'Shopping & errands',ic:'i-store',subs:['Grocery shopping','Medicine pickup','Package pickup','Document collection','Shop-to-home delivery','Personal shopping']},
+  {id:'physical',name:'Physical assistance',ic:'i-box',subs:['Moving assistance','Carrying luggage','Loading & unloading','Household help']},
+  {id:'pro',name:'Professional services',ic:'i-file',subs:['Computer repair','Mobile repair','Photography','Graphic design','Website development','Video editing','Tutoring']},
+  {id:'other',name:'Other work',ic:'i-tag',subs:['Custom task']}
+];
+/* ---------- starter job listings ---------- */
+function demoJob(o){return Object.assign({id:uid(),status:'open',offers:[],payType:'fixed',
+  poster:{name:pick(FIRST)+' '+pick(LAST)[0]+'.',rate:rnd(4.3,5).toFixed(1)},
+  demo:true,ts:Date.now()-rndi(4,40)*60000,deadline:null,urgent:false,skills:[],photos:0},o);}
+const DEMO_JOBS=[
+  demoJob({title:'Painter needed',desc:'One room interior repainting, paint already bought. Need brushes & labour.',cat:'household',sub:'Painting',lat:27.7220,lng:85.3240,pay:1000,durM:60,skills:['Painting']}),
+  demoJob({title:'Bring groceries from nearby shop',desc:'Rice 5kg, dal 1kg, oil 1L, some sabji from Kalimati bazaar. Receipt will be reimbursed.',cat:'errand',sub:'Grocery shopping',lat:27.6960,lng:85.3000,pay:50,durM:30,urgent:true}),
+  demoJob({title:'Collect medicine from pharmacy',desc:'Pick up prescription from Boudha pharmacy and deliver to Chabahil. I will share the slip.',cat:'errand',sub:'Medicine pickup',lat:27.7215,lng:85.3620,pay:80,durM:30}),
+  demoJob({title:'Help move furniture',desc:'Two beds and a wardrobe to shift within Balaju. Truck available, need 2 helpers.',cat:'physical',sub:'Moving assistance',lat:27.7230,lng:85.3000,pay:500,payType:'negotiable',durM:90,skills:['Furniture shifting']}),
+  demoJob({title:'Clean a room',desc:'Sweep, mop and organize one bedroom before guests arrive this weekend.',cat:'household',sub:'Cleaning',lat:27.6760,lng:85.3130,pay:300,durM:45}),
+  demoJob({title:'Fix a leaking tap',desc:'Kitchen tap leaking from the base, probably washer needs replacing.',cat:'household',sub:'Plumbing',lat:27.7230,lng:85.3200,pay:400,durM:30,skills:['Plumbing']}),
+  demoJob({title:'Assemble furniture',desc:'New flat-pack wardrobe and study table need assembling, tools included.',cat:'household',sub:'Furniture assembly',lat:27.6890,lng:85.3370,pay:600,durM:80,skills:['Furniture assembly']}),
+  demoJob({title:'Help carry luggage',desc:'Need a hand carrying 3 suitcases from Ratna Park to the bus counter — urgent.',cat:'physical',sub:'Carrying luggage',lat:27.7070,lng:85.3155,pay:100,durM:15,urgent:true})
+];
+/* ---------- starter restaurants ---------- */
+const RESTAURANTS=[
+ {id:'r1',name:'Momo Ghar KTM',cuisine:'Momo • Tibetan',lat:27.7154,lng:85.3128,rating:4.6,hrs:'10:00–21:00',fee:40,
+  menu:[{id:'m1',n:'Buff Momo (10 pcs)',p:180,d:'Steamed, spicy achar'},{id:'m2',n:'Veg Momo (10 pcs)',p:140,d:'Cabbage & carrot',veg:1},{id:'m3',n:'Chicken Momo (10 pcs)',p:190,d:'Juicy chicken filling'},{id:'m4',n:'Fried Momo (8 pcs)',p:220,d:'Crispy fried'},{id:'m5',n:'Momo Soup (Jhol)',p:160,d:'Tangy broth + 6 momos'}]},
+ {id:'r2',name:'Thakali Kitchen',cuisine:'Thakali • Nepali',lat:27.7130,lng:85.3185,rating:4.7,hrs:'09:00–21:30',fee:50,
+  menu:[{id:'t1',n:'Chicken Thakali Thali',p:450,d:'Rice, dal, curry, gundruk'},{id:'t2',n:'Mutton Thali',p:650,d:'Khas-style mutton set'},{id:'t3',n:'Veg Thali',p:320,d:'Seasonal veg set',veg:1},{id:'t4',n:'Dhedo Set',p:380,d:'Maize dhedo, sukuti'},{id:'t5',n:'Masu Bhat',p:400,d:'Rice with chicken curry'}]},
+ {id:'r3',name:'Newari Bhojanalaya',cuisine:'Newari',lat:27.7045,lng:85.3073,rating:4.5,hrs:'08:00–20:00',fee:40,
+  menu:[{id:'n1',n:'Samay Baji Set',p:380,d:'Traditional Newari platter'},{id:'n2',n:'Bara (2 pcs)',p:150,d:'Black lentil patties',veg:1},{id:'n3',n:'Chatamari',p:170,d:'Newari rice crepe',veg:1},{id:'n4',n:'Yomari (2 pcs)',p:120,d:'Sweet rice dumpling',veg:1},{id:'n5',n:'Buff Sekuwa',p:300,d:'Grilled skewers'}]},
+ {id:'r4',name:'Himalayan Cafe',cuisine:'Cafe • Fast food',lat:27.6900,lng:85.3320,rating:4.4,hrs:'09:00–22:00',fee:60,
+  menu:[{id:'f1',n:'Veg Burger Combo',p:320,d:'Burger + fries + drink',veg:1},{id:'f2',n:'Chicken Burger Combo',p:380,d:'Fried chicken style'},{id:'f3',n:'Margherita Pizza (10")',p:520,d:'Wood-fired',veg:1},{id:'f4',n:'Chicken Chowmein',p:220,d:'Wok-tossed noodles'},{id:'f5',n:'Cold Coffee',p:180,d:'Iced, cream top',veg:1}]},
+ {id:'r5',name:'Boudha Bakery Cafe',cuisine:'Bakery • Breakfast',lat:27.7215,lng:85.3620,rating:4.8,hrs:'07:00–20:00',fee:40,
+  menu:[{id:'b1',n:'Sel Roti Set (5 pcs)',p:120,d:'Nepali rice doughnut',veg:1},{id:'b2',n:'Chocolate Croissant',p:160,d:'Fresh baked',veg:1},{id:'b3',n:'Banana Pancake',p:200,d:'Honey drizzle',veg:1},{id:'b4',n:'Milk Tea (Kettle)',p:60,d:'Nepali chiya',veg:1},{id:'b5',n:'Veg Sandwich',p:180,d:'Toasted, garden veg',veg:1}]},
+ {id:'r6',name:'Koteshwor Grill House',cuisine:'Grill • Sekuwa',lat:27.6780,lng:85.3490,rating:4.3,hrs:'11:00–23:00',fee:70,
+  menu:[{id:'g1',n:'Chicken Sekuwa Platter',p:420,d:'With bhuteko bhatmas'},{id:'g2',n:'Pork Sekuwa (6 skrs)',p:380,d:'Charcoal grilled'},{id:'g3',n:'Chicken Wings (8)',p:350,d:'Chilli garlic glaze'},{id:'g4',n:'Mixed Grill Combo',p:650,d:'Sekuwa, sausage, chutney'}]}
+];
+/* ---------- starter shops ---------- */
+const SHOPS_DEMO=[
+ {id:'s1',name:'Kalimati Grocery Mart',type:'Grocery',lat:27.6960,lng:85.3000,rating:4.5,hrs:'06:00–20:00',
+  products:[{id:'g1',n:'Rice (Jeera Masino) 5kg',p:850,u:'bag'},{id:'g2',n:'Musuro Dal 1kg',p:190,u:'kg'},{id:'g3',n:'Sunflower Oil 1L',p:310,u:'ltr'},{id:'g4',n:'Fresh Milk 500ml',p:70,u:'pkt'},{id:'g5',n:'Eggs (dozen)',p:240,u:'tray'},{id:'g6',n:'Wai Wai Noodles (4 pk)',p:70,u:'pack'}]},
+ {id:'s2',name:'Sagarmatha Pharmacy',type:'Pharmacy',lat:27.7215,lng:85.3620,rating:4.7,hrs:'24 hours',
+  products:[{id:'p1',n:'Paracetamol 500mg (tab)',p:30,u:'strip'},{id:'p2',n:'ORS Sachets (5)',p:55,u:'box'},{id:'p3',n:'Bandage Roll',p:80,u:'pc'},{id:'p4',n:'Digital Thermometer',p:350,u:'pc'},{id:'p5',n:'Cough Syrup 100ml',p:160,u:'btl'}]},
+ {id:'s3',name:'Vishal Electronics',type:'Electronics',lat:27.7130,lng:85.3185,rating:4.2,hrs:'10:00–19:00',
+  products:[{id:'e1',n:'USB-C Cable 1m',p:350,u:'pc'},{id:'e2',n:'LED Bulb 9W',p:150,u:'pc'},{id:'e3',n:'Extension Cord 3-way',p:450,u:'pc'},{id:'e4',n:'Earphones (wired)',p:400,u:'pc'},{id:'e5',n:'Power Bank 10000mAh',p:2200,u:'pc'}]},
+ {id:'s4',name:'Janata Hardware Store',type:'Hardware',lat:27.6940,lng:85.2830,rating:4.4,hrs:'07:00–19:00',
+  products:[{id:'h1',n:'Claw Hammer',p:450,u:'pc'},{id:'h2',n:'Screwdriver Set (6)',p:380,u:'set'},{id:'h3',n:'PVC Tape Roll',p:60,u:'pc'},{id:'h4',n:'Wall Paint Brush 4"',p:120,u:'pc'},{id:'h5',n:'Padlock Large',p:520,u:'pc'}]},
+ {id:'s5',name:'Himalaya Stationery',type:'Stationery',lat:27.7070,lng:85.3155,rating:4.6,hrs:'08:00–18:00',
+  products:[{id:'st1',n:'Register Notebook 200pg',p:120,u:'pc'},{id:'st2',n:'Ball Pen Pack (5)',p:60,u:'pack'},{id:'st3',n:'A4 Ream (500 sheets)',p:480,u:'ream'},{id:'st4',n:'Geometry Box',p:220,u:'set'}]},
+ {id:'s6',name:'Newa Clothings',type:'Clothing',lat:27.6728,lng:85.3250,rating:4.3,hrs:'10:00–20:00',
+  products:[{id:'c1',n:'Dhaka Topi',p:550,u:'pc'},{id:'c2',n:'T-shirt (cotton)',p:700,u:'pc'},{id:'c3',n:'Hoodie Fleece',p:1450,u:'pc'},{id:'c4',n:'Panjabi Kurta',p:1650,u:'pc'}]}
+];
+/* ---------- starter service providers ---------- */
+const PROVIDERS=[
+ {id:'v1',name:'Ram Bahadur K.',trade:'Electrician',lat:27.7185,lng:85.3205,rate:4.8,jobs:214,hourly:600,fixedFrom:400,verified:1,skills:['Electrical repairs','Wiring','Inverter setup'],area:'Kathmandu',bio:'10 years wiring experience in KTM homes & shops. License holder.'},
+ {id:'v2',name:'Shyam Sunder T.',trade:'Plumber',lat:27.7230,lng:85.3000,rate:4.7,jobs:180,hourly:550,fixedFrom:350,verified:1,skills:['Plumbing','Leak fixing','Tank cleaning'],area:'Kathmandu',bio:'Tap, pipe, tank & drainage specialist. Same-day service.'},
+ {id:'v3',name:'Kamal Rai',trade:'Painter',lat:27.7220,lng:85.3240,rate:4.9,jobs:96,hourly:500,fixedFrom:900,verified:1,skills:['Painting','Wall texture','Putty'],area:'Kathmandu',bio:'Interior & exterior painting, neat finishing, own tools.'},
+ {id:'v4',name:'Sunita Gurung',trade:'House Cleaner',lat:27.6760,lng:85.3130,rate:4.8,jobs:340,hourly:350,fixedFrom:300,verified:1,skills:['Cleaning','Deep cleaning','Laundry'],area:'Lalitpur border',bio:'Deep cleaning for homes, offices, post-construction.'},
+ {id:'v5',name:'Bikash Shrestha',trade:'Computer Technician',lat:27.7130,lng:85.3185,rate:4.6,jobs:88,hourly:700,fixedFrom:500,verified:1,skills:['Computer repair','Windows','Networking'],area:'Kathmandu',bio:'Laptop/desktop repair, virus removal, Wi-Fi setup.'},
+ {id:'v6',name:'Anita Karki',trade:'Tutor (Maths & Science)',lat:27.6890,lng:85.3370,rate:4.9,jobs:120,hourly:450,fixedFrom:400,verified:0,skills:['Tutoring','Grade 6–12'],area:'Baneshwor',bio:'B.Sc., 6 years tuition experience. Home tuition available.'},
+ {id:'v7',name:'Rajesh Thapa',trade:'Carpenter',lat:27.7045,lng:85.3073,rate:4.7,jobs:140,hourly:550,fixedFrom:500,verified:1,skills:['Furniture assembly','Furniture shifting','Repairs'],area:'Kathmandu',bio:'Custom furniture, repairs, assembly — all wards.'},
+ {id:'v8',name:'Manish Tamang',trade:'Mobile Repair',lat:27.7154,lng:85.3128,rate:4.5,jobs:210,hourly:500,fixedFrom:300,verified:0,skills:['Mobile repair','Screen & battery'],area:'Thamel',bio:'Screen, battery, charging port — most brands.'},
+ {id:'v9',name:'Puja Maharjan',trade:'Photographer',lat:27.6728,lng:85.3250,rate:4.8,jobs:64,hourly:1500,fixedFrom:3000,verified:1,skills:['Photography','Events','Portraits'],area:'Patan',bio:'Events, portraits & product shoots. Edited gallery in 3 days.'}
+];
+/* ---------- workers on the leaderboard ---------- */
+const DEMO_WORKERS=[
+ {name:'Dipesh A.',points:1840,completed:212,rate:4.9},
+ {name:'Sarita M.',points:1320,completed:164,rate:4.8},
+ {name:'Nabin G.',points:980,completed:117,rate:4.7},
+ {name:'Kabita R.',points:640,completed:73,rate:4.9},
+ {name:'Hari B.',points:410,completed:52,rate:4.6}
+];
+/* ---------- gamification ---------- */
+const BADGES=[
+ {id:'first',name:'First Completed Job',need:1,ic:'🎉'},
+ {id:'ten',name:'10 Successful Deliveries',need:10,ic:'📦'},
+ {id:'quarter',name:'25 Completed Tasks',need:25,ic:'🏅'},
+ {id:'reliable',name:'Reliable Worker',need:50,ic:'🛡️'},
+ {id:'pro',name:'Service Expert',need:75,ic:'🛠️'},
+ {id:'fav',name:'Customer Favorite',need:100,ic:'💖'}
+];
+const CHALLENGES=[
+ {id:'d3',t:'Complete 3 deliveries today',need:3,pts:50,key:'delivToday'},
+ {id:'j5',t:'Complete 5 small jobs today',need:5,pts:80,key:'jobsToday'},
+ {id:'r5',t:'Get 5 positive reviews today',need:5,pts:60,key:'revToday'},
+ {id:'km15',t:'Complete 15 km of trips today',need:15,pts:40,key:'kmToday'}
+];
+/* ---------- assistant intents (rule-based, works offline) ---------- */
+const AINTENTS=[
+ {re:/(grocer|pasal|kirana|buy|shopping|saaman|samanci)/i,act:'errand',say:'I can arrange a cycle courier to buy and bring your shopping. Want me to open a Quick Errand?'},
+ {re:/(painter|paint|rang|roc)/i,act:'job:household:Painting',say:'A painting job — I\'ll prefill "Painter needed". Set your price and post it to nearby workers.'},
+ {re:/(plumb|pani|tap|dhara|leak)/i,act:'job:household:Plumbing',say:'Plumbing issue detected — I\'ll prefill a plumbing job for nearby plumbers.'},
+ {re:/(electric|bijul|light|wiring)/i,act:'book:Electrician',say:'I found verified electricians near Kathmandu. Shall I open the Services list?'},
+ {re:/(clean|saf[aá]|jhadi)/i,act:'job:household:Cleaning',say:'Cleaning help — I\'ll prefill a cleaning job you can post in one tap.'},
+ {re:/(medicine|aushadhi|dawai|pharmacy|hospital)/i,act:'errand:medicine',say:'I can send a courier to pick up medicine from a pharmacy and deliver it to you.'},
+ {re:/(momo|khana|food|bhat|restaurant|pizza|burger|hunger|bhok)/i,act:'food',say:'Hungry? Here are the restaurants delivering near you in Kathmandu.'},
+ {re:/(parcel|package|deliver|lyaid|pugay)/i,act:'delivery',say:'I can send a parcel by cycle or bike courier — Rs. 70 per km. Open Delivery?'},
+ {re:/(ride|gadi|jane|drop|airport|taxi)/i,act:'ride',say:'Let\'s book a ride. Where to?'},
+ {re:/(job|kaam|worker|earn|kamai|nokri)/i,act:'jobs',say:'There are open odd jobs on the map right now — let\'s have a look.'},
+ {re:/(tutor|padha|teacher|camera|photo|computer|laptop|mobile repair)/i,act:'book:Tutor',say:'I can book a verified professional for that. Opening Services…'}
+];
+</script>

@@ -1,0 +1,200 @@
+<!-- ===== PART 44 — v4.0.0: Kathmandu Live — public group chat, AI locals talking like humans ===== -->
+<style>
+.klwrap{position:fixed;inset:0;background:var(--bg);z-index:220;display:none;flex-direction:column}
+.klwrap.on{display:flex}
+.klhead{background:var(--surface);padding:34px 16px 10px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.12);z-index:3}
+.klhead .kav{width:46px;height:46px;border-radius:15px;background:linear-gradient(140deg,#FFA3C2,#C9B6FF);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 46px;position:relative}
+.klhead .kav .dot{position:absolute;bottom:-2px;right:-2px;width:13px;height:13px;border-radius:50%;background:#0AA863;border:2.5px solid var(--surface)}
+.kllog{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.klmsg{display:flex;gap:9px;margin-top:8px;max-width:88%}
+.klmsg.me{align-self:flex-end;flex-direction:row-reverse}
+.klmsg .kav{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 34px}
+.klmsg .kbub{background:var(--surface);border-radius:15px 15px 15px 5px;padding:8px 12px;font-size:13px;line-height:1.4}
+.klmsg.me .kbub{background:var(--yellow);color:#14181D;border-radius:15px 15px 5px 15px}
+.klmsg .kwho{font-size:10.5px;font-weight:800;color:var(--blue);margin-bottom:2px}
+.klmsg.me .kbub .kwho{display:none}
+.klsys{align-self:center;font-size:10.5px;color:var(--muted);background:var(--surface2);padding:4px 12px;border-radius:20px;margin-top:10px}
+.kltyping{font-size:11px;color:var(--muted);padding:6px 14px;min-height:22px}
+.klinput{background:var(--surface);padding:8px 12px 14px;display:flex;gap:8px;align-items:center}
+.klreactions{display:flex;gap:4px;margin-top:4px}
+.klreactions .kreact{font-size:11px;background:var(--surface2);border-radius:12px;padding:2px 8px;cursor:pointer}
+.klhead .klmembers{margin-left:auto;text-align:right}
+.klhead .klmembers b{font-size:13px}
+.klhead .klmembers p{font-size:10.5px;color:var(--muted)}
+</style>
+
+<!-- ===== KATHMANDU LIVE — group chat ===== -->
+<div class="klwrap" id="klWrap">
+  <div class="klhead">
+    <button class="ibtn" id="klBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="kav">🏔️<span class="dot"></span></div>
+    <div><h3 style="font-size:16px">Kathmandu Live</h3><p class="tiny muted" id="klSub">public room • locals online</p></div>
+    <div class="klmembers"><b id="klCount">21</b><p>online</p></div>
+  </div>
+  <div class="kllog" id="klLog"></div>
+  <div class="kltyping" id="klTyping"></div>
+  <div class="klinput">
+    <div class="field grow" style="margin:0"><svg class="ic"><use href="#i-msg"/></svg><input id="klInput" placeholder="Message Kathmandu…" autocomplete="off"></div>
+    <button class="btn yellow" id="klSend" style="padding:12px 14px">➤</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   KTM LIVE — 20 AI locals banter with each other on KTM topics;
+   every human message gets human-like replies from 1-3 of them.
+   Runs fully on-device (NPC engine + persona-flavoured group lines).
+   ============================================================ */
+const KTM_LIVE={
+  online:[],log:[],started:false,timer:null,lastHuman:0,quiet:0,
+  /* extra group-only personas (locals) — reuse NPC engine personas too */
+  locals:[
+    {id:'hari',name:'Hari',avatar:'👴',hue:35,work:'retired teacher',area:'Kirtipur'},
+    {id:'asmi',name:'Asmi',avatar:'👩‍🎤',hue:300,work:'singer at a lounge',area:'Lazimpat'},
+    {id:'tenzin',name:'Tenzin',avatar:'🧑‍🍳',hue:20,work:'runs a Thamel momo place',area:'Thamel'},
+    {id:'prakash',name:'Prakash',avatar:'🧐',hue:210,work:'civil engineer',area:'Dhobighat'},
+    {id:'nisha',name:'Nisha',avatar:'👧',hue:330,work:'gap year',area:'Kalanki'},
+    {id:'bhim',name:'Bhim',avatar:'👮',hue:150,work:'traffic police at Ratnapark',area:'Ratnapark'},
+    {id:'sarah',name:'Sarah',avatar:'🎒',hue:190,work:'backpacker, day 12',area:'Thamel'},
+    {id:'om',name:'Om',avatar:'🧑‍🔧',hue:60,work:'bike mechanic',area:'Baneshwor'}
+  ],
+  roster(){return [...NPC_PERSONAS.map(p=>({id:p.id,name:p.name,avatar:p.avatar,hue:p.hue})),...this.locals];},
+  /* --- topic threads the bots discuss among themselves --- */
+  topics:[
+    {tag:'traffic',lines:[
+      'ring road is a parking lot again today 🚗🚗🚗','kalanki jam 45 min. chairo station ma basda thik',
+      'took micro from Chabahil, aged 3 years','who designed Tinkune intersection honestly 😂',
+      'traffic sirf Dashain ma khali hunchha yaad chha?'],
+     replies:['true 😂 valve jam is a lifestyle','I walked from Maitighar today. faster than bus','evening 5-6 bhanne dushmani hours']},
+    {tag:'monsoon',lines:[
+      'it\'s raining sideways again ☔','jhari le chappal chaldai cha ahile',
+      'my umbrella died a hero today ⚰️😂','Bhaktapur ma roads nai sailaab',
+      'sunlight lasted 20 minutes today, cherish it'],
+     replies:['same, my socks gave up','rain + momo combo is elite though','ghar ma basera coffee, best plan']},
+    {tag:'momo',lines:[
+      'kothey momo supremacy, sorry','jhol momo in this rain = personality change',
+      'Thamel momo price went up 20 rs 😤','tried buff momo at Boudha… life changed',
+      'momo bhandarama line 40 minutes laagdai chha'],
+     replies:['kothey gang 💯','aalu momo underrate chha honestly','I could eat momo daily and be happy']},
+    {tag:'festival',lines:[
+      'Dashain ko yo haau... kite season starts soon yaar 🪁','Tihar lights make the whole city golden ✨',
+      'deusi bhailo planning already? 😂','sel roti smell = instant childhood',
+      'Indra Jatra chariot was WILD this year'],
+     replies:['kite season is the real new year 🪁','Tihar is the best, no debate','sel roti + dudh, chef kiss']},
+    {tag:'football',lines:[
+      'Nepal vs anyone = whole city becomes one stadium ⚽','ANFA please 😭 we deserve a win yaar',
+      'club football at Dashrath stadium is so underrated','did anyone watch that UCL match last night?',
+      'street football in Chyasal hit different'],
+     replies:['Nepal match ma sadak nai khali hunchha 😂','UCL ka fan hun, ek goal le bhayena pugena','ANFA need investment']}
+    ],
+  topicIdx:0,tick:0,
+
+  open(){
+    $('klWrap').classList.add('on');
+    if(!this.started)this.start();
+    $('klSub').textContent=`public room • ${this.online.length} locals online`;
+    $('klCount').textContent=this.online.length;
+    this.scroll();
+  },
+  close(){$('klWrap').classList.remove('on');},
+  start(){
+    this.started=true;
+    /* online roster: all NPC personas + locals, shuffled */
+    const r=this.roster().map(p=>({...p,last:rnd(-40,0)}));
+    this.online=r;
+    this.online.sort(()=>Math.random()-.5);
+    $('klCount').textContent=this.online.length;
+    this.sys(`Kathmandu Live — public room. ${this.online.length} locals here. Be respectful, 18+.`);
+    /* welcome banter burst */
+    setTimeout(()=>this.botSay(pick(this.online),pick(['k chha sabai ko? 😄','gham dekhiyo ahile! rare','evening plans k ho everyone?','newaru ekdam ramro chha yaar'])),900);
+    /* ambient loop: bots talk to each other every 7–16s */
+    this.timer=setInterval(()=>this.tickAmbient(),rnd(7000,16000));
+  },
+  tickAmbient(){
+    if(!$('klWrap').classList.contains('on')&&Math.random()<.6)return; // chat closed → bots chat less
+    /* pick a thread: 55% topic line, 45% reply to last bot */
+    const last=this.log.filter(m=>!m.me&&!m.sys&&m.whoId).slice(-1)[0];
+    if(last&&Math.random()<.45){
+      const others=this.online.filter(p=>p.id!==last.whoId);
+      const bot=pick(others);
+      const tp=this.topics[this.topicIdx];
+      this.botTyping(bot,pick(tp.replies));
+    }else{
+      if(this.tick%4===0)this.topicIdx=(this.topicIdx+1)%this.topics.length;
+      this.tick++;
+      const tp=this.topics[this.topicIdx];
+      this.botSay(pick(this.online),pick(tp.lines));
+    }
+  },
+  scroll(){const l=$('klLog');if(l)l.scrollTop=9e9;},
+  sys(t){this.log.push({sys:true,t});this.paint(t,null,'sys');this.scroll();},
+  paint(txt,who,kind){
+    const l=$('klLog');if(!l)return;
+    if(kind==='sys'){l.insertAdjacentHTML('beforeend',`<div class="klsys">${esc(txt)}</div>`);return;}
+    const me=kind==='me';
+    const html=me?`<div class="klmsg me"><div class="kbub">${esc(txt)}</div></div>`
+      :`<div class="klmsg"><div class="kav" style="background:hsl(${who.hue} 70% 60%)">${who.avatar}</div>
+         <div><div class="kwho">${esc(who.name)}</div><div class="kbub">${esc(txt)}</div>
+         <div class="klreactions"><span class="kreact" data-r="👍" data-w="${who.id}">👍 0</span><span class="kreact" data-r="😂" data-w="${who.id}">😂 0</span></div></div></div>`;
+    l.insertAdjacentHTML('beforeend',html);
+    /* reactions tappable */
+    l.querySelectorAll('.kreact:not([data-bound])').forEach(r=>{r.dataset.bound=1;
+      r.onclick=()=>{const n=(+r.textContent.split(' ')[1]||0)+1;r.textContent=r.dataset.r+' '+n;SND.tick();};});
+  },
+  botSay(who,txt){this.log.push({whoId:who.id,t:txt});this.paint(txt,who,'bot');this.scroll();SND.tick();},
+  botTyping(who,txt){
+    const t=$('klTyping');if(t)t.textContent=`${who.name} is typing…`;
+    setTimeout(()=>{if(t)t.textContent='';this.botSay(who,txt);},NPCB.typeTime(txt)*.7);
+  },
+  /* ---------- human message → 1-3 locals reply with human delays ---------- */
+  human(txt){
+    this.paint(txt,{avatar:'🙂',name:(DB.name||'You'),hue:200},'me');
+    this.log.push({me:true,t:txt});
+    /* pick repliers: mention match first, else random 1-3 */
+    let repliers=[];
+    const mentioned=this.online.find(p=>new RegExp('\\b'+p.name+'\\b','i').test(txt));
+    if(mentioned)repliers.push(mentioned);
+    const others=this.online.filter(p=>!repliers.find(r=>r.id===p.id)).sort(()=>Math.random()-.5);
+    const n=1+(Math.random()<.55?1:0)+(Math.random()<.2?1:0);
+    while(repliers.length<n&&others.length)repliers.push(others.pop());
+    let t0=Date.now();
+    repliers.forEach((who,i)=>{
+      const r=NPCB.reply(who.id,txt,{userName:DB.name||''});
+      /* fall back to group-flavoured replies for non-persona locals */
+      let bubbles=r.bubbles.length?r.bubbles:[pick(['haha sacho 💯',' samma suneko 👀','yo! interesting 🤔'])];
+      if(!NPC_PERSONAS.find(p=>p.id===who.id)){
+        const intent=NPCB.classify(txt);
+        const pool={
+          greet:['namaste sathi! 👋','k chha khabar? 😄','aiyo welcome to the room!'],
+          momo:['momo talk my favourite 🥟','kothey ya jhol? pick a side','momo + chiyakothi, done deal'],
+          traffic:['ring road is eternal suffering 🚗','walk garne ho ki? 😂','traffic ko kura nagara nai, tension aunchha'],
+          weather:['weather here is bipolar yaar 😂','jhari again ☔','gham dekhera ananda bhayo ahile'],
+          football:['football!! ⚽ k club?','ANFA needs funds yaar','street football > everything'],
+          sad:['hey, hope you\'re okay 🤍','chai pi na, feel better sathi','we\'re here for you yaar'],
+          abuse:['easy yaar, keep it cool 🙏','not like that sathi','chill, respect first 🙏'],
+          generic:['haha sacho 💯','samma suneko 👀','interesting 🤔 tell more','accha accha, then?']};
+        bubbles=[pick(pool[intent]||pool.generic)];
+      }
+      const read=NPCB.readTime(txt)+i*700;
+      setTimeout(()=>{
+        const t=$('klTyping');if(t)t.textContent=`${who.name} is typing…`;
+        setTimeout(()=>{if(t)t.textContent='';
+          bubbles.slice(0,2).forEach(b=>this.botSay(who,b));
+        },NPCB.typeTime(bubbles[0]));
+      },read);
+      t0+=read;
+    });
+    /* ambient bots may react with a quick emoji-only message */
+    if(Math.random()<.25){
+      const fan=pick(this.online);
+      setTimeout(()=>this.botSay(fan,pick(['😂','💯','👀','🥟','🇳🇵'])),rnd(4000,8000));
+    }
+  },
+  bind(){
+    $('klBack').onclick=()=>this.close();
+    $('klSend').onclick=()=>{const v=$('klInput').value.trim();if(!v)return;$('klInput').value='';this.human(v);};
+    $('klInput').onkeydown=e=>{if(e.key==='Enter'){const v=$('klInput').value.trim();if(v){$('klInput').value='';this.human(v);}}};
+  },
+  init(){this.bind();}
+};
+</script>

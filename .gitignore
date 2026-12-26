@@ -1,2 +1,15 @@
 skills/
 node_modules/
+download/
+upload/
+recovered/browser_dump/
+recovered/test_zip.bin
+recovered/alive.txt
+recovered/selftest.txt
+recovered/batch_test.json
+android-sdk/
+app/build/
+app/design/
+app/android/assets/
+chat_extract.txt
+*.log

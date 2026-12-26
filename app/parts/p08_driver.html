@@ -1,0 +1,223 @@
+<script>
+/* ============================================================
+   DRIVER app — online mode, orders, job flow, earnings
+   ============================================================ */
+function poiPoint(){const p=pick(POIS);const j=rndPointNear({lat:p[2],lng:p[3]},0.3);
+  return {name:p[0],detail:p[1],lat:j.lat,lng:j.lng,icon:'i-pin'};}
+
+const Driver={
+  incoming:null,job:null,_sim:null,_ordTimer:null,ownMarker:null,chat:[],
+  init(){
+    $('onlineToggle').onclick=()=>{DB.driver.online=!DB.driver.online;saveDB();DB.driver.online?this.goOnline():this.goOffline();};
+    $('dEarnBtn').onclick=()=>Screens.dearn();
+    $('ordAccept').onclick=()=>this.accept();
+    $('ordDecline').onclick=()=>this.decline();
+    $('dMainBtn').onclick=()=>this.mainBtn();
+    $('dCallRider').onclick=()=>this.job&&DIALOGS.call(this.job.rider);
+    $('dChatRider').onclick=()=>this.openChat();
+    $('dSOS').onclick=()=>DIALOGS.sos();
+  },
+  enter(){
+    S.role='driver';MAP.clearCars();MAP.hideAll();
+    $('demoPill').classList.add('on');
+    DRAWER.render();
+    UI.closeSheets();
+    if(this.job){UI.openSheet('sh-dtrip');}
+    else{this.renderHome();UI.openSheet('sh-dhome');
+      if(DB.driver.online)this.goOnline(true);else this.goOffline(true);}
+    MAP.fly(S.userPos,13);
+  },
+  leave(){
+    if(this.job){UI.toast('Finish your active job before switching','err');return false;}
+    this.goOffline(true);
+    return true;
+  },
+  renderHome(){
+    const D=DB.driver;
+    $('onlineToggle').classList.toggle('on',D.online);
+    $('onlineTitle').textContent=D.online?"You're online":"You're offline";
+    $('onlineSub').textContent=D.online?'Receiving orders near '+CFG.CITY.split(',')[0]:'Go online to start receiving orders';
+    $('dTodayEarn').textContent=fmt(D.gross*0.88);
+    $('dTodayRides').textContent=D.tripsToday||0;
+    $('dRate').textContent=D.rate.toFixed(2)+'★';
+  },
+  goOnline(silent){
+    clearInterval(this._sim);
+    this._sim=setInterval(()=>this.maybeOrder(),3800);
+    if(!silent){UI.toast("You're online — start earning! 🚕");SND.done();}
+    this.renderHome();
+    this.ownMarker=L.marker([S.userPos.lat,S.userPos.lng],{icon:MAP.carIconActive('car'),zIndexOffset:1000}).addTo(MAP.map);
+    MAP.fly(S.userPos,14);
+    this.maybeOrder(true);
+  },
+  goOffline(silent){
+    clearInterval(this._sim);this._sim=null;
+    this.ownMarker&&MAP.map.removeLayer(this.ownMarker);this.ownMarker=null;
+    if(this.incoming){this.incoming=null;UI.closeSheet('sh-dorder');}
+    if(!silent)UI.toast('You went offline');
+    this.renderHome();
+    UI.openSheet('sh-dhome');
+  },
+  /* ---- incoming orders ---- */
+  maybeOrder(force){
+    if(!DB.driver.online||this.job||this.incoming||S.trip||S.role!=='driver')return;
+    if(!force&&Math.random()>0.22)return;
+    const from=Math.random()<0.65?poiPoint():(()=>{const p=rndPointNear(S.userPos,rnd(0.8,3.5));return {name:'Dropped pin',detail:'near '+CFG.CITY.split(',')[0],lat:p.lat,lng:p.lng};})();
+    const to=Math.random()<0.65?poiPoint():(()=>{const p=rndPointNear(S.userPos,rnd(1.5,8));return {name:'Dropped pin',detail:'Kathmandu area',lat:p.lat,lng:p.lng};})();
+    const cls=Math.random()<0.12?'xl':(Math.random()<0.2?'delivery':'economy');
+    const distKm=Math.max(1.2,hav(from.lat,from.lng,to.lat,to.lng)*1.32);
+    const meta={distKm,durMin:distKm/26*60+rnd(1,4)};
+    const fare=Pricing.calc(cls,meta,1);
+    const approachKm=Math.max(0.3,hav(S.userPos.lat,S.userPos.lng,from.lat,from.lng)*1.3);
+    this.incoming={id:uid(),from,to,cls,fare,meta,approachKm,
+      rider:{name:pick(FIRST)+' '+pick(LAST)[0]+'.',rate:rnd(4.2,5).toFixed(1),color:pick(AVATAR_COLORS)},
+      expires:Date.now()+15000,pay:Math.random()<0.5?'cash':'wallet'};
+    this.renderIncoming();
+    SND.order();
+    if(navigator.vibrate)navigator.vibrate([120,60,120]);
+    const t0=Date.now();
+    clearInterval(this._ordTimer);
+    this._ordTimer=setInterval(()=>{
+      const el=(Date.now()-t0)/15000;
+      const bar=$('orderTimerBar');
+      if(bar)bar.style.transform=`scaleX(${clamp(1-el,0,1)})`;
+      if(el>=1){this.incoming=null;clearInterval(this._ordTimer);UI.closeSheet('sh-dorder');UI.toast('Order expired — passed to nearby drivers','err');this.renderHome();}
+    },150);
+  },
+  renderIncoming(){
+    const o=this.incoming;if(!o)return;
+    $('ordClass').textContent=o.cls.toUpperCase()+(o.cls==='delivery'?' • PARCEL':'');
+    $('ordFare').textContent=fmt(o.fare.total);
+    $('ordDist').textContent='Pickup '+o.approachKm.toFixed(1)+' km';
+    $('ordDur').textContent='Trip '+Math.round(o.meta.durMin)+' min / '+o.meta.distKm.toFixed(1)+' km';
+    $('ordPickup').textContent=o.from.name+(o.from.detail?' • '+o.from.detail:'');
+    $('ordDest').textContent=o.to.name+(o.to.detail?' • '+o.to.detail:'');
+    $('ordRiderTag').textContent='★ '+o.rider.rate+' rider';
+    $('orderTimerBar').style.transform='scaleX(1)';
+    UI.openSheet('sh-dorder');
+    this.renderHome();
+  },
+  decline(){
+    this.incoming=null;clearInterval(this._ordTimer);
+    UI.closeSheet('sh-dorder');
+    UI.toast('Order declined');this.renderHome();
+  },
+  async accept(){
+    const o=this.incoming;if(!o)return;
+    clearInterval(this._ordTimer);this.incoming=null;
+    o.phase='to_pickup';o.chat=[];o.t0=Date.now();
+    this.job=o;
+    UI.closeSheet('sh-dorder');
+    this.renderJob();
+    UI.openSheet('sh-dtrip');
+    UI.toast('Order accepted — navigate to pickup');SND.done();
+    const r=await GEO.route([[S.userPos.lat,S.userPos.lng],[o.from.lat,o.from.lng]]);
+    o.approachRoute=r;
+    this.animateOwn(r.coords,clamp(r.durMin*60/CFG.TIME_SCALE,10,40),()=>{
+      o.phase='waiting';
+      $('dMainBtn').textContent='Start trip — rider boarded';
+      $('dNavNote').textContent='You have arrived — wait for the rider (picks up automatically)';
+      SND.arrive();
+      setTimeout(()=>{if(this.job?.phase==='waiting')this.startTrip();},6000);
+    });
+  },
+  animateOwn(coords,targetSecs,onArrive){
+    if(!this.ownMarker)return null;
+    return MAP.animate({marker:this.ownMarker,coords,targetSecs,line:true,onArrive,
+      onTick:o=>{if(this.job){const rem=(1-o.f)*targetSecs;
+        $('dEta').textContent=Math.max(1,Math.round(rem*CFG.TIME_SCALE/60))+' min';}}});
+  },
+  renderJob(){
+    const o=this.job;if(!o)return;
+    $('dPickupAddr').textContent=o.from.name+(o.from.detail?' • '+o.from.detail:'');
+    $('dDestAddr').textContent=o.to.name+(o.to.detail?' • '+o.to.detail:'');
+    $('dFare').textContent=fmt(o.fare.total);
+    $('dDist').textContent=o.meta.distKm.toFixed(1)+' km';
+    $('dEta').textContent='—';
+    $('dRiderAvatar').textContent=o.rider.name[0];
+    $('dRiderAvatar').style.background=`linear-gradient(140deg,${o.rider.color},#FFB300)`;
+    $('dRiderName').textContent=o.rider.name;
+    $('dRiderRate').textContent=o.rider.rate;
+    $('dPayMethod').textContent=o.pay;
+    $('dMainBtn').textContent='I\'ve arrived at pickup';
+    $('dNavNote').textContent='Follow the route to the pickup point';
+  },
+  async startTrip(){
+    const o=this.job;if(!o)return;
+    o.phase='ontrip';
+    $('dNavNote').textContent='Trip started — take the fastest route to the destination';
+    $('dMainBtn').textContent='Complete trip';
+    const r=await GEO.route([[o.from.lat,o.from.lng],[o.to.lat,o.to.lng]]);
+    o.tripRoute=r;
+    this.animateOwn(r.coords,clamp(r.durMin*60/CFG.TIME_SCALE,14,70),()=>this.complete());
+    setTimeout(()=>{if(this.job?.phase==='ontrip'&&Math.random()<0.8)
+      DIALOGS.pushChat('them',pick(['Please hurry, I have an appointment','Ring Road tira janus na 🙏','Thank you driver!','AC chalauna sakchhau? 😅']));},5000);
+  },
+  mainBtn(){
+    const o=this.job;if(!o)return;
+    if(o.phase==='to_pickup'){
+      o.phase='waiting';$('dMainBtn').textContent='Start trip — rider boarded';
+      $('dNavNote').textContent='You have arrived — wait for the rider';
+      SND.arrive();
+      setTimeout(()=>{if(this.job?.phase==='waiting')this.startTrip();},5000);
+    }
+    else if(o.phase==='waiting')this.startTrip();
+    else if(o.phase==='ontrip')this.complete();
+  },
+  complete(){
+    const o=this.job;if(!o)return;
+    const gross=o.fare.total;
+    const net=Math.round(gross*0.88*2)/2;
+    const D=DB.driver;
+    D.earnings+=net;D.gross=(D.gross||0)+gross;D.trips++;D.tripsToday=(D.tripsToday||0)+1;
+    D.rate=Math.min(5,Math.max(4.5,D.rate+rnd(-0.01,0.015)));
+    const idx=(new Date().getDay()+6)%7;
+    D.week[idx]=Math.round((D.week[idx]+net)*10)/10;
+    D.earnLog=D.earnLog||[];
+    D.earnLog.unshift({id:uid(),date:Date.now(),cls:o.cls,from:o.from.name,to:o.to.name,
+      distKm:o.meta.distKm,gross,net,riderRate:o.rider.rate,plate:D.plate});
+    D.earnLog=D.earnLog.slice(0,40);
+    saveDB();
+    this.job=null;
+    UI.closeSheet('sh-dtrip');
+    MAP.clearRoute();
+    SND.done();
+    DIALOGS.generic('Trip completed 🎉',`
+      <div class="rbig"><span>Rider</span><b>${esc(o.rider.name)} ★${o.rider.rate}</b></div>
+      <div class="rbig"><span>Route</span><b>${esc(o.from.name)} → ${esc(o.to.name)}</b></div>
+      <div class="rbig"><span>Distance</span><b>${o.meta.distKm.toFixed(1)} km</b></div>
+      <div class="rbig"><span>Gross fare</span><b>${fmt(gross)}</b></div>
+      <div class="rbig"><span>Platform fee (12%)</span><b style="color:var(--red)">−${fmt(gross-net)}</b></div>
+      <div class="rbig tot"><span>You earned</span><b style="color:var(--green)">${fmt(net)}</b></div>
+      <p class="small muted" style="margin:10px 0">${D.trips} trips today • ${fmt(D.gross*0.88)} earned • keep the streak going!</p>
+      <button class="btn yellow" data-dlg-close>Continue driving</button>`);
+    this.renderHome();UI.openSheet('sh-dhome');
+  },
+  /* ---- driver chat (rider bot) ---- */
+  openChat(){
+    const o=this.job;if(!o)return;
+    $('chatAvatar').textContent=o.rider.name[0];
+    $('chatAvatar').style.background=`linear-gradient(140deg,${o.rider.color},#FFB300)`;
+    $('chatName').textContent=o.rider.name;
+    this.renderChat();
+    UI.dialog('dlg-chat');
+    $('chatSend').onclick=()=>this.sendChat();
+    $('chatInput').onkeydown=e=>{if(e.key==='Enter')this.sendChat();};
+    $$('#chatQuick .tag').forEach(t=>t.onclick=()=>{$('chatInput').value=t.textContent;this.sendChat();});
+  },
+  renderChat(){
+    const o=this.job;if(!o)return;
+    $('chatBox').innerHTML=o.chat.map(m=>`<div class="msg ${m.who}">${esc(m.t)}<div class="tm">${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div>`).join('')||'<p class="small muted center">Message your rider 👋</p>';
+    $('chatBox').scrollTop=1e6;
+  },
+  sendChat(){
+    const o=this.job;const v=$('chatInput').value.trim();
+    if(!v||!o)return;
+    o.chat.push({who:'me',t:v,at:Date.now()});$('chatInput').value='';this.renderChat();
+    setTimeout(()=>{
+      DIALOGS.pushChat('them',pick(['Ok 👍','Please hurry 🙏','Thank you driver!','I\'m at the gate','Great, see you now']));
+      if(UI.dlgOpen==='dlg-chat')this.renderChat();
+    },1100);
+  }
+};
+</script>

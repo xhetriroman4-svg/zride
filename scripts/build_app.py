@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Assemble the single-file Zride app from parts + vendored libs (Leaflet, MQTT, PeerJS, QR)."""
+import pathlib, sys
+
+APP = pathlib.Path('/home/z/my-project/app')
+P = APP / 'parts'
+V = APP / 'vendor'
+order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b_super.html','__LEAFLET__',
+         'p04_core.html','p05_ui.html','p06_rider.html','p07_screens.html',
+         'p08_driver.html','p09_boot.html','p10_jobs.html','p11_commerce.html',
+         'p12_services.html','p13_explore.html',
+         'p14_haggle_pool.html','p15_bus.html','p16_tours.html','p17_perks.html',
+         'p18_trust.html','p19_versat.html','p20_glue.html','p21_airport.html','p22_rentals.html','p23_smart.html',
+         # v2.0.0+
+         'p24_livemap.html','p25_citylife.html',
+         # v2.5.0 — vendored realtime libs then modules
+         '__MQTT__','__PEERJS__','p26_connect.html','p27_fun.html','p28_browser.html','p29_feed.html',
+         # v3.0.0
+         '__QR__','__JSQR__','p30_bazaar.html','p31_community.html','p32_khata.html','p33_health.html','p34_tools.html',
+         # v3.5.0
+         'p35_stay.html','p36_academy.html','p37_sports.html','p38_market.html','p39_vault.html','p40_gov.html','p41_hub3.html',
+         # v4.0.0 — SageX edition
+         'p42_npc.html','p43_date.html','p44_ktmlive.html','p45_social.html','p46_aistudio.html','p47_sagex.html','p48_hub4.html','p49_beauty.html','p50_roles.html','p51_responder.html','p52_bizrole.html','p53_rolewire.html']
+
+def vendor(name):
+    return (V/name).read_text()
+
+leaflet_css = vendor('leaflet.css')
+leaflet_js  = vendor('leaflet.js')
+mqtt_js     = vendor('mqtt.min.js')
+peerjs_js   = vendor('peerjs.min.js')
+qrcode_js   = vendor('qrcode.min.js')
+jsqr_js     = vendor('jsQR.js')
+
+out=[]
+for name in order:
+    if name=='__LEAFLET__':
+        out.append('<script>\n'+leaflet_js+'\n</script>')
+        continue
+    if name=='__MQTT__':
+        out.append('<script>\n'+mqtt_js+'\n</script>')
+        continue
+    if name=='__PEERJS__':
+        out.append('<script>\n'+peerjs_js+'\n</script>')
+        continue
+    if name=='__QR__':
+        out.append('<script>\n'+qrcode_js+'\n</script>')
+        continue
+    if name=='__JSQR__':
+        out.append('<script>\n'+jsqr_js+'\n</script>')
+        continue
+    txt=(P/name).read_text()
+    if name=='p01_head.html':
+        if '{{LEAFLET_CSS}}' not in txt:
+            sys.exit('placeholder missing in p01')
+        txt=txt.replace('{{LEAFLET_CSS}}', leaflet_css)
+    out.append(txt)
+
+html='\n'.join(out)
+(APP/'index.html').write_text(html)
+
+# sanity checks
+for token in ['{{','}}']:
+    pass
+assert '{{LEAFLET_CSS}}' not in html, 'css placeholder left'
+assert html.count('<script>')>=5 and html.count('</script>')>=5
+checks=['scr-auth','sh-home','sh-plan','sh-trip','sh-rate','sh-receipt','sh-dhome','sh-dorder','sh-dtrip',
+        'scr-wallet','scr-hist','scr-promos','scr-safety','scr-settings','scr-profile','scr-saved',
+        'scr-sched','scr-about','scr-dearn','scr-dprof','drawer','dlg-pay','dlg-chat','dlg-sos',
+        'dlg-breakdown','dlg-cancel','dlg-topup','dlg-card','dlg-schedule','i-bolt',
+        'scr-jobs','dlg-jobpost','sh-jobdet','scr-errands','sh-errdet','scr-food','scr-rest','dlg-cart',
+        'sh-order','scr-shops','scr-shop','scr-services','scr-provider','scr-worker','scr-wprof',
+        'scr-activity','scr-ach','scr-admin','scr-business','sh-poi','dlg-assist','dlg-dashedit',
+        'dlg-withdraw','scr-pool','sh-poolcreate','sh-pooljoin','sh-haggle','scr-bus','sh-busseats','sh-busbook',
+        'scr-tours','sh-tourpack','sh-planner','sh-tour','scr-plus','sh-batch','sh-merchant','scr-airport','scr-rentals','sh-rentlive','sh-rentbook','sh-fuel','sh-voice','i-cycle','i-spark','i-store','i-tools','areaChip','dashGrid',
+        'dashNear','assistBtn','dashEditBtn','jobList','foodList','shopList','svcList','workerBody',
+        # v2.0.0+
+        'liveHud','sh-nearby','sh-anyshop','scr-citylife',
+        # v2.5.0
+        'scr-connect','scr-msgs','scr-chat','videoCall','scr-fun','dlg-game','browWrap','scr-feed',
+        # v3.0.0
+        'scr-bazaar','dlg-bzpost','scr-community','scr-khata','scr-health',
+        # v3.5.0
+        'scr-stay','scr-academy','scr-sports','scr-market','scr-vault','scr-gov','quickrowExtras',
+        # v4.0.0
+        'scr-date','dtCard','dtYes','klWrap','klLog','klInput','socWrap','socTabs','socBody',
+        'aistWrap','aistTabs','aistBody','sxWrap','sxStrip']
+missing=[c for c in checks if f'id="{c}"' not in html]
+if missing: sys.exit('MISSING IDS: '+', '.join(missing))
+print(f'OK index.html {len(html)/1024:.0f} KB, all {len(checks)} key ids present')

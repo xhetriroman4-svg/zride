@@ -1,0 +1,78 @@
+<!-- ===== PART 18 — v1.4.0: Trust & Safety — Women-First mode + SOS upgrade ===== -->
+<style>
+.soschips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.soschip{display:flex;align-items:center;gap:6px;background:var(--surface3);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;color:var(--text)}
+.soschip.red{background:rgba(229,72,77,.1);border-color:rgba(229,72,77,.3);color:var(--red)}
+.wbadge{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;background:rgba(177,98,224,.14);color:#A34FD8;border-radius:7px;padding:2px 7px;vertical-align:middle}
+.sharelink{font-size:11.5px;font-weight:700;background:var(--surface2);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;color:var(--blue);word-break:break-all}
+</style>
+
+<script>
+/* ================= TRUST — women-first matching + SOS upgrade ================= */
+const TRUST={
+  FEMALE:['Sita','Anita','Sunita','Sarita','Puja','Maya','Gita','Rekha','Kabita','Mina','Nirmala','Kamala'],
+  init(){
+    // tag every spawned demo driver with a gender (from the first-name list)
+    const _spawn=SIM.spawn.bind(SIM);
+    SIM.spawn=function(){_spawn();S.drivers.forEach(d=>{if(!d.gender)d.gender=TRUST.FEMALE.includes(d.name.split(' ')[0])?'f':'m';});};
+    // women-first matching: if enabled, always match a female driver (demo synthesis)
+    const _nearest=SIM.nearest.bind(SIM);
+    SIM.nearest=function(pos,kind){
+      const r=_nearest(pos,kind);
+      if(DB.settings.women&&(!r||r.d.gender!=='f')){
+        const nm=pick(TRUST.FEMALE)+' '+pick(LAST);
+        const d={id:uid(),name:nm,gender:'f',car:pick(CARS)[0],kind:kind==='van'?'van':'car',plate:PLATE(),
+          rate:rnd(4.7,5).toFixed(2),trips:rndi(150,2200),lat:pos.lat+rnd(-0.015,0.015),lng:pos.lng+rnd(-0.015,0.015),brg:0,color:pick(AVATAR_COLORS)};
+        return {d,dist:0.4};
+      }
+      return r;
+    };
+    this.safetyUI();
+  },
+  safetyUI(){
+    const sb=$('scr-safety').querySelector('.sbody');if(!sb||$('wfirstRow'))return;
+    // 1) tappable emergency call chips (replace the text-only card content)
+    const cards=sb.querySelectorAll('.card');
+    const emCard=cards[cards.length-1];
+    if(emCard){emCard.innerHTML=`<div class="soschips">
+      <a class="soschip red" href="tel:100">🚓 Police 100</a>
+      <a class="soschip red" href="tel:102">🚑 Ambulance 102</a>
+      <a class="soschip" href="tel:101">🔥 Fire 101</a>
+      <a class="soschip" href="tel:1144">🧳 Tourist 1144</a>
+      <a class="soschip" href="tel:9801000000">🛡️ Zride Safety Line</a></div>
+      <p class="tiny muted" style="margin-top:8px">Tap to call — opens your phone dialer.</p>`;}
+    // 2) women-first toggle in Ride preferences
+    const prefCard=sb.querySelectorAll('.card')[1];
+    if(prefCard){
+      prefCard.insertAdjacentHTML('beforeend',`
+      <div class="switchrow" id="wfirstRow"><div class="grow"><h4>♀ Women-first matching <span class="wbadge">SAFETY</span></h4>
+        <p class="small muted">Match female drivers & workers only — may take slightly longer</p></div>
+        <div class="toggle ${DB.settings.women?'on':''}" id="tglWomen"><i></i></div></div>`);
+      $('tglWomen').onclick=()=>{
+        DB.settings.women=!DB.settings.women;$('tglWomen').classList.toggle('on',DB.settings.women);saveDB();SND.tick();
+        UI.toast(DB.settings.women?'♀ Women-first matching ON — female drivers & workers only':'Women-first matching off');};
+    }
+    // 3) live trip-share card
+    sb.querySelector('#trustList').insertAdjacentHTML('beforebegin',`
+      <div class="sect">Live trip sharing</div>
+      <div class="card"><p class="small muted" id="wshareNote">Start a trip to generate a live location link you can paste to family.</p>
+      <div class="sharelink" id="wshareLink" style="display:none;margin:8px 0"></div>
+      <button class="btn yellow" id="wshareBtn" style="width:100%" disabled>Copy live-trip link</button>
+      <p class="tiny muted" style="margin-top:6px"> no real tracking server — link is illustrative.</p></div>`);
+    $('wshareBtn').onclick=()=>{
+      const link=S.trip?`https://share.zride.app/t/${S.trip.planned.pickup.name.slice(0,6)}-${Date.now().toString(36)}`:null;
+      if(!link){UI.toast('No live trip right now','err');return;}
+      if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>UI.toast('Live-trip link copied — share it with family'));
+      else UI.toast('Link: '+link);
+      $('wshareLink').textContent=link;$('wshareLink').style.display='';};
+    // refresh availability whenever safety screen is shown
+    const _show=UI.show.bind(UI);
+    UI.show=function(id){_show(id);if(id==='scr-safety')TRUST.refresh();};
+  },
+  refresh(){
+    const on=!!S.trip&&S.trip.phase!=='rated';
+    if($('wshareBtn')){$('wshareBtn').disabled=!on;
+      $('wshareNote').textContent=on?'Trip in progress — link shows your live route to your contact.':'Start a trip to generate a live location link you can paste to family.';}
+  }
+};
+</script>

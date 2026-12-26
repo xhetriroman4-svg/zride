@@ -1,0 +1,667 @@
+<script>
+/* ============================================================
+   SUPER APP — dashboard, odd jobs, quick errands, assistant
+   Kathmandu-first.
+   ============================================================ */
+function nearName(lat,lng){let b=null,bd=9e9;for(const p of POIS){const d=hav(lat,lng,p[2],p[3]);if(d<bd){bd=d;b=p;}}
+  return bd<0.8?b[0]:'Kathmandu point';}
+function needArea(lat,lng,name){if(AREA.inside(lat,lng))return true;
+  UI.toast(AREA.msg(name),'err');SND.alert();return false;}
+const JOB_IC={household:'🛠️',errand:'🛒',physical:'💪',pro:'💻',other:'📌'};
+const CAT_BG={household:'#FFD97A',errand:'#A0E7A0',physical:'#7CC0FF',pro:'#C9B6FF',other:'#FFA3C2'};
+function mkPoi(emoji,bg,small){const s=small?' small':'';return L.divIcon({html:`<div class="poi-mk mk3d${s}" style="background:${bg}">${emoji}</div>`,className:'',iconSize:small?[26,26]:[34,34],iconAnchor:small?[13,24]:[17,30]});}
+
+/* ---------- rating helper ---------- */
+function starRate(title,cb){
+  let v=0;
+  const box=DIALOGS.generic(title,`
+    <div style="display:flex;justify-content:center;gap:8px;font-size:26px" id="srStars">
+      ${[1,2,3,4,5].map(i=>`<span data-v="${i}" style="cursor:pointer;filter:grayscale(1)">⭐</span>`).join('')}
+    </div>
+    <p class="center small muted" id="srWord" style="min-height:18px">Tap to rate</p>
+    <button class="btn yellow" id="srGo" style="opacity:.5">Submit</button>`);
+  box.querySelectorAll('#srStars span').forEach(s=>s.onclick=()=>{
+    v=+s.dataset.v;
+    box.querySelectorAll('#srStars span').forEach(x=>x.style.filter=+x.dataset.v<=v?'none':'grayscale(1)');
+    $('srWord').textContent=['','Very bad 😞','Poor 😕','Okay 🙂','Good 😃','Excellent! 🤩'][v];
+    $('srGo').style.opacity=1;SND.tick();});
+  $('srGo').onclick=()=>{if(!v){UI.toast('Tap the stars first','err');return;}UI.closeDialog();cb(v);};
+}
+
+/* ============================================================
+   DASH — super app home grid
+   ============================================================ */
+const DASH={
+  tiles(){const d=DB.dash;return[
+    {id:'rides',show:1,t:'Rides',ic:'🚗',bg:'#FFD97A',run:()=>{$('whereTo').scrollIntoView({behavior:'smooth'});Rider.openSearch('dest');}},
+    {id:'delivery',show:1,t:'Delivery',ic:'📦',bg:'#A0E7A0',run:()=>{S.forcedClass='delivery';Rider.openSearch('dest','delivery');}},
+    {id:'food',show:d.food,t:'Food',ic:'🍛',bg:'#FFC9A3',run:()=>FOOD.open()},
+    {id:'jobs',show:d.jobs,t:'Odd Jobs',ic:'🛠️',bg:'#C9B6FF',run:()=>JOBS.open()},
+    {id:'errands',show:d.errands,t:'Errands',ic:'🚲',bg:'#7CC0FF',run:()=>ERRANDS.open()},
+    {id:'shops',show:d.shops,t:'Shops',ic:'🏪',bg:'#FFA3C2',run:()=>SHOPS.open()},
+    {id:'services',show:d.services,t:'Services',ic:'🧰',bg:'#8BE0D4',run:()=>SVC.open()},
+    {id:'pool',show:1,t:'Pool',ic:'🤝',bg:'#BFE3FF',run:()=>POOL.open()},
+    {id:'bus',show:1,t:'Bus',ic:'🚌',bg:'#FFD1DC',run:()=>BUS.open()},
+    {id:'tours',show:d.tours??1,t:'Tours',ic:'🗺️',bg:'#D6F5D6',run:()=>TOURS.open()},
+    {id:'explore',show:1,t:'Explore 3D',ic:'🏙️',bg:'#DDD1FF',run:()=>EXPLORE.enter()}
+  ];},
+  render(){
+    const g=$('dashGrid');if(!g)return;
+    g.innerHTML=this.tiles().map(t=>`
+      <div class="dash-tile" data-t="${t.id}"><div class="dtic" style="background:${t.bg}">${t.ic}</div><h5>${t.t}</h5></div>`).join('');
+    $$('#dashGrid .dash-tile').forEach(el=>el.onclick=()=>{const t=this.tiles().find(x=>x.id===el.dataset.t);if(t){SND.tick();t.run();}});
+    this.bindEdit();
+    // service-area chip
+    const c=$('areaChip');
+    if(c){const inA=AREA.inside(S.userPos.lat,S.userPos.lng);
+      c.className='area-chip'+(inA?'':' out');
+      c.innerHTML=inA?'📍 Kathmandu • all services active':'⚠️ Outside Kathmandu — browse only, bookings off';}
+    this.renderNear();
+  },
+  bindEdit(){
+    if($('dashEditBtn')._bound)return;$('dashEditBtn')._bound=true;
+    $('dashEditBtn').onclick=()=>{
+      $('dashEditList').innerHTML=['jobs','food','errands','shops','services','tours'].map(k=>{
+        const lbl={jobs:'🛠️ Odd Jobs',food:'🍛 Food ordering',errands:'🚲 Quick Errands',shops:'🏪 Local Shops',services:'🧰 Professional Services',tours:'🗺️ Tours & day trips'}[k];
+        return `<div class="switchrow"><div class="grow"><h4>${lbl}</h4></div><div class="toggle ${DB.dash[k]?'on':''}" data-dk="${k}"><i></i></div></div>`;}).join('');
+      $$('#dashEditList .toggle').forEach(t=>t.onclick=()=>{
+        const k=t.dataset.dk;DB.dash[k]=DB.dash[k]?0:1;t.classList.toggle('on',!!DB.dash[k]);
+        saveDB();DASH.render();SND.tick();});
+      UI.dialog('dlg-dashedit');};
+  },
+  renderNear(){
+    const el=$('dashNear');if(!el)return;
+    const jobs=DB.jobs.filter(j=>j.status==='open'||j.status==='offers')
+      .map(j=>({...j,d:AREA.dist(j.lat,j.lng)})).sort((a,b)=>a.d-b.d).slice(0,6);
+    const biz=[...RESTAURANTS.map(r=>({k:'food',o:r})),...SHOPS_DEMO.map(s=>({k:'shop',o:s}))]
+      .sort((a,b)=>AREA.dist(a.o.lat,a.o.lng)-AREA.dist(b.o.lat,b.o.lng)).slice(0,6);
+    el.style.display=(jobs.length||biz.length)?'':'none';
+    el.innerHTML=(jobs.length?`
+      <div class="row" style="justify-content:space-between;margin-top:6px"><div class="sect" style="margin:0">Open jobs near you</div><button class="tiny b link" style="color:var(--blue)" id="dnAllJobs">See all</button></div>
+      <div class="hscroll">${jobs.map(j=>`
+        <div class="mini-card" data-j="${j.id}"><div class="mc-ic" style="background:${CAT_BG[j.cat]||'#DDD'}">${JOB_IC[j.cat]||'📌'}</div>
+        <h5>${esc(j.title)}</h5><p><b style="color:#0AA863">${fmt(j.pay)}</b> • ${(j.d).toFixed(1)} km</p></div>`).join('')}</div>`:'')+
+      (biz.length?`
+      <div class="sect">Nearby businesses </div>
+      <div class="hscroll">${biz.map(b=>`
+        <div class="mini-card" data-b="${b.o.id}" data-k="${b.k}"><div class="mc-ic" style="background:#FFE9B8">${b.k==='food'?'🍛':'🏪'}</div>
+        <h5>${esc(b.o.name.replace('',''))}</h5><p>${b.k==='food'?esc(b.o.cuisine):esc(b.o.type)} • ★${b.o.rating} • ${(AREA.dist(b.o.lat,b.o.lng)).toFixed(1)} km</p></div>`).join('')}</div>`:'');
+    $$('#dashNear [data-j]').forEach(c=>c.onclick=()=>JOBS.detail(c.dataset.j));
+    $$('#dashNear [data-b]').forEach(c=>c.onclick=()=>{c.dataset.k==='food'?FOOD.openRest(c.dataset.b):SHOPS.openShop(c.dataset.b);});
+    $('dnAllJobs')&&($('dnAllJobs').onclick=()=>JOBS.open());
+  }
+};
+
+/* ============================================================
+   JOBS — hyperlocal odd-jobs marketplace
+   ============================================================ */
+const JOBS={
+  seg:'near',cat:null,urgent:false,nego:false,minPay:0,editing:null,
+  init(){
+    if(!DB.jobs.length)DB.jobs=DEMO_JOBS.map(j=>JSON.parse(JSON.stringify(j)));
+    $('jobFAB').onclick=()=>{this.editing=null;UI.dialog('dlg-jobpost');this.renderCats();
+      $('jpLocName').textContent=nearName(S.userPos.lat,S.userPos.lng)+' • current location';};
+    $('jpPost').onclick=()=>this.publish();
+    $('jpLoc').onclick=()=>this.pickLoc();
+    $('jpUrgent').onclick=()=>{$('jpUrgent').classList.toggle('on');SND.tick();};
+    $('jpVerifiedOnly').onclick=()=>{$('jpVerifiedOnly').classList.toggle('on');SND.tick();};
+    $('jpPhoto').onclick=()=>{const n=(+$('jpPhoto').dataset.n||0)+1;$('jpPhoto').dataset.n=n;
+      $('jpPhoto').textContent=`📷 ${n} photo${n>1?'s':''}`;SND.tick();};
+    $$('#jpPayTypes .tag').forEach(t=>t.onclick=()=>{$$('#jpPayTypes .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');});
+    $$('#jobSeg button').forEach(b=>b.onclick=()=>{
+      $$('#jobSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      this.seg=b.dataset.seg;this.render();});
+    // prefill from assistant
+    document.addEventListener('zprefill',e=>{if(e.detail.job)this.prefill(e.detail.job);});
+  },
+  prefill(p){this.editing=null;UI.dialog('dlg-jobpost');this.renderCats();
+    $('jpTitle').value=p.title||'';$('jpPay').value=p.pay||'';$('jpDesc').value=p.desc||'';
+    if(p.cat){this.cat=p.cat;this.renderSubs();if(p.sub)$('jpSubs').querySelector(`[data-s="${p.sub}"]`)?.classList.add('on');}
+    $('jpLocName').textContent=nearName(S.userPos.lat,S.userPos.lng)+' • current location';},
+  pickLoc(){
+    UI.closeDialog();UI.hide('scr-jobs');
+    S.pickOnMap={label:'job location',cb:async(p,latlng)=>{
+      if(!needArea(latlng.lat,latlng.lng,p.name)){return;}
+      this._loc={name:p.name,detail:p.detail,lat:latlng.lat,lng:latlng.lng};
+      $('jpLocName').textContent=p.name;UI.show('scr-jobs');UI.dialog('dlg-jobpost');UI.toast('Job location set: '+p.name);}};
+    S.planningMode=true;$('backChip').classList.add('show');
+    UI.toast('Tap the map to set the job location');MAP.fly(S.userPos,13.5);
+  },
+  renderCats(){
+    $('jpCats').innerHTML=JOBCATS.map(c=>`<span class="tag ${this.cat===c.id?'on':''}" data-c="${c.id}">${JOB_IC[c.id]} ${c.name}</span>`).join('');
+    $$('#jpCats .tag').forEach(t=>t.onclick=()=>{this.cat=t.dataset.c;this.renderCats();this.renderSubs();SND.tick();});
+    this.renderSubs();
+  },
+  renderSubs(){
+    const c=JOBCATS.find(x=>x.id===this.cat);
+    $('jpSubs').innerHTML=c?c.subs.map(s=>`<span class="tag" data-s="${s}">${s}</span>`).join(''):'';
+    $$('#jpSubs .tag').forEach(t=>t.onclick=()=>{$$('#jpSubs .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');});
+  },
+  open(prefill){UI.show('scr-jobs');this.render();},
+  publish(){
+    const title=$('jpTitle').value.trim(),pay=+$('jpPay').value;
+    if(!title){UI.toast('Add a job title','err');return;}
+    if(!pay||pay<=0){UI.toast('Set the offered payment in Rs.','err');return;}
+    const loc=this._loc||{name:nearName(S.userPos.lat,S.userPos.lng),detail:'Your current area',lat:S.userPos.lat,lng:S.userPos.lng};
+    if(!needArea(loc.lat,loc.lng,loc.name))return;
+    const pt=$('jpPayTypes .tag.on')?.dataset.pt||'fixed';
+    const sub=$('jpSubs .tag.on')?.textContent||JOBCATS.find(c=>c.id===this.cat)?.subs[0]||'Custom task';
+    const job={id:uid(),title,desc:$('jpDesc').value.trim(),cat:this.cat||'other',sub,
+      lat:loc.lat,lng:loc.lng,locName:loc.name,pay,payType:pt,durM:+$('jpDur').value,
+      deadline:$('jpDeadline').value||null,urgent:$('jpUrgent').classList.contains('on'),
+      verifiedOnly:$('jpVerifiedOnly').classList.contains('on'),photos:+$('jpPhoto').dataset.n||0,
+      poster:{name:DB.name||'You',rate:'4.9',demo:false,me:true},
+      skills:[sub],status:'open',offers:[],ts:Date.now(),demo:false};
+    DB.jobs.unshift(job);saveDB();UI.closeDialog();SND.done();
+    UI.toast('Job posted — notifying nearby workers 📣');
+    GAME.award(5,'posted a job');
+    this.clearForm();this.render();DASH.renderNear();EXPLORE.render();
+    this.simulate(job.id);
+  },
+  clearForm(){$('jpTitle').value='';$('jpPay').value='';$('jpDesc').value='';
+    $$('#jpPayTypes .tag').forEach((x,i)=>x.classList.toggle('on',!i));
+    $$('#jpSubs .tag').forEach(x=>x.classList.remove('on'));
+    $('jpUrgent').classList.remove('on');$('jpVerifiedOnly').classList.remove('on');
+    $('jpPhoto').dataset.n=0;$('jpPhoto').textContent='📷 Add photo';
+    $('jpLocName').textContent='Tap to set job location';this._loc=null;this.cat=null;this.renderCats();},
+  /* --- demo worker offers arrive on user's posts --- */
+  simulate(jobId){
+    setTimeout(()=>{const j=DB.jobs.find(x=>x.id===jobId);
+      if(!j||!['open','offers'].includes(j.status))return;
+      const w=pick(DEMO_WORKERS);
+      j.offers.push({w:{name:w.name.replace('',''),rate:w.rate,points:w.points,demo:true},
+        price:j.payType==='hourly'?Math.round(j.pay*rnd(0.9,1.1)):j.pay,msg:pick(['I can do it today.','Experience chha, ek choti dinu na.','Nearby — I can start now.','Ready to work. Rating herau.']),ts:Date.now(),status:'pending'});
+      if(j.status==='open')j.status='offers';saveDB();
+      UI.toast(`💬 New offer on "${j.title}"`);SND.ping();
+      DASH.renderNear();EXPLORE.render();
+      if($('scr-jobs').classList.contains('show')&&this.seg==='mine')this.render();
+    },rnd(7000,16000));
+  },
+  /* --- list rendering --- */
+  render(){
+    const el=$('jobList'),empty=$('jobEmpty');
+    $('jpPost').style.display=this.seg==='near'?'':'none';
+    if(this.seg==='near')this.renderFilters();
+    let jobs=[];
+    if(this.seg==='near')jobs=DB.jobs.filter(j=>['open','offers','assigned'].includes(j.status)&&!j.poster.me);
+    if(this.seg==='mine')jobs=DB.jobs.filter(j=>j.poster.me);
+    if(this.seg==='tasks')jobs=DB.jobs.filter(j=>j.workerMe);
+    if(this.cat)jobs=jobs.filter(j=>j.cat===this.cat);
+    if(this.urgent)jobs=jobs.filter(j=>j.urgent);
+    if(this.nego)jobs=jobs.filter(j=>j.payType!=='fixed');
+    if(this.minPay)jobs=jobs.filter(j=>j.pay>=this.minPay);
+    if(this.seg==='near')jobs.sort((a,b)=>AREA.dist(a.lat,a.lng)-AREA.dist(b.lat,b.lng));
+    else jobs.sort((a,b)=>b.ts-a.ts);
+    el.innerHTML=jobs.map(j=>{
+      const d=AREA.dist(j.lat,j.lng);
+      return `<div class="jobcard" data-id="${j.id}">
+        <div class="jtop"><h4>${esc(j.title)}</h4><span class="jpay">${fmt(j.pay)}${j.payType==='hourly'?'/hr':''}</span></div>
+        <div class="jmeta">
+          <span class="tag cat">${JOB_IC[j.cat]} ${esc(j.sub||j.cat)}</span>
+          ${j.urgent?'<span class="tag urgent">⚡ URGENT</span>':''}
+          <span class="tag dist">📍 ${(d).toFixed(1)} km</span>
+          <span class="tag">🕒 ~${j.durM>=480?'full day':j.durM>=60?(j.durM/60)+'h':j.durM+'m'}</span>
+          <span class="tag">${j.payType}</span>
+          <span class="tag">${j.status.toUpperCase()}</span>
+        </div>
+        <p class="tiny muted" style="margin-top:7px">${esc(j.desc||j.sub||'')}</p></div>`;}).join('');
+    empty.style.display=jobs.length?'none':'';
+    $$('#jobList .jobcard').forEach(c=>c.onclick=()=>this.detail(c.dataset.id));
+  },
+  renderFilters(){
+    const f=$('jobFilters');
+    f.innerHTML=`<span class="cat-chip ${!this.cat?'on':''}" data-c="">All</span>`+
+      JOBCATS.map(c=>`<span class="cat-chip ${this.cat===c.id?'on':''}" data-c="${c.id}">${JOB_IC[c.id]} ${c.name.split(' ')[0]}</span>`).join('')+
+      `<span class="cat-chip ${this.urgent?'on':''}" data-f="urgent">⚡ Urgent</span>
+       <span class="cat-chip ${this.nego?'on':''}" data-f="nego">💬 Negotiable</span>
+       <span class="cat-chip ${this.minPay?'on':''}" data-f="pay">💰 Rs. 500+</span>`;
+    $$('#jobFilters .cat-chip').forEach(c=>c.onclick=()=>{
+      const k=c.dataset.c,v=c.dataset.f;
+      if(v==='urgent')this.urgent=!this.urgent;
+      else if(v==='nego')this.nego=!this.nego;
+      else if(v==='pay')this.minPay=this.minPay?0:500;
+      else this.cat=k||null;
+      this.render();});
+  },
+  /* --- detail sheet --- */
+  detail(id){
+    const j=DB.jobs.find(x=>x.id===id);if(!j)return;
+    const d=AREA.dist(j.lat,j.lng);
+    const steps=[['open','Posted'],['offers','Offers received'],['assigned','Worker selected'],['inprogress','In progress'],['completion','Completion requested'],['completed','Completed']];
+    const cur=['open','offers','assigned','inprogress','completion','completed'].indexOf(j.status);
+    const tl=steps.map((s,i)=>`<div class="jstep ${i<=cur&&cur>=0?'done':''}"><div class="jd"></div><div><b class="small">${s[1]}</b><small>${i===cur?'current step':''}</small></div></div>`).join('');
+    const st=['cancelled','disputed'].includes(j.status)?`<span class="tag urgent" style="float:right">${j.status.toUpperCase()}</span>`:'';
+    const posterCard=`
+      <div class="offer-row"><div class="av">${esc((j.poster.name||'?')[0])}</div>
+      <div class="grow"><h5 class="small b">${esc(j.poster.name)}${j.poster.demo?' ':''}</h5>
+      <p class="tiny muted">★ ${j.poster.rate} poster rating</p></div>
+      <button class="abtn" id="jdCall"><svg class="ic sm"><use href="#i-phone"/></svg>Call</button></div>`;
+    let actions='';
+    if(['cancelled','disputed','completed'].includes(j.status))actions='';
+    else if(j.poster.me){ // I posted this job
+      const offs=j.offers||[];
+      actions=`<div class="sect">Offers from workers (${offs.length})</div>`+
+        (offs.length?offs.map((o,i)=>`
+          <div class="offer-row"><div class="av">${esc(o.w.name[0])}</div>
+          <div class="grow"><h5 class="small b">${esc(o.w.name)} <span class="tiny muted">★${o.w.rate}</span></h5>
+          <p class="tiny muted">Offers ${fmt(o.price)} • "${esc(o.msg||'')}"</p></div>
+          ${o.status==='accepted'?'<span class="tag on">Selected</span>':o.status==='rejected'?'<span class="tag">Rejected</span>':`
+          <button class="abtn" data-acc="${i}"><svg class="ic sm"><use href="#i-check"/></svg>Accept</button>`}</div>`).join('')
+        :'<p class="small muted" style="padding:6px 0">Waiting for nearby workers to offer… (workers respond shortly)</p>')+
+        (j.status==='completion'?`<button class="btn yellow" id="jdConfirm" style="margin-top:10px">✅ Confirm completion — release ${fmt(j.agreed||j.pay)}</button>`:'');
+    }
+    else if(['open','offers'].includes(j.status)&&S.role==='worker'){ // I am a worker
+      actions=`<div class="row" style="gap:10px;margin-top:8px">
+        <button class="btn yellow grow" id="jdAccept">Accept at ${fmt(j.pay)}</button>
+        <button class="btn ghost" id="jdOffer">💬 Offer price</button></div>
+        <button class="btn ghost" id="jdAsk" style="margin-top:8px">❓ Ask a question</button>`;
+    }else if(S.role!=='worker'){
+      actions=`<div class="card" style="margin-top:10px"><p class="small muted">Switch to <b>Worker mode</b> (menu → Switch role) to accept this job and earn.</p></div>`;
+    }else if(j.workerMe){
+      const btns={assigned:'▶️ Start working',inprogress:'✅ Request completion',completion:'⏳ Waiting for customer confirmation'}[j.status];
+      actions=`<button class="btn yellow" id="jdWork" style="margin-top:8px">${btns||''}</button>
+        <button class="btn ghost" id="jdDispute" style="margin-top:8px">⚠️ Report a problem</button>`;
+    }
+    $('jobdetBody').innerHTML=`
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div style="flex:1"><h3>${esc(j.title)} </h3>
+        <p class="small muted">${JOB_IC[j.cat]} ${esc(j.sub||j.cat)} • by ${esc(j.poster.name)}</p></div>
+        <div style="text-align:right"><div class="tiny muted">${j.payType==='hourly'?'Hourly rate':'Payment'}</div>
+        <h3 style="color:#0AA863">${fmt(j.pay)}${j.payType==='hourly'?'/hr':''}</h3></div></div>
+      <div class="jmeta" style="margin-top:8px">
+        <span class="tag dist">📍 ${(d).toFixed(1)} km • ${esc(nearName(j.lat,j.lng))}</span>
+        <span class="tag">🕒 ~${j.durM>=480?'full day':j.durM>=60?(j.durM/60)+'h':j.durM+'m'}</span>
+        ${j.urgent?'<span class="tag urgent">⚡ URGENT</span>':''}
+        ${j.payType!=='fixed'?`<span class="tag">💬 ${j.payType}</span>`:''}
+        ${j.deadline?`<span class="tag">📅 by ${esc(j.deadline)}</span>`:''}
+        ${j.photos?`<span class="tag">📷 ${j.photos}</span>`:''}</div>
+      ${j.desc?`<p class="small" style="margin-top:10px">${esc(j.desc)}</p>`:''}
+      <div class="jtimeline">${tl}</div>${st}
+      ${posterCard}${actions}
+      <div class="row" style="gap:10px;margin-top:12px">
+        <button class="btn ghost" id="jdRoute"><svg class="ic sm"><use href="#i-nav"/></svg>Route</button>
+        <button class="btn ghost" id="jdShare"><svg class="ic sm"><use href="#i-share"/></svg>Share</button>
+        ${j.poster.me&&['open','offers'].includes(j.status)?'<button class="btn danger grow" id="jdCancel">Cancel job</button>':''}
+      </div>`;
+    UI.openSheet('sh-jobdet');
+    $('jdCall').onclick=()=>DIALOGS.call({name:j.poster.name,color:'#FFD200'});
+    $('jdRoute').onclick=()=>{UI.closeSheet('sh-jobdet');MAP.fly({lat:j.lat,lng:j.lng},14.5);
+      UI.toast('Showing job location on map');};
+    $('jdShare').onclick=()=>{const txt=`🛠️ Job on Zride: ${j.title} — ${fmt(j.pay)} • ${nearName(j.lat,j.lng)} Kathmandu. Open the app to accept!`;
+      DIALOGS.generic('Share job',`<div class="field" style="background:var(--surface2)"><textarea rows="4" style="flex:1;background:none;border:0;outline:0;font-size:13px">${esc(txt)}</textarea></div>
+      <a class="btn green" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn ghost" data-dlg-close style="margin-top:8px">Close</button>`);};
+    const cancel=$('jdCancel');cancel&&(cancel.onclick=()=>{
+      j.status='cancelled';saveDB();UI.closeSheet('sh-jobdet');this.render();DASH.renderNear();EXPLORE.render();UI.toast('Job cancelled','err');});
+    $$('[data-acc]').forEach(b=>b.onclick=()=>this.selectOffer(j,+b.dataset.acc));
+    const acc=$('jdAccept');acc&&(acc.onclick=()=>this.workerAccept(j,j.pay));
+    $('jdOffer')&&($('jdOffer').onclick=async()=>{
+      const v=await DIALOGS.form('Your price offer',[{id:'ofP',ph:'Your price (Rs.)',type:'number',v:''},{id:'ofM',ph:'Message to customer (optional)'}]);
+      if(!v||!+v.ofP)return;
+      this.workerAccept(j,+v.ofP,v.ofM,true);});
+    $('jdAsk')&&($('jdAsk').onclick=async()=>{
+      const v=await DIALOGS.form('Ask the customer',[{id:'q',ph:'Your question'}]);
+      if(v&&v.q)UI.toast('Question sent — customer will reply in chat 💬');});
+    const wk=$('jdWork');wk&&(wk.onclick=()=>this.workerStep(j));
+    const cf=$('jdConfirm');cf&&(cf.onclick=()=>this.confirmComplete(j.id));
+    const dis=$('jdDispute');dis&&(dis.onclick=()=>{
+      j.status='disputed';saveDB();UI.closeSheet('sh-jobdet');this.render();UI.toast('Reported — admin will review (see Admin console)','err');});
+  },
+  selectOffer(j,i){
+    const o=j.offers[i];if(!o)return;
+    const pay=o.price;
+    j.escrowed=false;
+    if(DB.wallet>=pay){DB.wallet-=pay;DB.walletPending+=pay;j.escrowed=true;
+      DB.tx.unshift({id:uid(),t:`Job escrow — ${j.title}`,a:-pay,d:Date.now(),ic:'i-tools'});}
+    j.status='assigned';j.workerMe=false;j.assigned={name:o.w.name,rate:o.w.rate,demo:!j.poster.me};
+    j.agreed=pay;o.status='accepted';
+    j.offers.forEach((x,xi)=>{if(xi!==i)x.status='rejected';});
+    saveDB();SND.done();
+    UI.closeSheet('sh-jobdet');this.render();DASH.renderNear();EXPLORE.render();
+    UI.toast(`Worker selected — ${fmt(pay)} held in escrow ✅`);
+    // demo worker completes the job automatically (poster side demo)
+    setTimeout(()=>{if(j.status==='assigned'){j.status='inprogress';saveDB();
+      if($('scr-jobs').classList.contains('show'))this.render();
+      UI.toast('🔨 Worker started the job');}},9000);
+    setTimeout(()=>{if(j.status==='inprogress'){j.status='completion';saveDB();
+      if($('scr-jobs').classList.contains('show'))this.render();
+      UI.toast('✅ Worker requests completion — confirm to release payment');SND.ping();}},18000);
+  },
+  workerAccept(j,price,msg='',isOffer=false){
+    if(j.poster.me){UI.toast('This is your own job','err');return;}
+    const me={name:(DB.name||'You')+' (worker)',rate:DB.worker.rate,demo:false,me:true};
+    j.offers=j.offers||[];
+    j.offers.push({w:me,price,msg:msg||'Accepting at listed price.',ts:Date.now(),status:'pending'});
+    j.status='offers';saveDB();
+    UI.toast(isOffer?`Offer sent: ${fmt(price)} — waiting for customer`:'Offer sent to customer');
+    // demo poster auto-accepts reasonable offers
+    setTimeout(()=>{const jj=DB.jobs.find(x=>x.id===j.id);
+      if(!jj||jj.status!=='offers')return;
+      const my=j.offers[j.offers.length-1];
+      const ok=price<=jj.pay*(jj.payType==='fixed'?1.15:1.6);
+      if(ok){jj.escrowed=false;
+        if(DB.wallet>=price){DB.wallet-=price;DB.walletPending+=price;jj.escrowed=true;
+          DB.tx.unshift({id:uid(),t:`Job escrow — ${jj.title}`,a:-price,d:Date.now(),ic:'i-tools'});}
+        jj.status='assigned';jj.assigned=my.w;jj.agreed=price;my.status='accepted';jj.workerMe=true;
+        saveDB();SND.done();this.render();EXPLORE.render();
+        UI.toast(`🎉 Offer accepted! Start the job — ${fmt(price)} agreed`);
+        if($('scr-jobs').classList.contains('show'))this.render();}
+      else{my.status='rejected';saveDB();UI.toast('Poster declined your offer — try a lower price','err');}
+    },rnd(6000,11000));
+    this.render();UI.closeSheet('sh-jobdet');
+    UI.show('scr-jobs');this.seg='tasks';
+    $$('#jobSeg button').forEach(x=>x.classList.toggle('on',x.dataset.seg==='tasks'));
+    this.render();
+  },
+  workerStep(j){
+    if(j.status==='assigned'){
+      j.status='inprogress';saveDB();this.render();
+      UI.toast('🔨 Job marked in progress — abaa kaam suru!');}
+    else if(j.status==='inprogress'){
+      j.status='completion';saveDB();this.render();
+      UI.toast('Completion requested — waiting for customer ✅');
+      if(!j.poster.me)setTimeout(()=>this.botPosterConfirm(j.id),rnd(7000,12000));}
+    else UI.toast('Nothing to update right now');
+    UI.closeSheet('sh-jobdet');
+  },
+  /* demo poster confirms & pays the user-as-worker */
+  botPosterConfirm(id){
+    const j=DB.jobs.find(x=>x.id===id);
+    if(!j||j.status!=='completion')return;
+    const pay=j.agreed||j.pay,net=Math.round(pay*0.9);
+    j.status='completed';j.rating=j.rating||5;
+    DB.worker.earnings+=net;DB.worker.tasks++;DB.worker.tasksToday++;
+    const di=(new Date().getDay()+6)%7;
+    DB.worker.week[di]=Math.round((DB.worker.week[di]+net)*10)/10;
+    DB.worker.earnLog=DB.worker.earnLog||[];
+    DB.worker.earnLog.unshift({id:uid(),date:Date.now(),t:j.title,gross:pay,net});
+    DB.points=(DB.points||0)+25;
+    DB.tx.unshift({id:uid(),t:'Job payout — '+j.title,a:net,d:Date.now(),ic:'i-tools'});
+    saveDB();SND.done();GAME.checkBadges();GAME.bump('jobsToday',1);
+    DIALOGS.generic('Job completed 🎉',`
+      <div class="rbig"><span>Job</span><b>${esc(j.title)}</b></div>
+      <div class="rbig"><span>Customer</span><b>${esc(j.poster.name)} ★${j.poster.rate}</b></div>
+      <div class="rbig"><span>Gross payment</span><b>${fmt(pay)}</b></div>
+      <div class="rbig"><span>Platform fee (10%)</span><b style="color:var(--red)">−${fmt(pay-net)}</b></div>
+      <div class="rbig tot"><span>You earned</span><b style="color:var(--green)">${fmt(net)}</b></div>
+      <p class="tiny muted" style="margin-top:8px">Credited to Worker Hub earnings — withdraw to eSewa/Khalti anytime.</p>
+      <button class="btn yellow" data-dlg-close>Continue earning</button>`);
+    this.render();DASH.renderNear();EXPLORE.render();
+  },
+  /* --- completion & payment (customer confirms) --- */
+  confirmComplete(id){
+    const j=DB.jobs.find(x=>x.id===id);if(!j)return;
+    starRate('Rate the worker',v=>{
+      j.rating=v;j.status='completed';saveDB();
+      const pay=j.agreed||j.pay;
+      let released=0;
+      if(j.escrowed){DB.walletPending-=pay;released=pay;
+        DB.tx.unshift({id:uid(),t:'Job payment released',a:0,d:Date.now(),ic:'i-check',note:fmt(pay)+' to worker'});}
+      UI.closeSheet('sh-jobdet');SND.done();
+      DIALOGS.generic('Job completed 🎉',`
+        <div class="rbig"><span>Job</span><b>${esc(j.title)}</b></div>
+        <div class="rbig"><span>Worker</span><b>${esc(j.assigned?.name||'—')} ★${v}</b></div>
+        <div class="rbig"><span>Payment</span><b>${fmt(pay)}${j.escrowed?' (released from escrow)':' (paid in cash)'}</b></div>
+        <div class="rbig"><span>Platform commission (10%)</span><b style="color:var(--red)">−${fmt(pay*0.1)}</b></div>
+        <div class="rbig tot"><span>Worker receives</span><b style="color:var(--green)">${fmt(pay*0.9)}</b></div>
+        <p class="tiny muted" style="margin-top:8px">Demo note: worker payout lands in the Worker Hub earnings of this device — a live backend would settle it to the worker's own account.</p>
+        <button class="btn yellow" data-dlg-close>Done</button>`);
+      GAME.award(10,'completed job');GAME.bump('jobsToday',1);
+      this.render();DASH.renderNear();EXPLORE.render();
+    });
+  }
+};
+
+/* ============================================================
+   ERRANDS — quick micro-tasks with cycle couriers
+   ============================================================ */
+const ERRANDS={
+  seg:'new',type:'shop',pay:'cash',loc:null,urgent:false,
+  init(){
+    $$('#erTypes .tag').forEach(t=>t.onclick=()=>{
+      $$('#erTypes .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+      this.type=t.dataset.et;$('erLocName').textContent=this.type==='drop'?'Where should the courier deliver?':'Where should the courier go?';SND.tick();});
+    $$('#erPay .tag').forEach(t=>t.onclick=()=>{
+      $$('#erPay .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.pay=t.dataset.ep;SND.tick();});
+    $('erUrgent').onclick=()=>{this.urgent=!this.urgent;$('erUrgent').classList.toggle('on');this.quote();};
+    $('erLoc').onclick=()=>{
+      UI.hide('scr-errands');
+      S.pickOnMap={label:'errand location',cb:async(p,latlng)=>{
+        if(!needArea(latlng.lat,latlng.lng,p.name))return;
+        this.loc={name:p.name,detail:p.detail,lat:latlng.lat,lng:latlng.lng};
+        $('erLocName').textContent=p.name;UI.show('scr-errands');this.quote();}};
+      S.planningMode=true;$('backChip').classList.add('show');
+      UI.toast('Tap the map to set the shop / pickup point');MAP.fly(S.userPos,13.5);};
+    $('erWeight').onchange=()=>this.quote();
+    $('erBudget').oninput=()=>this.quote();
+    $('erPost').onclick=()=>this.publish();
+    $$('#erSeg button').forEach(b=>b.onclick=()=>{
+      $$('#erSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      this.seg=b.dataset.seg;
+      $('erNew').style.display=this.seg==='new'?'':'none';
+      $('erMine').style.display=this.seg==='mine'?'':'none';
+      if(this.seg==='mine')this.renderMine();});
+    document.addEventListener('zprefill',e=>{const d=e.detail.errand;if(!d)return;
+      UI.show('scr-errands');
+      if(d.budget)$('erBudget').value=d.budget;
+      if(d.items)$('erItems').value=d.items;
+      if(d.medicine){$$('#erTypes .tag').forEach(x=>x.classList.toggle('on',x.dataset.et==='pickup'));this.type='pickup';}});
+  },
+  quote(){
+    const loc=this.loc||{lat:S.userPos.lat,lng:S.userPos.lng};
+    const q=ERRAND.quote(hav(S.userPos.lat,S.userPos.lng,loc.lat,loc.lng),
+      {weight:+$('erWeight').value||0,urgent:this.urgent});
+    $('erFee').textContent=fmt(q.total);
+    $('erBreakdown').innerHTML=q.lines.map(l=>`<div class="rbig"><span>${l.l}</span><span>${fmt(l.a)}</span></div>`).join('');
+    this._lastQuote=q;
+  },
+  open(){UI.show('scr-errands');this.quote();if(this.seg==='mine')this.renderMine();},
+  publish(){
+    const loc=this.loc||{name:'Kalimati Vegetable Market',detail:'Default shop',lat:27.6960,lng:85.3000};
+    if(!needArea(loc.lat,loc.lng,loc.name))return;
+    const q=this._lastQuote||ERRAND.quote(1,{});
+    const er={id:uid(),type:this.type,locName:loc.name,lat:loc.lat,lng:loc.lng,
+      items:$('erItems').value.trim()||'(see receipt)',budget:+$('erBudget').value||0,
+      weight:+$('erWeight').value||0,urgent:this.urgent,fee:q.total,feePay:this.pay,
+      status:'open',mine:true,ts:Date.now(),courier:null,actual:null,chat:[]};
+    DB.errands.unshift(er);saveDB();SND.done();
+    UI.toast('Errand published — nearby cycle couriers notified 📣');
+    GAME.award(5,'posted an errand');
+    this.renderMine();this.simulate(er.id);EXPLORE.render();
+  },
+  simulate(id){
+    setTimeout(()=>{const e=DB.errands.find(x=>x.id===id);
+      if(!e||e.status!=='open')return;
+      e.courier={name:pick(FIRST)+' '+pick(LAST)[0]+'. (courier)',vehicle:pick(['bicycle','bike']),rate:rnd(4.5,5).toFixed(1),demo:true};
+      e.status='accepted';saveDB();SND.ping();
+      UI.toast(`🚲 ${e.courier.name} accepted your errand!`);
+      if($('scr-errands').classList.contains('show'))this.renderMine();
+      EXPLORE.render();
+      setTimeout(()=>{if(e.status==='accepted'){e.status='shopping';e.actual=Math.round((e.budget||300)*rnd(0.85,1.15));saveDB();
+        UI.toast('🛒 Courier is shopping — receipt coming');if($('scr-errands').classList.contains('show'))this.renderMine();}},9000);
+      setTimeout(()=>{if(e.status==='shopping'){e.status='delivered';saveDB();SND.arrive();
+        UI.toast('📦 Errand delivered — confirm receipt & reimburse');if($('scr-errands').classList.contains('show'))this.renderMine();}},20000);
+    },rnd(6000,13000));
+  },
+  renderMine(){
+    const el=$('erMine');
+    const list=DB.errands.filter(e=>e.mine||e.workerMe);
+    el.innerHTML=list.length?list.map(e=>{
+      const steps=['open','accepted','shopping','delivered','completed'];
+      const cur=steps.indexOf(e.status);
+      return `<div class="jobcard" data-e="${e.id}">
+        <div class="jtop"><h4>${({shop:'🛒 Shopping assistance',pickup:'📦 Pickup',drop:'📮 Drop-off',food:'🍛 Food pickup',other:'🤝 Small task'})[e.type]||'Errand'}</h4>
+        <span class="jpay">${fmt(e.fee)}</span></div>
+        <div class="jmeta"><span class="tag cat">📍 ${esc(e.locName)}</span>
+        ${e.budget?`<span class="tag">Budget ${fmt(e.budget)}</span>`:''}
+        ${e.urgent?'<span class="tag urgent">⚡ URGENT</span>':''}
+        <span class="tag">${e.status.toUpperCase()}</span></div>
+        <div class="stepflow">${steps.map((s,i)=>`<b class="${i<=cur?'done':''}">${i+1}</b>${i<steps.length-1?`<i class="${i<cur?'done':''}"></i>`:''}`).join('')}</div>
+        ${e.courier?`<p class="tiny muted">🚲 ${esc(e.courier.name)} • ★${e.courier.rate}</p>`:'<p class="tiny muted">Waiting for a nearby courier…</p>'}</div>`;}).join('')
+      :'<div class="empty"><svg class="ic"><use href="#i-box"/></svg><h3>No errands yet</h3><p class="small">Post one — couriers circle your area all day.</p></div>';
+    $$('#erMine .jobcard').forEach(c=>c.onclick=()=>this.detail(c.dataset.e));
+  },
+  detail(id){
+    const e=DB.errands.find(x=>x.id===id);if(!e)return;
+    const steps=[['open','Published'],['accepted','Courier accepted'],['shopping','Shopping / collecting'],['delivered','Delivered'],['completed','Completed & reimbursed']];
+    const cur=steps.indexOf(e.status);
+    let actions='';
+    if(e.mine&&e.status==='delivered'){
+      actions=`<div class="card"><h4 class="b">Confirm receipt</h4>
+        <p class="small muted">Items delivered. Service fee ${fmt(e.fee)} (${e.feePay==='wallet'?'from wallet':'cash on delivery'}).
+        ${e.actual?`Shopping spent: <b>${fmt(e.actual)}</b>${e.budget&&e.actual>e.budget?' — <b style="color:var(--red)">above budget, your approval needed</b>':''}`:' receipt pending'}</p>
+        ${e.actual?`<div class="receipt-photo">🧾 Receipt (photo)</div>`:''}
+        <button class="btn yellow" id="edConfirm">Confirm & reimburse ${fmt((e.actual||0)+(e.feePay==='cash'?e.fee:0))}</button></div>`;}
+    else if(e.mine&&['open'].includes(e.status)){
+      actions=`<button class="btn danger" id="edCancel">Cancel request</button>`;}
+    else if(e.workerMe){
+      const next={accepted:'🛒 Mark purchased (add receipt)',shopping:'📦 Mark delivered',delivered:'⏳ Waiting customer confirmation'}[e.status];
+      actions=next?`<button class="btn yellow" id="edWork">${next}</button>
+        <div class="card" style="margin-top:8px"><p class="tiny muted">Customer reimburses the receipt amount separately from your service fee — always keep them apart.</p></div>`:'';}
+    else if(e.status==='open'&&S.role==='worker'){
+      actions=`<button class="btn yellow" id="edAccept">🚲 Accept errand — earn ${fmt(e.fee)}</button>`;}
+    else if(S.role!=='worker'&&!e.mine){actions='';}
+    $('errdetBody').innerHTML=`
+      <h3>${({shop:'Shopping assistance',pickup:'Pickup',drop:'Drop-off',food:'Food pickup',other:'Small task'})[e.type]} ${e.mine?'':''}</h3>
+      <div class="jmeta" style="margin:8px 0">
+        <span class="tag cat">📍 ${esc(e.locName)}</span>
+        ${e.budget?`<span class="tag">Product budget ${fmt(e.budget)}</span>`:''}
+        <span class="tag">🚲 ${e.weight>25?'Heavy 25kg+':e.weight>12?'12–25kg':e.weight>5?'5–12kg':'Light'}</span>
+        ${e.urgent?'<span class="tag urgent">⚡ URGENT</span>':''}</div>
+      <p class="small">🧾 ${esc(e.items)}</p>
+      <div class="receipt">
+        <div class="rbig"><span>Service fee (Rs. 70/km + load)</span><span>${fmt(e.fee)}</span></div>
+        ${e.actual?`<div class="rbig"><span>Shopping reimbursed</span><span>${fmt(e.actual)}</span></div>`:''}
+        <div class="rbig tot"><span>${e.actual?'Customer total':'Estimated customer total'}</span><span>${fmt(e.fee+(e.actual||e.budget||0))}</span></div></div>
+      <div class="jtimeline">${steps.map((s,i)=>`<div class="jstep ${i<=cur?'done':''}"><div class="jd"></div><div><b class="small">${s[1]}</b></div></div>`).join('')}</div>
+      ${e.courier?`<div class="offer-row"><div class="av">🚲</div><div class="grow"><h5 class="small b">${esc(e.courier.name)}</h5><p class="tiny muted">★ ${e.courier.rate} courier • ${e.courier.vehicle}</p></div>
+        <button class="abtn" id="edCall"><svg class="ic sm"><use href="#i-phone"/></svg>Call</button></div>`:''}
+      ${actions}`;
+    UI.openSheet('sh-errdet');
+    $('edCall')&&($('edCall').onclick=()=>DIALOGS.call({name:e.courier.name,color:'#7CC0FF'}));
+    const c=$('edConfirm');c&&(c.onclick=()=>{
+      const spend=e.actual||0;
+      if(e.feePay==='wallet'){DB.wallet-=e.fee;
+        DB.tx.unshift({id:uid(),t:'Errand service fee',a:-e.fee,d:Date.now(),ic:'i-box'});}
+      if(spend){const wp=Math.min(DB.wallet,spend),cp=spend-wp;
+        if(wp){DB.wallet-=wp;DB.tx.unshift({id:uid(),t:'Shopping reimbursement — '+e.locName,a:-wp,d:Date.now(),ic:'i-store'});}
+        if(cp)DB.tx.unshift({id:uid(),t:'Shopping reimbursement (cash on delivery)',a:0,d:Date.now(),ic:'i-cash',note:fmt(cp)+' paid in cash to courier'});}
+      e.status='completed';saveDB();SND.done();
+      UI.closeSheet('sh-errdet');this.renderMine();EXPLORE.render();
+      UI.toast('Errand completed — courier earns '+fmt((e.fee*0.9)+spend));
+      GAME.award(5,'errand completed');});
+    const x=$('edCancel');x&&(x.onclick=()=>{e.status='cancelled';saveDB();UI.closeSheet('sh-errdet');this.renderMine();EXPLORE.render();UI.toast('Errand cancelled','err');});
+    const a=$('edAccept');a&&(a.onclick=()=>this.workerAccept(e));
+    const w=$('edWork');w&&(w.onclick=()=>{
+      if(e.status==='accepted'){
+        const v=prompt2('Enter shopping amount actually spent (Rs.)',e.budget||200).then(val=>{
+          e.actual=val||e.budget||0;e.status='shopping';saveDB();UI.closeSheet('sh-errdet');
+          this.renderMine();UI.toast('Receipt recorded: '+fmt(e.actual));});}
+      else if(e.status==='shopping'){e.status='delivered';saveDB();SND.arrive();
+        UI.closeSheet('sh-errdet');this.renderMine();UI.toast('Delivered — customer will confirm');}
+    });
+  },
+  workerAccept(e){
+    e.workerMe=true;e.courier={name:(DB.name||'You')+' (worker)',vehicle:DB.worker.vehicle,rate:DB.worker.rate};
+    e.status='accepted';saveDB();SND.done();
+    UI.closeSheet('sh-errdet');EXPLORE.render();
+    UI.toast('Errand accepted — go to the shop! 🚲');
+    this.renderMine();
+  }
+};
+function prompt2(title,val){return new Promise(res=>{
+  const box=DIALOGS.generic(title,`<div class="field"><input id="p2v" type="number" value="${val||''}" placeholder="Rs."></div>
+    <button class="btn yellow" id="p2ok">Save</button>`);
+  $('p2ok').onclick=()=>{const v=+$('p2v').value;UI.closeDialog();res(v);};});}
+
+/* ============================================================
+   ACTIVITY — unified history for orders/errands/bookings
+   ============================================================ */
+const ACTIVITY={
+  seg:'orders',
+  open(){UI.show('scr-activity');this.render();},
+  render(){
+    $$('#actSeg button').forEach(b=>{b.classList.toggle('on',b.dataset.seg===this.seg);
+      b.onclick=()=>{this.seg=b.dataset.seg;this.render();};});
+    const el=$('actList');
+    if(this.seg==='orders'){
+      el.innerHTML=DB.orders.length?DB.orders.map(o=>`
+        <div class="jobcard"><div class="jtop"><h4>${o.type==='food'?'🍛':'🏪'} ${esc(o.bizName)} </h4>
+        <span class="jpay">${fmt(o.total)}</span></div>
+        <div class="jmeta"><span class="tag">${o.status.toUpperCase()}</span><span class="tag">${o.items.length} items</span>
+        <span class="tag dist">${o.mode==='pickup'?'Pickup':'Delivery'}</span></div>
+        <p class="tiny muted" style="margin-top:6px">${new Date(o.ts).toLocaleString()} • ${esc(o.items.map(i=>i.n+'×'+i.q).join(', '))}</p></div>`).join('')
+        :'<div class="empty"><svg class="ic"><use href="#i-store"/></svg><h3>No orders yet</h3><p class="small">Order food or shop products to see them here.</p></div>';}
+    else if(this.seg==='errands'){
+      el.innerHTML=DB.errands.length?DB.errands.map(e=>`
+        <div class="jobcard"><div class="jtop"><h4>🚲 ${esc(e.locName)}</h4><span class="jpay">${fmt(e.fee)}</span></div>
+        <div class="jmeta"><span class="tag">${e.status.toUpperCase()}</span><span class="tag">Budget ${fmt(e.budget||0)}</span></div>
+        <p class="tiny muted" style="margin-top:6px">${esc(e.items)}</p></div>`).join('')
+        :'<div class="empty"><svg class="ic"><use href="#i-box"/></svg><h3>No errands yet</h3><p class="small">Post a quick errand from the dashboard.</p></div>';}
+    else{
+      el.innerHTML=DB.bookings.length?DB.bookings.map(b=>`
+        <div class="jobcard"><div class="jtop"><h4>🧰 ${esc(b.proName)}</h4><span class="jpay">${b.agreed?fmt(b.agreed):'quote'}</span></div>
+        <div class="jmeta"><span class="tag">${b.status.toUpperCase()}</span><span class="tag cat">${esc(b.trade)}</span></div>
+        <p class="tiny muted" style="margin-top:6px">${new Date(b.ts).toLocaleString()} • ${esc(b.note||'')}</p></div>`).join('')
+        :'<div class="empty"><svg class="ic"><use href="#i-tools"/></svg><h3>No service bookings</h3><p class="small">Book electricians, plumbers, tutors and more.</p></div>';}
+  }
+};
+
+/* ============================================================
+   ASSISTANT — rule-based intent matcher (offline)
+   ============================================================ */
+const ASSIST={
+  init(){
+    $('assistBtn').onclick=()=>this.open();
+    $('assistSend').onclick=()=>this.send();
+    $('assistInput').onkeydown=e=>{if(e.key==='Enter')this.send();};
+    $$('#assistQuick .tag').forEach(t=>t.onclick=()=>{$('assistInput').value=t.textContent;this.send();});
+  },
+  open(){
+    if(!$('assistBox').children.length)
+      $('assistBox').innerHTML=`<div class="ai-msg bot">Namaste 🙏 I'm the Zride City Assistant. Tell me what you need — "200 bhitra grocery lyaidinu", "painter needed", "momo khantha"…</div>`;
+    UI.dialog('dlg-assist');
+  },
+  send(){
+    const v=$('assistInput').value.trim();if(!v)return;
+    $('assistBox').innerHTML+=`<div class="ai-msg me">${esc(v)}</div>`;
+    $('assistInput').value='';$('assistBox').scrollTop=1e6;
+    setTimeout(()=>{
+      const hit=AINTENTS.find(a=>a.re.test(v));
+      const num=(v.match(/(\d{2,6})/)||[])[1];
+      let acts='';
+      if(hit){
+        const [act,a1,a2]=hit.act.split(':');
+        if(act==='errand')acts=`<div class="ai-acts"><span class="tag" data-a="errand${a1==='medicine'?'|medicine':''}${num?('|'+num):''}">🚲 Post errand${num?' — Rs. '+num:''}</span></div>`;
+        if(act==='job')acts=`<div class="ai-acts"><span class="tag" data-a="job|${a1}|${a2}|${num||1000}">🛠️ Prefill job${num?' — Rs. '+num:''}</span></div>`;
+        if(act==='book')acts=`<div class="ai-acts"><span class="tag" data-a="book|${a1}">🧰 Open ${esc(a1)}s</span></div>`;
+        if(act==='food')acts=`<div class="ai-acts"><span class="tag" data-a="food">🍛 Restaurants near me</span></div>`;
+        if(act==='delivery')acts=`<div class="ai-acts"><span class="tag" data-a="delivery">📦 Open Delivery</span></div>`;
+        if(act==='ride')acts=`<div class="ai-acts"><span class="tag" data-a="ride">🚗 Book a ride</span></div>`;
+        if(act==='jobs')acts=`<div class="ai-acts"><span class="tag" data-a="jobs">🛠️ Browse open jobs</span></div>`;
+        $('assistBox').innerHTML+=`<div class="ai-msg bot">${hit.say}</div>${acts}`;
+      }else{
+        $('assistBox').innerHTML+=`<div class="ai-msg bot">Ma bujhina 🤔 — try: <b>grocery lyaidinu</b>, <b>painter needed</b>, <b>medicine pickup</b>, <b>momo</b>, <b>electrician</b>, <b>ride</b>, or <b>earn</b>.</div>`;
+      }
+      $('assistBox').scrollTop=1e6;
+      $$('#assistBox [data-a]').forEach(t=>t.onclick=()=>this.act(t.dataset.a));
+      SND.tick();
+    },500);
+  },
+  act(a){
+    const p=a.split('|');
+    UI.closeDialog();
+    if(p[0]==='errand'){ERRANDS.open();
+      if(p[1]==='medicine'){$$('#erTypes .tag').forEach(x=>x.classList.toggle('on',x.dataset.et==='pickup'));ERRANDS.type='pickup';}
+      else if(p[1])$('erBudget').value=p[1];
+      if(p[2])$('erBudget').value=p[2];
+      ERRANDS.quote();}
+    else if(p[0]==='job'){JOBS.prefill({title:p[2]+' needed',cat:p[1],sub:p[2],pay:p[3]});}
+    else if(p[0]==='book'){SVC.open(p[1]);}
+    else if(p[0]==='food'){FOOD.open();}
+    else if(p[0]==='delivery'){S.forcedClass='delivery';Rider.openSearch('dest','delivery');}
+    else if(p[0]==='ride'){Rider.openSearch('dest');}
+    else if(p[0]==='jobs'){JOBS.open();}
+  }
+};
+</script>

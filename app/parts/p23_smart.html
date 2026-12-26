@@ -1,0 +1,194 @@
+<!-- ===== PART 23 — v1.5.0: Smart tools — fuel prices & pump finder, voice booking, receipt share ===== -->
+<style>
+.fuelgrid{display:flex;gap:8px;margin-bottom:10px}
+.fuelcard{flex:1;border-radius:14px;padding:12px;text-align:center;color:#14181D}
+.fuelcard b{font-size:19px;display:block}
+.fuelcard small{font-size:10px;opacity:.75}
+.pumpline{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
+.pumpline .pd{width:34px;height:34px;border-radius:50%;background:rgba(46,204,113,.12);display:flex;align-items:center;justify-content:center;flex:none}
+.micbtn{width:64px;height:64px;border-radius:50%;background:var(--yellow);display:flex;align-items:center;justify-content:center;font-size:28px;margin:12px auto;cursor:pointer;box-shadow:0 4px 14px rgba(255,210,0,.4)}
+.micbtn.live{animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.vtext{font-size:15px;font-weight:700;text-align:center;min-height:38px;color:var(--text2);padding:8px}
+</style>
+
+<section class="sheet" id="sh-fuel">
+  <div class="grip"></div>
+  <div class="body">
+    <h3>⛽ Fuel — Kathmandu valley</h3>
+    <p class="tiny muted" style="margin:2px 0 10px">NOC published rates • updated <span id="fuDate"></span></p>
+    <div class="fuelgrid">
+      <div class="fuelcard" style="background:linear-gradient(135deg,#FFD200,#FF9D2E)"><small>PETROL</small><b>Rs. 172.5</b><small>per litre</small></div>
+      <div class="fuelcard" style="background:linear-gradient(135deg,#9FE0FF,#2E90FA)"><small>DIESEL</small><b>Rs. 159.5</b><small>per litre</small></div>
+    </div>
+    <div class="sect">Trip fuel cost calculator</div>
+    <div class="row" style="gap:10px">
+      <div class="field grow"><svg class="ic"><use href="#i-cal"/></svg><input id="fuKm" type="number" inputmode="numeric" placeholder="Trip distance (km)"></div>
+      <div class="field grow"><svg class="ic"><use href="#i-car"/></svg><input id="fuEff" type="number" inputmode="numeric" placeholder="Mileage (km/l)"></div></div>
+    <div class="chiprow" style="margin:8px 0" id="fuFuelType">
+      <span class="tag on" data-fp="172.5">Petrol</span><span class="tag" data-fp="159.5">Diesel</span></div>
+    <div id="fuCalc" class="card" style="padding:10px;display:none"></div>
+    <div class="sect">Pumps near you </div>
+    <div id="fuPumps"></div>
+  </div>
+</section>
+
+<section class="sheet" id="sh-voice">
+  <div class="grip"></div>
+  <div class="body">
+    <h3 style="text-align:center">🎙️ Voice booking</h3>
+    <p class="tiny muted" style="text-align:center;margin:2px 0 4px">"Book a ride to Thamel" • "airport pickup" • "fuel price" • "rent a scooter"</p>
+    <div class="micbtn" id="vMic">🎙️</div>
+    <div class="vtext" id="vText">Tap the mic and speak…</div>
+    <div id="vFallback" style="margin-top:6px">
+      <div class="field"><svg class="ic"><use href="#i-chat"/></svg><input id="vInput" placeholder="…or type your command here"></div>
+      <button class="btn yellow" id="vGo" style="width:100%;margin-top:8px">Run command</button>
+      <p class="tiny muted" id="vNote" style="text-align:center;margin-top:6px"></p>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ================= SMART — fuel, voice booking, receipt share, entries ================= */
+const SMART={
+  PUMPS:[
+    ['NOC Pump — Gaushala','Airport Rd',27.6990,85.3490,'24 h'],
+    ['Fuel Station — Thamel chowk','Sorhakhutte',27.7168,85.3090,'6–21'],
+    ['Pump — Baneshwor','Mid-Baneshwor',27.6899,85.3380,'24 h'],
+    ['Pump — Kalanki chowk','Ring road west',27.6938,85.2825,'6–22'],
+    ['Pump — Patko Pul, Lalitpur','Kupondole height',27.6732,85.3170,'24 h'],
+    ['Pump — Bhaktapur Suryabinayak','Arun highway',27.6680,85.4240,'6–20']],
+  price:172.5,
+  init(){
+    // ---- fuel sheet ----
+    $('fuDate').textContent=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    $$('#fuFuelType .tag').forEach(t=>t.onclick=()=>{$$('#fuFuelType .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.price=+t.dataset.fp;this.calc();SND.tick();});
+    $('fuKm').oninput=()=>this.calc();$('fuEff').oninput=()=>this.calc();
+    $('fuPumps').innerHTML=this.PUMPS.map((p,i)=>`
+      <div class="pumpline" data-pu="${i}"><div class="pd">⛽</div>
+      <div class="grow"><h4 class="small b">${esc(p[0])}</h4><p class="tiny muted">${esc(p[1])} • open ${p[4]} • petrol+diesel</p></div>
+      <span class="tiny b" style="color:var(--blue)">${AREA.dist(p[2],p[3]).toFixed(1)} km</span></div>`).join('');
+    $$('#fuPumps .pumpline').forEach(c=>c.onclick=()=>{
+      const p=this.PUMPS[+c.dataset.pu];
+      UI.closeSheets();UI.show('scr-dash');
+      MAP.fly([p[2],p[3]],15);
+      if(this._pm)MAP.map.removeLayer(this._pm);
+      this._pm=L.circleMarker([p[2],p[3]],{radius:10,color:'#1E9E5A',fillColor:'#2ECC71',fillOpacity:.85,weight:3}).addTo(MAP.map)
+        .bindPopup(`⛽ ${p[0]}<br><span style="font-size:11px">Petrol Rs. 172.5 • Diesel Rs. 159.5</span>`).openPopup();
+      UI.toast('⛽ '+p[0]+' — see map');});
+    // ---- voice sheet ----
+    $('vMic').onclick=()=>this.listen();
+    $('vGo').onclick=()=>{const v=$('vInput').value.trim();if(v){this.run(v);$('vInput').value='';}};
+    $('vInput').onkeydown=e=>{if(e.key==='Enter'){const v=$('vInput').value.trim();if(v){this.run(v);$('vInput').value='';}}};
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    $('vNote').textContent=SR?'':'This Android WebView has no speech engine — type instead, everything else works.';
+    // ---- receipt share: inject into existing sh-receipt ----
+    const rb=$('sh-receipt')?.querySelector('.body');
+    if(rb&&!$('rcptShare')){
+      $('rcptDone').insertAdjacentHTML('beforebegin',`<button class="btn ghost" id="rcptShare" style="width:100%;margin-bottom:8px">📤 Share receipt</button>`);
+      $('rcptShare').onclick=()=>this.shareRcpt();
+    }
+    // ---- entry points: drawer rows, assist quick chip, services screen cards ----
+    const _dr=DRAWER.render.bind(DRAWER);
+    DRAWER.render=function(){_dr();
+      const nav=$('drawerNav');
+      if(nav&&!$$("[data-nav=airport]",nav).length){nav.insertAdjacentHTML('beforeend',`
+        <div class="lrow" data-nav="airport"><div class="lic yellow">✈️</div><div class="grow"><h4>Airport pickup</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>
+        <div class="lrow" data-nav="rentals"><div class="lic">🔑</div><div class="grow"><h4>Rentals &amp; hourly car</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>
+        <div class="lrow" data-nav="fuel"><div class="lic">⛽</div><div class="grow"><h4>Fuel prices &amp; pumps</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>`);}
+      const go={airport:()=>AIRPORT.open(),rentals:()=>RENTALS.open(),fuel:()=>UI.openSheet('sh-fuel')};
+      Object.keys(go).forEach(k=>{const el=$$(`#drawerNav [data-nav="${k}"]`)[0];if(el)el.onclick=()=>{UI.drawer(false);go[k]();};});
+    };
+    DRAWER.render();
+    const aq=$('assistQuick');
+    if(aq&&!$('aqVoice')){
+      aq.insertAdjacentHTML('afterbegin',`<span class="tag" id="aqVoice" style="background:var(--yellow);color:#14181D;font-weight:800">🎙️ Voice</span>
+        <span class="tag" id="aqAirport">✈️ Airport</span><span class="tag" id="aqRent">🔑 Rent</span>`);
+      $('aqVoice').onclick=()=>UI.openSheet('sh-voice');
+      $('aqAirport').onclick=()=>AIRPORT.open();
+      $('aqRent').onclick=()=>RENTALS.open();
+    }
+    // services screen cards (static markup — inject once)
+    const sv=$('scr-services')?.querySelector('.sbody');
+    if(sv&&!$('ecAirport')){sv.insertAdjacentHTML('afterbegin',`
+      <div class="sect">New in v1.5.0</div>
+      <div class="card" id="ecAirport" style="cursor:pointer;border:1.5px solid rgba(46,144,250,.4);margin-bottom:8px">
+        <h4 class="b">✈️ Airport Meet &amp; Greet </h4>
+        <p class="tiny muted">Live arrivals board, flat TIA fares, 45 min free waiting</p></div>
+      <div class="card" id="ecRent" style="cursor:pointer;margin-bottom:8px">
+        <h4 class="b">🔑 Rentals </h4>
+        <p class="tiny muted">Chauffeur by the hour • rent scooters &amp; cars from local owners</p></div>
+      <div class="card" id="ecFuel" style="cursor:pointer;margin-bottom:8px">
+        <h4 class="b">⛽ Fuel </h4>
+        <p class="tiny muted">Valley prices, trip fuel cost, pump finder</p></div>`);
+      $('ecAirport').onclick=()=>AIRPORT.open();
+      $('ecRent').onclick=()=>RENTALS.open();
+      $('ecFuel').onclick=()=>UI.openSheet('sh-fuel');
+    }
+  },
+  calc(){
+    const km=+$('fuKm').value||0,eff=+$('fuEff').value||0;
+    const el=$('fuCalc');
+    if(!km||!eff){el.style.display='none';return;}
+    const lit=km/eff,cost=lit*this.price;
+    el.style.display='';
+    el.innerHTML=`<div class="rbig"><span>Fuel needed</span><span>${lit.toFixed(1)} L</span></div>
+      <div class="rbig tot"><span>Estimated cost (Rs. ${this.price}/L)</span><span>${fmt(Math.round(cost))}</span></div>`;
+  },
+  /* ---- voice ---- */
+  listen(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const mic=$('vMic');
+    if(!SR){$('vText').textContent='Voice engine not available here — type below ⬇';$('vInput').focus();return;}
+    try{
+      const rec=new SR();rec.lang='en-IN';rec.interimResults=true;
+      mic.classList.add('live');$('vText').textContent='Listening… speak now';
+      rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join('');
+        $('vText').textContent='“'+t+'”';
+        if(e.results[e.results.length-1].isFinal){mic.classList.remove('live');this.run(t);}};
+      rec.onerror=()=>{mic.classList.remove('live');$('vText').textContent='Mic blocked or noisy — type below ⬇';$('vInput').focus();};
+      rec.onend=()=>mic.classList.remove('live');
+      rec.start();
+    }catch(e){mic.classList.remove('live');$('vText').textContent='Mic unavailable — type below ⬇';$('vInput').focus();}
+  },
+  run(cmd){
+    const v=cmd.toLowerCase();
+    SND.tick();UI.closeSheet('sh-voice');
+    if(/airport|flight|tia|pick ?me up at .*airport/.test(v)){AIRPORT.open();UI.toast('✈️ Airport mode — pick your flight & zone');return;}
+    if(/rent|chauffeur|hourly|scooter|bike (for|rent)|vehicle/.test(v)&&!/errand/.test(v)){RENTALS.open();UI.toast('🔑 Rentals — hourly car or owner vehicles');return;}
+    if(/fuel|petrol|diesel|pump|gas station/.test(v)){UI.openSheet('sh-fuel');return;}
+    // destination matching: direct POI name in the command first, then "to X" pattern
+    let poi=POIS.find(p=>p[0].length>4&&v.includes(p[0].toLowerCase()));
+    if(!poi){
+      const m=v.match(/(?:to|at|towards|drop)\s+([a-z0-9 ]{3,30})/);
+      const place=(m?m[1]:v).replace(/\b(please|now|the|a ride|book|ride|khantha|jau|jaanu)\b/g,'').trim();
+      poi=place&&POIS.find(p=>p[0].toLowerCase().includes(place))||
+        place&&POIS.find(p=>place.split(' ').some(w=>w.length>3&&p[0].toLowerCase().includes(w)));}
+    if(poi){
+      const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+      const rt=GEO.fallbackRoute([[u.lat,u.lng],[poi[2],poi[3]]]);
+      const km=+(rt.distKm*1.2).toFixed(1);
+      S.planned={pickup:{name:nearName(u.lat,u.lng)[0],detail:'Current location',lat:u.lat,lng:u.lng},
+        dest:{name:poi[0],detail:poi[1],lat:poi[2],lng:poi[3]},classId:'economy',distKm:km,durMin:Math.round(km*2.4),surge:1,coords:rt.coords};
+      UI.show('scr-search');Rider.renderPlanSheet();
+      UI.toast(`🎙️ Heard "${cmd}" — ride to ${poi[0]}. Check fare & book.`);
+      return;
+    }
+    // everything else → the city assistant (errands, jobs, food…)
+    UI.dialog('dlg-assist');$('assistInput').value=cmd;ASSIST.send();
+    UI.toast('🎙️ Handed to City Assistant');
+  },
+  /* ---- receipt share ---- */
+  shareRcpt(){
+    const body=$('sh-receipt').querySelector('.body');
+    const lines=[...body.querySelectorAll('.rbig')].map(r=>r.textContent.replace(/\s+/g,' ').trim());
+    const title=$('sh-receipt').querySelector('h3')?.textContent||'Zride receipt';
+    const txt=`🧾 ${title} — Zride\n${lines.join('\n')}\n\nPaid with Zride — one app for all Nepal (receipt)`;
+    if(navigator.share){navigator.share({title,text:txt}).catch(()=>{});}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt);UI.toast('Receipt copied — paste anywhere 📋');}
+    else{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+      let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+      ta.remove();UI.toast(ok?'Receipt copied — paste anywhere 📋':'Receipt text ready — long-press to copy from activity');}
+  }
+};
+</script>

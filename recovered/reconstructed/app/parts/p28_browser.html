@@ -1,0 +1,151 @@
+<!-- ===== PART 28 — v2.5.0: in-app browser — tabs, bookmarks, history, web search ===== -->
+<style>
+.browrap{position:fixed;inset:0;background:var(--bg);z-index:70;display:none;flex-direction:column}
+.browrap.on{display:flex}
+.brobar{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brobar .field{margin:0;flex:1}
+.brobar input{font-size:12.5px}
+.brotabs{display:flex;gap:6px;padding:6px 10px;background:var(--surface);overflow-x:auto;scrollbar-width:none}
+.brotabs::-webkit-scrollbar{display:none}
+.brotab{display:flex;gap:6px;align-items:center;background:var(--surface2);border-radius:10px;padding:7px 10px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid transparent}
+.brotab.on{border-color:var(--yellow);background:rgba(255,210,0,.12)}
+.broframe{flex:1;position:relative;background:#fff}
+.dark .broframe{background:#14181D}
+.broframe iframe{width:100%;height:100%;border:0}
+.broerr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;text-align:center}
+.brotools{display:flex;gap:6px;padding:8px 10px;background:var(--surface);border-top:1px solid var(--line)}
+.brotools button{flex:1;border:0;background:var(--surface2);border-radius:10px;padding:9px 4px;font-size:16px;cursor:pointer}
+.brohist{position:absolute;inset:0;background:var(--bg);z-index:5;display:none;flex-direction:column}
+.brohist.on{display:flex}
+</style>
+
+<!-- ===== BROWSER ===== -->
+<div class="browrap" id="browWrap">
+  <div class="brobar">
+    <button class="ibtn" id="broBack" style="background:var(--surface2)"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="field"><svg class="ic"><use href="#i-globe"/></svg><input id="broUrl" placeholder="Search or enter address — wikipedia.org, google.com/search?q=…"></div>
+    <button class="ibtn" id="broGo" style="background:var(--yellow);color:#14181D">→</button>
+  </div>
+  <div class="brotabs" id="broTabs"></div>
+  <div class="broframe" id="broFrame"></div>
+  <div class="brohist" id="broHist">
+    <div class="shead" style="background:var(--surface)"><button class="ibtn" id="bhClose" style="background:var(--surface2)"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>History &amp; bookmarks</h2></div></div>
+    <div class="sbody" id="bhList"></div>
+  </div>
+  <div class="brotools">
+    <button id="broNew">＋</button>
+    <button id="broSearch">🔍</button>
+    <button id="broBook">⭐</button>
+    <button id="broHistBtn">🕘</button>
+    <button id="broClose" style="background:rgba(229,72,77,.14);color:var(--red)">✕</button>
+  </div>
+</div>
+
+<script>
+/* ================= BROWSER — in-app web browser ================= */
+const BROWSER={
+  tabs:[],cur:0,HOME:[{t:'Wikipedia — Nepal',u:'https://en.m.wikipedia.org/wiki/Nepal'},
+    {t:'Wikipedia — Kathmandu',u:'https://en.m.wikipedia.org/wiki/Kathmandu'},
+    {t:'Google search',u:'https://www.google.com/search?q='},
+    {t:'Internet Archive movies',u:'https://archive.org/details/feature_films'},
+    {t:'OpenStreetMap',u:'https://www.openstreetmap.org/#map=13/27.7172/85.3240'},
+    {t:'Nepal Times news',u:'https://nepalitimes.com'},
+    {t:'eKantipur',u:'https://ekantipur.com'}],
+  // sites that famously block iframes — offer open-outside
+  BLOCKED:['google.com/search'],
+  init(){
+    if($('broGo')._bound)return;$('broGo')._bound=true;
+    $('broGo').onclick=()=>this.go();
+    $('broUrl').onkeydown=e=>{if(e.key==='Enter')this.go();};
+    $('broBack').onclick=()=>this.close();
+    $('broClose').onclick=()=>this.close();
+    $('broNew').onclick=()=>this.newTab();
+    $('broSearch').onclick=()=>{$('broUrl').value='';$('broUrl').focus();this.suggest();};
+    $('broHistBtn').onclick=()=>this.showHist();
+    $('bhClose').onclick=()=>$('broHist').classList.remove('on');
+    $('broBook').onclick=()=>this.toggleBookmark();
+  },
+  open(url){
+    $('browWrap').classList.add('on');
+    if(!this.tabs.length)this.newTab(url);
+    else if(url)this.load(url);
+    this.renderTabs();
+  },
+  close(){$('browWrap').classList.remove('on');},
+  newTab(url){
+    this.tabs.push({url:url||'',title:'New tab',hist:[]});
+    this.cur=this.tabs.length-1;
+    if(url)this.load(url);
+    this.renderTabs();
+  },
+  go(){
+    let v=$('broUrl').value.trim();
+    if(!v)return;
+    if(!/\./.test(v))v='https://duckduckgo.com/html/?q='+encodeURIComponent(v);
+    else if(!/^https?:/.test(v))v='https://'+v;
+    this.load(v);
+  },
+  load(url){
+    const tab=this.tabs[this.cur];if(!tab)return;
+    tab.url=url;tab.title=url.replace(/^https?:\/\//,'').split('/')[0];
+    tab.hist.push({u:url,t:Date.now()});
+    DB.broHist=(DB.broHist||[]).slice(0,80);
+    saveDB();
+    $('broUrl').value=url;
+    const frame=$('broFrame');
+    const blocked=this.BLOCKED.some(b=>url.includes(b));
+    if(blocked){
+      frame.innerHTML=`<div class="broerr"><div style="font-size:40px">🔒</div>
+        <h3>This site blocks embedding</h3>
+        <p class="small muted">${esc(url.split('/')[2]||url)} doesn't allow opening inside other apps.</p>
+        <button class="btn yellow" id="broOut" style="max-width:250px">↗ Open outside app</button></div>`;
+      $('broOut').onclick=()=>{window.open(url,'_blank');};
+    }else{
+      frame.innerHTML=`<iframe src="${esc(url)}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-popups allow-same-origin"></iframe>
+        <div class="broerr" style="display:none"></div>`;
+    }
+    this.renderTabs();
+  },
+  renderTabs(){
+    $('broTabs').innerHTML=this.tabs.map((t,i)=>`
+      <span class="brotab ${i===this.cur?'on':''}" data-t="${i}">${esc(t.title.slice(0,22))}<b data-x="${i}" style="padding:0 2px;opacity:.6">✕</b></span>`).join('')
+      +'<span class="brotab" id="broAddTab">＋</span>';
+    $$('#broTabs .brotab[data-t]').forEach(t=>t.onclick=e=>{
+      if(e.target.dataset.x!==undefined)return;
+      this.cur=+t.dataset.t;this.load(this.tabs[this.cur].url);});
+    $$('#broTabs [data-x]').forEach(x=>x.onclick=e=>{e.stopPropagation();
+      this.tabs.splice(+x.dataset.x,1);
+      if(!this.tabs.length)this.close();
+      this.cur=Math.min(this.cur,this.tabs.length-1);this.renderTabs();});
+    const add=$('broAddTab');if(add)add.onclick=()=>this.newTab();
+  },
+  suggest(){
+    const frame=$('broFrame');
+    frame.innerHTML=`<div class="broerr" style="display:flex"><div style="font-size:34px">🌐</div>
+      <h3>Search the web</h3>
+      <div style="width:100%;max-width:340px">${this.HOME.map(h=>`
+        <div class="jobline" data-u="${esc(h.u)}"><div class="lic">${h.u.includes('wiki')?'📖':h.u.includes('google')?'🔍':h.u.includes('archive')?'🎬':'📰'}</div>
+        <div class="grow"><h4 class="small b">${esc(h.t)}</h4><p class="tiny muted">${esc(h.u.slice(0,44))}</p></div></div>`).join('')}</div></div>`;
+    $$('#broFrame .jobline').forEach(l=>l.onclick=()=>this.load(l.dataset.u));
+  },
+  toggleBookmark(){
+    const tab=this.tabs[this.cur];if(!tab||!tab.url)return;
+    DB.broBook=DB.broBook||[];
+    const exists=DB.broBook.find(b=>b.u===tab.url);
+    if(exists){DB.broBook=DB.broBook.filter(b=>b.u!==tab.url);UI.toast('Bookmark removed');}
+    else{DB.broBook.unshift({u:tab.url,t:tab.title});UI.toast('⭐ Bookmark added — see 🕘');}
+    saveDB();
+  },
+  showHist(){
+    const hist=DB.broHist||[],book=DB.broBook||[];
+    $('bhList').innerHTML=(book.length?'<div class="sect">⭐ Bookmarks</div>':'')+
+      (book.length?'<div class="card">'+book.map(b=>`<div class="jobline" data-u="${esc(b.u)}"><div class="lic">⭐</div><div class="grow"><h4 class="small b">${esc(b.t)}</h4><p class="tiny muted">${esc(b.u.slice(0,48))}</p></div></div>`).join('')+'</div>':'')+
+      '<div class="sect">🕘 Recent history</div><div class="card">'+
+      (hist.length?hist.slice(0,30).map(h=>`<div class="jobline" data-u="${esc(h.u)}"><div class="lic">🌐</div><div class="grow"><h4 class="small b">${esc(h.u.replace(/^https?:\/\//,'').split('/')[0])}</h4><p class="tiny muted">${new Date(h.t).toLocaleString()}</p></div></div>`).join('')
+      :'<p class="small muted">No history yet — browse something!</p>')+'</div>';
+    $$('#bhList .jobline').forEach(l=>l.onclick=()=>{$('broHist').classList.remove('on');this.load(l.dataset.u);});
+    $('broHist').classList.add('on');
+  }
+};
+</script>

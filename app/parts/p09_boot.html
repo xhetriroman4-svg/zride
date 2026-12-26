@@ -1,0 +1,122 @@
+<script>
+/* ============================================================
+   Rider mode entry + Boot
+   ============================================================ */
+Rider.enter=function(){
+  S.role='rider';S.trip=null;S.planned=null;
+  MAP.clearCars();MAP.hideAll();EXPLORE.hideAll();
+  $('demoPill').classList.remove('on');
+  DRAWER.render();
+  UI.closeSheets();
+  this.renderSavedChips();
+  DASH.render();
+  UI.openSheet('sh-home');
+  this.updateMapBottomPad();
+  SIM.paint();
+  MAP.fly(S.userPos,13);
+};
+Screens.saveMapPin=async ll=>{
+  S.saveMapPos=false;S.planningMode=false;$('backChip').classList.remove('show');
+  const p=await GEO.reverse(ll.lat,ll.lng);
+  DB.customSaved.push(p);saveDB();
+  UI.toast('Place saved: '+p.name);
+  Screens.saved();
+};
+
+const Boot={
+  async locate(){
+    return new Promise(res=>{
+      if(!navigator.geolocation){res();return;}
+      navigator.geolocation.getCurrentPosition(p=>{
+        const la=p.coords.latitude,lo=p.coords.longitude;
+        if(la>27.55&&la<27.90&&lo>85.10&&lo<85.55){S.userPos={lat:la,lng:lo};S.inArea=true;}
+        else{S.inArea=false;UI.toast('Outside Kathmandu — browse-only mode, city center used');}
+        res();
+      },()=>{UI.toast('GPS unavailable — using Kathmandu city center');res();},{timeout:7000,maximumAge:30000});
+    });
+  },
+  placeUser(){
+    if(!MAP.map)return;
+    if(!S.myLocMarker)S.myLocMarker=L.marker([S.userPos.lat,S.userPos.lng],{icon:MAP.userIcon(),zIndexOffset:1100}).addTo(MAP.map);
+    else S.myLocMarker.setLatLng([S.userPos.lat,S.userPos.lng]);
+  },
+  start(role){
+    DB.role=role;S.role=role;saveDB();
+    UI.hide('scr-auth');
+    this.placeUser();
+    if(typeof ROLES!=='undefined'&&ROLES.enter)ROLES.enter(role);
+    else if(role==='driver')Driver.enter();
+    else if(role==='worker')WORKER.enter();
+    else Rider.enter();
+    DASH.render();
+    setTimeout(()=>MAP.map&&MAP.map.invalidateSize(),150);
+  },
+  switchRole(force){
+    if(S.trip&&S.role==='rider'&&S.trip.phase!=='rated'){UI.toast('Finish or cancel your current ride first','err');return;}
+    const cur=S.role;
+    if(typeof ROLES!=='undefined'&&ROLES.leave)ROLES.leave(cur);
+    else{if(cur==='driver'){if(!Driver.leave())return;}if(cur==='worker'){if(!WORKER.leave())return;}}
+    DB._lastRole=cur==='rider'?'rider':cur;
+    const target=force||DRAWER.nextRole();
+    DB.role=target;saveDB();
+    if(typeof ROLES!=='undefined'&&ROLES.enter)ROLES.enter(target);
+    else if(target==='rider')Rider.enter();
+    else if(target==='driver')Driver.enter();
+    else WORKER.enter();
+    UI.toast({driver:'Driver mode — go online to receive orders',worker:'Worker mode — check your offers 🚲',rider:'Rider mode — where to?'}[target]);
+  },
+  bind(){
+    // screen close buttons
+    $$('.ibtn[data-close]').forEach(b=>b.onclick=()=>UI.hide(b.dataset.close));
+    // topbar
+    $('menuBtn').onclick=()=>UI.drawer(true);
+    $('topWallet').onclick=()=>Screens.wallet();
+    // drawer
+    $$('[data-drawer-close]').forEach(v=>v.onclick=()=>UI.drawer(false));
+    // dialog veils
+    $$('[data-dlg-close]').forEach(v=>v.addEventListener('click',e=>{if(e.target===v)UI.closeDialog();}));
+    // settings
+    const bindT=(id,key)=>{$(id).classList.toggle('on',DB.settings[key]);
+      $(id).onclick=()=>{DB.settings[key]=!DB.settings[key];saveDB();$(id).classList.toggle('on',DB.settings[key]);
+        if(key==='sim')$('demoPill').classList.toggle('on',DB.settings.sim&&S.role==='driver');};};
+    bindT('tglSim','sim');bindT('tglN1','notif1');bindT('tglN2','notif2');
+    $('tglDark').onclick=()=>UI.theme(!DB.settings.dark);
+    $('tglDarkDrawer').onclick=()=>UI.theme(!DB.settings.dark);
+    $('setSwitchRole').onclick=()=>{UI.hide('scr-settings');this.switchRole();};
+    $('setReset').onclick=()=>{
+      DIALOGS.generic('Reset all data?','<p class="small muted">This clears your rides, wallet, saved places and preferences on this device.</p><div class="row" style="gap:10px;margin-top:12px"><button class="btn ghost" data-dlg-close>Cancel</button><button class="btn danger" id="resetGo">Reset</button></div>');
+      $('resetGo').onclick=()=>{localStorage.removeItem(CFG.STORE);location.reload();};
+    };
+    // offline + resume
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)MAP.map&&MAP.map.invalidateSize();});
+    // WebView autoplay policy: resume audio on first touch
+    document.addEventListener('pointerdown',()=>{const c=SND.ac();if(c&&c.state==='suspended')c.resume();},{passive:true});
+  },
+  async init(){
+    loadDB();
+    NET.init();
+    UI.theme(DB.settings.dark);
+    this.bind();
+    AUTH.init();
+    Rider.init();
+    Driver.init();
+    JOBS.init();ERRANDS.init();FOOD.init();SHOPS.init();SVC.init();
+    WORKER.init();ASSIST.init();BIZ.init();
+    POOL.init();BUS.init();TOURS.init();PERKS.init();TRUST.init();VERSAT.init();GLUE.init();AIRPORT.init();RENTALS.init();SMART.init();
+    MAP.init();
+    SIM.spawn();
+    SIM.start();
+    await this.locate();
+    this.placeUser();
+    DASH.render();
+    setTimeout(()=>{
+      $('splash').classList.add('hide');
+      if(DB.onboarded&&DB.role)this.start(DB.role);
+      else{UI.show('scr-auth');}
+    },1700);
+  }
+};
+window.addEventListener('load',()=>Boot.init());
+</script>
+</body>
+</html>

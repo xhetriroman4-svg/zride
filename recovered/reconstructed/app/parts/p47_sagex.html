@@ -1,0 +1,343 @@
+<!-- ===== PART 47 — v4.0.0: SageX — Apple-style scroll-animated marketing website ===== -->
+<style>
+/* SageX scroll site */
+.sxwrap{position:fixed;inset:0;background:#0a0a0f;z-index:68;display:none;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sxwrap.on{display:block}
+.sxnav{position:sticky;top:0;z-index:10;background:rgba(12,12,18,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sxnav .sxlogo{font-weight:900;background:linear-gradient(90deg,#7B5CFF,#FF6B9D,#FFC24B);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:17px;letter-spacing:.5px}
+.sxnav a{color:rgba(255,255,255,.72);text-decoration:none;font-size:12px;font-weight:700;cursor:pointer}
+.sxnav a:hover{color:#fff}
+.sxnav .sxcta{margin-left:auto;background:#fff;color:#0a0a0f;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:800}
+.sxnav .sxhamb{display:none;color:#fff;font-size:20px;background:none;border:0;cursor:pointer;margin-left:auto}
+@media(max-width:640px){.sxnav a{display:none}.sxnav .sxcta{display:none}.sxnav .sxhamb{display:block}}
+.sxmenu{position:fixed;inset:0;z-index:20;background:rgba(10,10,15,.96);backdrop-filter:blur(20px);display:none;flex-direction:column;justify-content:center;gap:22px;align-items:center}
+.sxmenu.on{display:flex}
+.sxmenu a{color:#fff;font-size:22px;font-weight:800;text-decoration:none}
+.sxmenu .sxclose{position:absolute;top:16px;right:20px;color:#fff;font-size:26px;background:none;border:0}
+
+/* hero */
+.sxhero{min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:40px 20px;position:relative;overflow:hidden;background:radial-gradient(1100px 500px at 50% -10%,rgba(123,92,255,.35),transparent 65%),radial-gradient(800px 420px at 80% 110%,rgba(255,107,157,.28),transparent 60%),#0a0a0f}
+.sxhero h1{font-size:clamp(42px,9vw,92px);font-weight:900;color:#fff;letter-spacing:-1.5px;line-height:1.02;
+  background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.55));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sxhero .sxsub{margin-top:14px;color:rgba(255,255,255,.72);font-size:clamp(15px,2.4vw,21px);max-width:640px}
+.sxhero .sxbtns{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;justify-content:center}
+.sxbtn{padding:13px 26px;border-radius:30px;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer;border:0}
+.sxbtn.p{background:linear-gradient(90deg,#7B5CFF,#9F7CFF);color:#fff;box-shadow:0 10px 34px -8px rgba(123,92,255,.7)}
+.sxbtn.g{background:transparent;color:#fff;outline:1.5px solid rgba(255,255,255,.4)}
+.sxscrolldown{margin-top:44px;color:rgba(255,255,255,.45);font-size:12px;letter-spacing:2px;text-transform:uppercase;animation:sxfloat 2.2s ease-in-out infinite}
+@keyframes sxfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+/* animated words */
+.sxword{display:inline-block;color:transparent;background:linear-gradient(90deg,#FFC24B,#FF6B9D,#7B5CFF,#4BD2FF);
+  background-size:300% 100%;-webkit-background-clip:text;background-clip:text;animation:sxhue 6s linear infinite}
+@keyframes sxhue{to{background-position:300% 0}}
+
+/* generic section */
+.sxsec{padding:90px 22px;max-width:1000px;margin:0 auto}
+.sxsec h2{font-size:clamp(30px,5.5vw,54px);font-weight:900;color:#fff;letter-spacing:-1px;line-height:1.08;text-align:center}
+.sxsec .lead{color:rgba(255,255,255,.66);font-size:clamp(14px,2vw,18px);text-align:center;max-width:660px;margin:14px auto 0;line-height:1.6}
+
+/* reveal system */
+.sxr{opacity:0;transform:translateY(46px) scale(.985);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.sxr.in{opacity:1;transform:none}
+.sxr.d1{transition-delay:.12s}.sxr.d2{transition-delay:.24s}.sxr.d3{transition-delay:.36s}
+
+/* sticky horizontal scroller (apple-style product strip) */
+.sxsticky{height:380vh;position:relative}
+.sxsticky .sxtrack{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center}
+.sxstrip{display:flex;gap:26px;padding:0 8vw;will-change:transform}
+.sxcard{flex:0 0 min(78vw,380px);border-radius:30px;padding:26px;color:#fff;position:relative;overflow:hidden;min-height:440px;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px)}
+.sxcard .sxcardart{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:96px;opacity:.9}
+.sxcard h3{font-size:23px;font-weight:900}
+.sxcard p{color:rgba(255,255,255,.75);font-size:13.5px;margin-top:6px;line-height:1.5}
+.sxcard .sxk{font-size:11px;font-weight:900;letter-spacing:2px;color:#FFC24B;margin-bottom:8px;text-transform:uppercase}
+
+/* big numbers count-up */
+.sxnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-top:34px}
+.sxnum{text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:22px 12px}
+.sxnum b{font-size:clamp(26px,4vw,40px);font-weight:900;color:#fff;display:block}
+.sxnum span{color:rgba(255,255,255,.6);font-size:12px}
+
+/* feature rows with parallax art */
+.sxfeatrow{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;margin-top:60px}
+@media(max-width:760px){.sxfeatrow{grid-template-columns:1fr;gap:20px}}
+.sxfeatrow .sxart{aspect-ratio:1/1;border-radius:34px;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;font-size:86px;
+  background:linear-gradient(150deg,rgba(123,92,255,.35),rgba(255,107,157,.18));border:1px solid rgba(255,255,255,.14)}
+.sxfeatrow h3{font-size:clamp(22px,3vw,30px);font-weight:900;color:#fff;margin-bottom:10px}
+.sxfeatrow p{color:rgba(255,255,255,.68);font-size:15px;line-height:1.65}
+.sxfeatrow ul{list-style:none;margin-top:14px}
+.sxfeatrow li{color:rgba(255,255,255,.8);font-size:13.5px;padding-left:24px;position:relative;margin-bottom:8px}
+.sxfeatrow li::before{content:'✦';position:absolute;left:0;color:#FFC24B}
+
+/* SVG draw-on-scroll */
+.sxsvg{width:min(92vw,560px);display:block;margin:36px auto 0}
+.sxsvg path,.sxsvg circle{stroke:#7B5CFF;stroke-width:2;fill:none;stroke-dasharray:1200;stroke-dashoffset:1200;transition:stroke-dashoffset 2.4s ease}
+.sxr.in .sxsvg path,.sxr.in .sxsvg circle{stroke-dashoffset:0}
+
+/* marquee */
+.sxmq{overflow:hidden;padding:18px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1);margin-top:50px}
+.sxmq .inner{display:flex;gap:38px;width:max-content;animation:sxscroll 26s linear infinite;font-size:15px;color:rgba(255,255,255,.55);font-weight:800}
+@keyframes sxscroll{to{transform:translateX(-50%)}}
+
+/* pricing */
+.sxplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:40px}
+.sxplan{border-radius:26px;padding:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff}
+.sxplan.hi{background:linear-gradient(160deg,rgba(123,92,255,.3),rgba(255,107,157,.16));border-color:rgba(123,92,255,.6);transform:scale(1.02)}
+.sxplan h3{font-size:19px}
+.sxplan .p{font-size:34px;font-weight:900;margin:8px 0}
+.sxplan .p span{font-size:13px;font-weight:600;color:rgba(255,255,255,.6)}
+.sxplan ul{list-style:none;margin-top:6px}
+.sxplan li{font-size:13px;color:rgba(255,255,255,.75);padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+
+/* footer */
+.sxfoot{padding:60px 22px 40px;text-align:center;color:rgba(255,255,255,.45);font-size:12px;border-top:1px solid rgba(255,255,255,.1)}
+.sxfoot .sxlogo{font-weight:900;background:linear-gradient(90deg,#7B5CFF,#FF6B9D,#FFC24B);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:15px}
+.sxback{position:fixed;left:18px;bottom:18px;z-index:12;background:rgba(255,255,255,.14);backdrop-filter:blur(10px);color:#fff;border:0;
+  border-radius:16px;padding:10px 16px;font-weight:800;font-size:12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+</style>
+
+<!-- ===== SAGEX — the scroll-animated site ===== -->
+<div class="sxwrap" id="sxWrap">
+  <nav class="sxnav">
+    <span class="sxlogo">SageX ✦</span>
+    <a data-sxn="feat">Features</a><a data-sxn="ai">AI</a><a data-sxn="society">Society</a><a data-sxn="plans">Pricing</a>
+    <button class="sxcta" id="sxTop">Open Zride</button>
+    <button class="sxhamb" id="sxHamb">☰</button>
+  </nav>
+  <div class="sxmenu" id="sxMenu">
+    <button class="sxclose" id="sxClose">✕</button>
+    <a data-sxn="feat">Features</a><a data-sxn="ai">AI</a><a data-sxn="society">Society</a><a data-sxn="plans">Pricing</a>
+    <button class="sxbtn p" id="sxMenuOpen">Open Zride</button>
+  </div>
+
+  <!-- HERO -->
+  <header class="sxhero">
+    <h1 class="sxr in">One city.<br>One app.<br><span class="sxword">Everything.</span></h1>
+    <p class="sxsub sxr in">SageX powers <b style="color:#fff">Zride</b> — the Kathmandu super app that moved beyond rides into a whole city OS. Scroll to feel it.</p>
+    <div class="sxbtns sxr in d1">
+      <button class="sxbtn p" id="sxHeroOpen">Open Zride →</button>
+      <button class="sxbtn g" data-sxn="feat">Take the tour ↓</button>
+    </div>
+    <div class="sxscrolldown">scroll</div>
+  </header>
+
+  <!-- NUMBERS -->
+  <section class="sxsec" id="sxNumbers">
+    <h2 class="sxr">A whole city, in your pocket.</h2>
+    <p class="lead sxr d1">Twenty-five services. One home screen. Zero switching apps.</p>
+    <div class="sxnums">
+      <div class="sxnum sxr"><b class="sxcount" data-n="25">0</b><span>city apps inside</span></div>
+      <div class="sxnum sxr d1"><b class="sxcount" data-n="18">0</b><span>AI personas to talk to</span></div>
+      <div class="sxnum sxr d2"><b class="sxcount" data-n="24" data-suffix="/7">0</b><span>always-on city feed</span></div>
+      <div class="sxnum sxr d3"><b class="sxcount" data-n="0" data-prefix="Rs. " data-suffix="">0</b><span>to start — free forever</span></div>
+    </div>
+  </section>
+
+  <!-- STICKY HORIZONTAL PRODUCT STRIP -->
+  <section class="sxsticky" id="sxSticky">
+    <div class="sxtrack">
+      <div class="sxstrip" id="sxStrip">
+        <div class="sxcard"><div class="sxcardart">🚗</div><div class="sxk">Move</div><h3>Rides, pool & bus</h3><p>Book a bike in 40 seconds, split a pool with neighbours, or grab the next bus ticket — all live on the map with 200+ vehicles moving around Kathmandu.</p></div>
+        <div class="sxcard"><div class="sxcardart">💘</div><div class="sxk">Meet</div><h3>Date & Connect</h3><p>Swipe, match, and chat with AI companions that reply like real people — no API, no servers, fully on-device. Plus a live public room: Kathmandu Live.</p></div>
+        <div class="sxcard"><div class="sxcardart">🎨</div><div class="sxk">Create</div><h3>AI Studio</h3><p>Generate images, text, music and video loops offline — or plug your own free-tier API keys (OpenAI-compatible, Gemini, Groq) into the same tools.</p></div>
+        <div class="sxcard"><div class="sxcardart">🛍️</div><div class="sxk">Trade</div><h3>Bazaar & Khata</h3><p>Escrow-protected buying, a ledger for your friends' shop tabs, blood-donor SOS and community boards that keep the neighbourhood close.</p></div>
+        <div class="sxcard"><div class="sxcardart">🏔️</div><div class="sxk">Belong</div><h3>City Life</h3><p>Weather, AQI, bills, gas prices, Bikram Sambat calendar, festivals — the rhythm of Kathmandu, translated into a screen.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES with parallax -->
+  <section class="sxsec" id="sxf">
+    <h2 class="sxr">Built like a Swiss app.<br>Priced like chiya.</h2>
+    <div class="sxfeatrow">
+      <div class="sxart sxr" id="sxFart1"><span>⚡</span></div>
+      <div class="sxr d1"><h3>Fast is a feature.</h3><p>Everything runs on-device — rides, chats, generators — so the app feels instant even on a bus in Kalanki traffic.</p>
+        <ul><li>Offline-first everything</li><li>No spinning loaders</li><li>60fps scroll animations</li></ul></div>
+    </div>
+    <div class="sxfeatrow">
+      <div class="sxr d1"><h3>Talk to the city.</h3><p>Kathmandu Live is a public room where AI locals chat about momo, traffic and monsoon — and reply to you like real neighbours. Dating matches remember your name and your favourite topics.</p>
+        <ul><li>Personas with moods & memory</li><li>Typing that feels human</li><li>Zero AI API needed</li></ul></div>
+      <div class="sxart sxr" id="sxFart2"><span>💬</span></div>
+    </div>
+    <div class="sxfeatrow">
+      <div class="sxart sxr" id="sxFart3"><span>🔐</span></div>
+      <div class="sxr d1"><h3>Your keys, your keys.</h3><p>BYO-API: paste a free-tier key from any provider and AI Studio routes your generations through it. Keys live only on your device — never uploaded, never shared.</p>
+        <ul><li>OpenAI-compatible & Gemini & Groq</li><li>Free Pollinations for images</li><li>Custom endpoint support</li></ul></div>
+    </div>
+  </section>
+
+  <!-- SVG draw -->
+  <section class="sxsec" id="sxai">
+    <h2 class="sxr">The AI layer.</h2>
+    <p class="lead sxr d1">A human-feel engine, procedural generators and your own models — stacked into one studio.</p>
+    <div class="sxr">
+      <svg class="sxsvg" viewBox="0 0 560 240">
+        <path d="M40 200 C120 40, 200 40, 280 120 S 440 200, 520 60"/>
+        <circle cx="40" cy="200" r="7"/><circle cx="280" cy="120" r="7"/><circle cx="520" cy="60" r="7"/>
+        <path d="M40 200 L 280 120 L 520 60" stroke-dasharray="6 8" style="stroke:#FF6B9D;opacity:.5"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- marquee -->
+  <div class="sxmq"><div class="inner" id="sxMqInner">
+    <span>🚗 RIDES</span><span>📦 DELIVERY</span><span>🍛 FOOD</span><span>🛠️ JOBS</span><span>💘 DATE</span><span>💬 KTM LIVE</span><span>📰 FEED</span><span>🛍️ BAZAAR</span><span>🎨 AI STUDIO</span><span>🎵 MUSIC</span><span>🚌 BUS</span><span>🏔️ TOURS</span>
+  </div></div>
+
+  <!-- SOCIETY -->
+  <section class="sxsec" id="sxsociety">
+    <h2 class="sxr">Not just an app.<br>A <span class="sxword">society</span>.</h2>
+    <p class="lead sxr d1">Blood SOS, khata ledgers, community boards, local creators — the things that actually hold a city together.</p>
+    <div class="sxnums">
+      <div class="sxnum sxr"><b class="sxcount" data-n="50">0</b><span>donors ready in SOS</span></div>
+      <div class="sxnum sxr d1"><b class="sxcount" data-n="12">0</b><span>neighbourhood boards</span></div>
+      <div class="sxnum sxr d2"><b class="sxcount" data-n="9">0</b><span>creator reels daily</span></div>
+    </div>
+  </section>
+
+  <!-- PLANS -->
+  <section class="sxsec" id="sxplans">
+    <h2 class="sxr">Pick your pace.</h2>
+    <div class="sxplans">
+      <div class="sxplan sxr"><h3>Free</h3><div class="p">Rs. 0<span>/forever</span></div>
+        <ul><li>All 25 city apps</li><li>Offline AI generators</li><li>BYO-API keys, unlimited</li><li>Full social suite</li></ul></div>
+      <div class="sxplan hi sxr d1"><h3>Sage+ 💎</h3><div class="p">Rs. 499<span>/month</span></div>
+        <ul><li>Zride-hosted AI models</li><li>HD watermark-free exports</li><li>MP4 video encoder</li><li>Priority rides</li></ul></div>
+      <div class="sxplan sxr d2"><h3>Sage+ Pro</h3><div class="p">Rs. 999<span>/month</span></div>
+        <ul><li>Fastest models, 10x batch</li><li>Team khata + AI assistant</li><li>API for your projects</li><li>Everything above</li></ul></div>
+    </div>
+  </section>
+
+  <footer class="sxfoot">
+    <span class="sxlogo">SageX ✦ powered by Zride</span><br><br>
+    Made in Kathmandu 🇳🇵 • scroll animations hand-built, no libraries • © 2026
+    <div class="sxbtns" style="margin-top:26px"><button class="sxbtn p" id="sxFootOpen">Open Zride →</button></div>
+  </footer>
+
+  <button class="sxback" id="sxBack">← Back to app</button>
+</div>
+
+<script>
+/* ============================================================
+   SAGEX — scroll-animated site (IntersectionObserver + rAF):
+   • reveal-on-scroll elements (.sxr → .in)
+   • sticky horizontal card strip driven by scroll progress
+   • count-up numbers on visibility
+   • parallax feature art
+   • SVG stroke draw on reveal
+   ============================================================ */
+const SAGEX={
+  io:null,observed:false,raf:null,stripX:0,
+  open(){
+    const w=$('sxWrap');
+    if(!w.classList.contains('on')){
+      w.classList.add('on');document.body.style.overflow='hidden';
+      w.scrollTop=0;
+      this.setup();
+      this.startLoop(); // rAF was cancelled on close — restart every open
+    }
+  },
+  startLoop(){
+    if(this.raf)cancelAnimationFrame(this.raf);
+    const loop=()=>{
+      const sticky=$('sxSticky');
+      if(sticky&&$('sxWrap').classList.contains('on')){
+        const r=sticky.getBoundingClientRect();
+        const total=sticky.offsetHeight-window.innerHeight;
+        const passed=clamp(-r.top,0,total);
+        const f=total?passed/total:0; /* 0..1 */
+        const strip=$('sxStrip');
+        if(strip){
+          const max=Math.max(0,strip.scrollWidth-window.innerWidth+40);
+          strip.style.transform=`translateX(${-f*max}px)`;
+        }
+        /* parallax feature art */
+        [['sxFart1',40],['sxFart2',-60],['sxFart3',50]].forEach(([id,amt])=>{
+          const el=$(id);if(!el)return;
+          const rr=el.getBoundingClientRect();
+          const mid=rr.top+rr.height/2-window.innerHeight/2;
+          el.style.transform=`translateY(${mid/(-12)}px) rotate(${mid/140}deg)`;
+        });
+      }
+      this.raf=requestAnimationFrame(loop);
+    };
+    loop();
+  },
+  close(){
+    const w=$('sxWrap');
+    if(w.classList.contains('on')){
+      w.classList.remove('on');document.body.style.overflow='';
+      if(this.raf)cancelAnimationFrame(this.raf);
+    }
+  },
+  setup(){
+    if(this.observed)return;this.observed=true;
+    /* 1) reveal observer */
+    this.io=new IntersectionObserver(es=>{
+      es.forEach(e=>{
+        if(e.isIntersecting){
+          e.target.classList.add('in');
+          /* count-up */
+          e.target.querySelectorAll('.sxcount').forEach(c=>{
+            if(c.dataset.done)return;c.dataset.done=1;
+            const n=+c.dataset.n,pre=c.dataset.prefix||'',suf=c.dataset.suffix??'';
+            const t0=performance.now(),dur=1400;
+            const tick=()=>{const k=Math.min(1,(performance.now()-t0)/dur);
+              const e2=1-Math.pow(1-k,3);
+              c.textContent=pre+Math.round(n*e2)+suf;
+              if(k<1)requestAnimationFrame(tick);};
+            tick();
+          });
+          this.io.unobserve(e.target);
+        }
+      });
+    },{threshold:.18,root:$('sxWrap')});
+    $$('#sxWrap .sxr').forEach(el=>this.io.observe(el));
+    /* 2) sticky strip: rAF loop maps scroll → translateX */
+    const loop=()=>{
+      const sticky=$('sxSticky');
+      if(sticky&&$('sxWrap').classList.contains('on')){
+        const r=sticky.getBoundingClientRect();
+        const total=sticky.offsetHeight-window.innerHeight;
+        const passed=clamp(-r.top,0,total);
+        const f=total?passed/total:0; /* 0..1 */
+        const strip=$('sxStrip');
+        if(strip){
+          const max=Math.max(0,strip.scrollWidth-window.innerWidth+40);
+          strip.style.transform=`translateX(${-f*max}px)`;
+        }
+        /* parallax feature art */
+        [['sxFart1',40],['sxFart2',-60],['sxFart3',50]].forEach(([id,amt])=>{
+          const el=$(id);if(!el)return;
+          const rr=el.getBoundingClientRect();
+          const mid=rr.top+rr.height/2-window.innerHeight/2;
+          el.style.transform=`translateY(${mid/(-12)}px) rotate(${mid/140}deg)`;
+        });
+      }
+      this.raf=requestAnimationFrame(loop);
+    };
+    loop();
+    /* 3) nav + menu + CTAs */
+    $$('#sxWrap [data-sxn]').forEach(a=>a.onclick=()=>{
+      const map={feat:'sxf',ai:'sxai',society:'sxsociety',plans:'sxplans'};
+      const el=$(map[a.dataset.sxn]);
+      if(el){$('sxWrap').scrollTo({top:el.offsetTop-56,behavior:'smooth'});}
+      $('sxMenu').classList.remove('on');SND.tick();
+    });
+    $('sxHamb').onclick=()=>$('sxMenu').classList.add('on');
+    $('sxClose').onclick=()=>$('sxMenu').classList.remove('on');
+    const openApp=()=>{this.close();UI.toast('Welcome to Zride 🚀');SND.done();};
+    $('sxTop').onclick=openApp;$('sxHeroOpen').onclick=openApp;$('sxFootOpen').onclick=openApp;
+    $('sxMenuOpen').onclick=openApp;
+    $('sxBack').onclick=()=>{this.close();SND.tick();};
+    /* duplicate marquee content for seamless loop */
+    const mq=$('sxMqInner');if(mq&&!mq.dataset.dup){mq.innerHTML+=mq.innerHTML;mq.dataset.dup=1;}
+  },
+  init(){}
+};
+</script>

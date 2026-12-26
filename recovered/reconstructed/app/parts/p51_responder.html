@@ -1,0 +1,302 @@
+<!-- ===== PART 51 — v4.1: EMERGENCY RESPONDER console ============================ -->
+<style>
+.respwrap{position:fixed;inset:0;background:var(--bg);z-index:220;display:none;flex-direction:column}
+.respwrap.on{display:flex}
+.resphead{background:var(--surface);padding:calc(30px + env(safe-area-inset-top,0px)) 16px 12px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.12);z-index:3}
+.resphead h2{font-size:17px}
+.resphead .rsub{font-size:11px;color:var(--muted)}
+.respbody{flex:1;overflow-y:auto;padding:14px 14px calc(var(--safeB,0px) + 20px)}
+/* status banner */
+.rstat{border-radius:20px;padding:14px;display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:12px;
+  background:linear-gradient(135deg,#2A2E3A,#3A404E);transition:background .4s}
+.rstat.online{background:linear-gradient(135deg,#E5484D,#B02B30);box-shadow:0 14px 30px -12px rgba(229,72,77,.5)}
+.rstat .dot{width:12px;height:12px;border-radius:50%;background:#9aa;flex:none;position:relative}
+.rstat.online .dot{background:#fff;animation:respPing 1.4s infinite}
+@keyframes respPing{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}70%{box-shadow:0 0 0 10px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.rstat h3{font-size:15px;color:#fff}.rstat p{font-size:11px;opacity:.85}
+.rstat .rsw{margin-left:auto;flex:none}
+.rsw{width:52px;height:30px;border-radius:16px;background:rgba(255,255,255,.25);position:relative;cursor:pointer;transition:background .3s;border:0}
+.rsw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .3s cubic-bezier(.3,1.4,.5,1)}
+.rsw.on{background:rgba(255,255,255,.85)}
+.rsw.on i{left:25px}
+/* kpi row */
+.rkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.rkpi .k{border-radius:16px;padding:10px 6px;text-align:center;background:var(--surface);border:1px solid rgba(0,0,0,.05)}
+.dark .rkpi .k{background:var(--surface2);border-color:rgba(255,255,255,.07)}
+.rkpi .k h3{font-size:16px}.rkpi .k p{font-size:10px;color:var(--muted)}
+/* dispatch cards */
+.rsect{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin:14px 2px 8px;text-transform:uppercase}
+.disp{border-radius:20px;padding:14px;background:var(--surface);border:1px solid rgba(229,72,77,.35);margin-bottom:10px;animation:sxin .3s}
+.dark .disp{background:var(--surface2)}
+.disp.urgent{border-color:var(--red);box-shadow:0 10px 26px -14px rgba(229,72,77,.45)}
+.disp .dtop{display:flex;align-items:center;gap:10px}
+.disp .dic{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;color:#fff;background:linear-gradient(140deg,#E5484D,#B02B30)}
+.disp .dic.police{background:linear-gradient(140deg,#3DB4DA,#2367C5)}
+.disp .dic.fire{background:linear-gradient(140deg,#FF9800,#E55100)}
+.disp .daddr{font-size:12px;margin-top:8px;line-height:1.45}
+.disp .dbtns{display:flex;gap:8px;margin-top:10px}
+.disp .dbtns .btn{flex:1;padding:11px 6px;font-size:12px}
+.disp.picked .dbtns{display:none}
+.disp.picked .dstat{display:inline-block;padding:5px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(12,218,213,.15),rgba(61,180,218,.12));color:#0a7d78;font-weight:700;font-size:11px}
+.disp.dead{opacity:.45}
+.disp .dkm{font-size:10px;color:var(--muted)}
+/* history rows */
+.rhist .lrow{border-radius:16px;margin-bottom:6px;background:var(--surface);border:1px solid rgba(0,0,0,.04)}
+.dark .rhist .lrow{background:var(--surface2);border-color:rgba(255,255,255,.05)}
+/* MDT tabs */
+.rtabs{display:flex;gap:6px;background:var(--surface);border-radius:16px;padding:4px;margin:0 0 12px}
+.rtabs button{flex:1;border:0;background:none;padding:9px 4px;font-weight:800;font-size:11px;border-radius:12px;color:var(--muted)}
+.rtabs button.on{background:var(--bg);color:var(--text);box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.dark .rtabs button.on{background:#262B36;color:#fff}
+</style>
+
+<section class="respwrap" id="respWrap">
+  <div class="resphead">
+    <button class="ibtn" id="respBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="grow"><h2 class="b">🚑 Emergency console</h2><p class="rsub" id="respSub">Ambulance unit · Kathmandu</p></div>
+    <button class="ibtn" id="respUnitBtn"><svg class="ic"><use href="#i-shield"/></svg></button>
+  </div>
+  <div class="respbody" id="respBody"></div>
+</section>
+
+<script>
+/* ================= RESPONDER — MDT (mobile data terminal) =================
+   SOS dispatch console for ambulance / police / fire units.
+   - Unit online/offline toggle (patrol = simulation engine)
+   - Dispatch queue from live SOS events (Community SOS + city incidents)
+   - Accept → navigate map → resolve → logged in history + rating
+*/
+const RESPONDER={
+  online:false,queue:[],active:null,unit:null,_sim:null,_mk:null,tab:'queue',
+  UNITS:{ambulance:{ic:'🚑',t:'Ambulance',s:'Medical emergencies & SOS health alerts',bg:'linear-gradient(140deg,#E5484D,#B02B30)'},
+         police:{ic:'🚓',t:'Police',s:'Safety SOS, road incidents & patrols',bg:'linear-gradient(140deg,#3DB4DA,#2367C5)'},
+         fire:{ic:'🚒',t:'Fire & rescue',s:'Fire alarms, building collapse, rescue',bg:'linear-gradient(140deg,#FF9800,#E55100)'}},
+
+  init(){
+    if(!DB.responder)DB.responder={unit:'ambulance',online:false,handled:0,rating:4.9,shiftMin:0,log:[]};
+    $('respBack').onclick=()=>this.close();
+    $('respUnitBtn').onclick=()=>this.unitDialog();
+  },
+
+  enter(){
+    S.role='responder';
+    $('demoPill').classList.add('on');
+    DRAWER.render();UI.closeSheets();
+    if(!DB.responder)DB.responder={unit:'ambulance',online:false,handled:0,rating:4.9,shiftMin:0,log:[]};
+    this.render();
+    document.getElementById('respWrap').classList.add('on');
+    $('respSub').textContent=this.UNITS[DB.responder.unit].t+' unit · '+CFG.CITY.split(',')[0];
+    MAP.fly(S.userPos,13);
+  },
+  leave(){
+    this.goOffline(true);
+    document.getElementById('respWrap').classList.remove('on');
+    return true;
+  },
+  close(){Boot.switchRole(DB._lastRole||'rider');},
+
+  render(){
+    const R=DB.responder,U=this.UNITS[R.unit];
+    $('respSub').textContent=U.t+' unit · '+CFG.CITY.split(',')[0];
+    const q=this.queue.filter(d=>d.state==='new');
+    const act=this.active;
+    const hist=R.log||[];
+    $('respBody').innerHTML=`
+      <div class="rstat ${this.online?'online':''}">
+        <span class="dot"></span>
+        <div class="grow"><h3 class="b">${this.online?'ON DUTY — receiving dispatches':'OFF DUTY'}</h3>
+        <p>${this.online?q.length+' dispatches waiting · patrol around '+CFG.CITY.split(',')[0]:'Go online to receive emergency dispatches'}</p></div>
+        <button class="rsw ${this.online?'on':''}" id="respToggle" aria-label="toggle duty"><i></i></button>
+      </div>
+      <div class="rkpi">
+        <div class="k"><h3 id="rkHandled">${R.handled||0}</h3><p>responded</p></div>
+        <div class="k"><h3>${(R.rating||4.9).toFixed(1)}★</h3><p>unit rating</p></div>
+        <div class="k"><h3>${Math.round((R.shiftMin||0))}m</h3><p>this shift</p></div>
+      </div>
+      <div class="rtabs" id="respTabs">
+        <button data-t="queue" class="${this.tab==='queue'?'on':''}">Dispatch ${q.length?'· '+q.length:''}</button>
+        <button data-t="unit" class="${this.tab==='unit'?'on':''}">My unit</button>
+        <button data-t="hist" class="${this.tab==='hist'?'on':''}">History</button>
+      </div>
+      <div id="respPane">${this.tab==='queue'?this.renderQueue():this.tab==='unit'?this.renderUnit():this.renderHist()}</div>`;
+    $('respToggle').onclick=()=>this.toggle();
+    $$('#respTabs button').forEach(b=>b.onclick=()=>{this.tab=b.dataset.t;this.render();});
+    $$('#respPane [data-did]').forEach(c=>c.onclick=e=>{
+      if(e.target.closest('button'))return;this.focus(c.dataset.did);});
+    $$('#respPane [data-accept]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();this.accept(b.dataset.accept);});
+    $$('#respPane [data-deny]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();this.deny(b.dataset.deny);});
+    $$('#respPane [data-nav-disp]').forEach(b=>b.onclick=()=>this.navigate(b.dataset.navDisp));
+    $$('#respPane [data-resolve]').forEach(b=>b.onclick=()=>this.resolve());
+    $$('#respPane [data-ucall]').forEach(b=>b.onclick=()=>DIALOGS.call({name:'Caller',phone:'+977 112'}));
+  },
+
+  renderQueue(){
+    const act=this.active;
+    if(act)return `<div class="disp urgent picked">
+      <div class="dtop"><div class="dic">${this.UNITS[act.kind==='medical'?'ambulance':act.kind==='police'?'police':'fire'].ic}</div>
+      <div class="grow"><h4 class="b" style="font-size:14px">ACTIVE — ${esc(act.what)}</h4>
+      <p class="dkm">${(act.km||1.2).toFixed(1)} km away · ETA ${Math.max(2,Math.round((act.km||1.2)/26*60+2))} min</p></div></div>
+      <div class="daddr">📍 ${esc(act.where)}<br><span class="tiny muted">${esc(act.note||'SOS alert')}</span></div>
+      <div class="dbtns"><button class="btn ghost" data-ucall="1">📞 Caller</button>
+      <button class="btn yellow" data-nav-disp="${act.id}" ${this._navigating?'disabled':''}>${this._navigating?'Responding…':'🚨 Respond & navigate'}</button></div>
+      ${this._navigating?'':'<button class="btn ghost" data-resolve="1" style="width:100%;margin-top:8px">Mark resolved ✅</button>'}
+      </div>`;
+    const q=this.queue.filter(d=>d.state==='new');
+    if(!q.length)return `<div class="card"><h4 class="b" style="font-size:14px">${this.online?'No active dispatches':'You are off duty'}</h4>
+      <p class="small muted">${this.online?'Stay ready — SOS events from across the city appear here with sound & vibration.':'Toggle ON DUTY above to join the city dispatch network.'}</p></div>`;
+    return q.map(d=>`<div class="disp">
+      <div class="dtop"><div class="dic ${d.kind}">${this.UNITS[d.kind==='medical'?'ambulance':d.kind].ic}</div>
+      <div class="grow"><h4 class="b" style="font-size:14px">${esc(d.what)}</h4>
+      <p class="dkm">${(d.km||1.2).toFixed(1)} km away · received ${new Date(d.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</p></div>
+      ${d.urgent?'<span class="tag urgent">URGENT</span>':''}</div>
+      <div class="daddr">📍 ${esc(d.where)}<br><span class="tiny muted">${esc(d.note||'Citizen SOS alert')}</span></div>
+      <div class="dbtns"><button class="btn ghost" data-deny="${d.id}">Pass</button>
+      <button class="btn yellow" data-accept="${d.id}">Accept & respond</button></div></div>`).join('');
+  },
+
+  renderUnit(){
+    const R=DB.responder,U=this.UNITS[R.unit];
+    return `<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="width:56px;height:56px;border-radius:18px;background:${U.bg};display:flex;align-items:center;justify-content:center;font-size:28px">${U.ic}</div>
+        <div class="grow"><h4 class="b" style="font-size:15px">${U.t} unit</h4><p class="tiny muted">${U.s}</p></div>
+      </div></div>
+      <div class="sect" style="margin:10px 2px 8px">Vehicle & crew</div>
+      <div class="card">
+        <div class="lrow"><div class="lic">🚑</div><div class="grow"><h4 class="small b">Vehicle</h4><p class="tiny muted">${R.unit==='police'?'Patrol SUV · B 1 PA 1234':R.unit==='fire'?'Fire engine · B 2 FI 4567':'Ambulance · B 1 AM 9821'}</p></div></div>
+        <div class="lrow"><div class="lic">🧑‍🚒</div><div class="grow"><h4 class="small b">Crew</h4><p class="tiny muted">${R.unit==='police'?'2 officers':R.unit==='fire'?'5 firefighters':'Driver + paramedic + nurse'}</p></div></div>
+        <div class="lrow"><div class="lic">📞</div><div class="grow"><h4 class="small b">Control room</h4><p class="tiny muted">100 (police) · 102 (ambulance) · 101 (fire)</p></div></div>
+      </div>
+      <div class="sect" style="margin:10px 2px 8px">Switch service</div>
+      ${Object.keys(this.UNITS).map(k=>{const u=this.UNITS[k];const on=R.unit===k;
+        return `<div class="lrow" data-unit="${k}" style="border-radius:16px;background:var(--surface);margin-bottom:6px;cursor:pointer">
+          <div class="r-ic" style="width:40px;height:40px;border-radius:12px;background:${u.bg};display:flex;align-items:center;justify-content:center">${u.ic}</div>
+          <div class="grow"><h4 class="small b">${u.t}${on?' <span class="tiny muted">• current</span>':''}</h4><p class="tiny muted">${u.s}</p></div></div>`;}).join('')}
+      <p class="tiny muted center" style="margin-top:6px">Demo: switching units just changes the dispatch feed.</p>`;
+  },
+
+  renderHist(){
+    const R=DB.responder;
+    if(!R.log||!R.log.length)return `<div class="card"><h4 class="b" style="font-size:14px">No responses yet</h4><p class="small muted">Your resolved dispatches appear here with outcome & time.</p></div>`;
+    return `<div class="rhist">`+R.log.slice(0,30).map(h=>`<div class="lrow">
+      <div class="lic ${h.ok?'':''}">${h.kind==='medical'?'🚑':h.kind==='police'?'🚓':'🚒'}</div>
+      <div class="grow"><h4 class="small b">${esc(h.what)}</h4><p class="tiny muted">${esc(h.where)} · ${new Date(h.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</p></div>
+      <span class="tag ${h.ok?'on':''}">${h.ok?'resolved':'transferred'}</span></div>`).join('')+`</div>`;
+  },
+
+  /* ---- duty toggle ---- */
+  toggle(){
+    this.online?this.goOffline():this.goOnline();
+  },
+  goOnline(silent){
+    this.online=true;DB.responder.online=true;saveDB();
+    clearInterval(this._sim);
+    this._sim=setInterval(()=>this.tick(),4200);
+    if(!silent){UI.toast('You are ON DUTY — dispatches incoming 🚨');SND.alert();
+      if(navigator.vibrate)navigator.vibrate([120,60,120]);}
+    this.spawn(2);
+    this.render();
+  },
+  goOffline(silent){
+    this.online=false;DB.responder.online=false;saveDB();
+    clearInterval(this._sim);this._sim=null;
+    if(this._mk){MAP.map.removeLayer(this._mk);this._mk=null;}
+    if(!silent)UI.toast('Off duty — stay safe');
+    this.render();
+  },
+  /* patrol sim: unit marker drifts, new dispatches appear, old ones expire */
+  tick(){
+    if(!this.online)return;
+    if(Math.random()<0.3&&this.queue.filter(d=>d.state==='new').length<4)this.spawn(1);
+    /* expire dispatches after ~75s */
+    const now=Date.now();
+    this.queue=this.queue.filter(d=>d.state!=='new'||now-d.at<75000);
+    this.render();
+    if(this._mk&&Math.random()<.5){
+      const p=rndPointNear(S.userPos,rnd(.2,1.2));
+      this._mk.setLatLng([p.lat,p.lng]);
+    }
+  },
+  spawn(n){
+    for(let i=0;i<n;i++){
+      const kind=R.unit==='police'?(Math.random()<.6?'police':Math.random()<.5?'medical':'fire'):
+                R.unit==='fire'?(Math.random()<.6?'fire':Math.random()<.5?'medical':'police'):
+                (Math.random()<.6?'medical':Math.random()<.5?'police':'fire');
+      const names={medical:['🚑 Cardiac alert — Bhotahity','🩸 Trauma call — New Road gate','🤕 Road accident — Kalanki chowk','🤒 Medical SOS — Baneshwor','👶 Paediatric alert — Chabahil'],
+        police:['🚨 Safety SOS — Thamel area','⚠️ Street harassment report — Ratnapark','🛡️ Road incident — Maitighar','🔒 Burglary alarm — Lazimpat','👮 Patrol assist — Durbar Marg'],
+        fire:['🔥 Fire alarm — Teku warehouse','💨 Gas leak — Kalanki','🏢 Building collapse risk — Gongabu','🔥 Kitchen fire — Balaju','🧯 Rescue call — Swayambhu hill']}[kind];
+      const p=rndPointNear(S.userPos,rnd(.5,6));
+      this.queue.push({id:uid(),kind,what:pick(names),where:pick(POIS)[0]+(Math.random()<.5?' near '+pick(['chowk','main gate','side street','bus park']):''),
+        note:pick(['Citizen pressed SOS','Alarm triggered','Bystander call','Community SOS broadcast']),
+        km:hav(S.userPos.lat,S.userPos.lng,p.lat,p.lng)*1.3,at:Date.now(),state:'new',urgent:Math.random()<.35,lat:p.lat,lng:p.lng});
+    }
+    this.queue=this.queue.slice(-8);
+    SND.order();
+    if(navigator.vibrate)navigator.vibrate([100,50,100]);
+  },
+
+  /* ---- dispatch flow ---- */
+  accept(id){
+    const d=this.queue.find(x=>x.id===id&&x.state==='new');if(!d)return;
+    if(this.active){UI.toast('Resolve the active dispatch first','err');return;}
+    d.state='accepted';this.active=d;this._navigating=false;
+    UI.toast('Dispatch accepted — responding 🚨');SND.done();
+    this.render();
+    MAP.fly([d.lat,d.lng],14);
+    MAP.drawRoute([[S.userPos.lat,S.userPos.lng],[d.lat,d.lng]]);
+  },
+  deny(id){
+    const d=this.queue.find(x=>x.id===id);if(!d)return;
+    d.state='passed';this.queue=this.queue.filter(x=>x.id!==id);
+    UI.toast('Passed to the next unit');
+    this.render();
+  },
+  focus(id){const d=this.queue.find(x=>x.id===id);if(d)MAP.fly([d.lat,d.lng],14);},
+  navigate(id){
+    const d=this.active;if(!d||d.id!==id)return;
+    this._navigating=true;
+    this.render();
+    MAP.drawRoute([[S.userPos.lat,S.userPos.lng],[d.lat,d.lng]]);
+    /* animate unit marker to scene */
+    if(!this._mk)this._mk=L.marker([S.userPos.lat,S.userPos.lng],{icon:MAP.carIconActive('van'),zIndexOffset:1000}).addTo(MAP.map);
+    MAP.animate&&MAP.animate({marker:this._mk,coords:[[S.userPos.lat,S.userPos.lng],[d.lat,d.lng]],targetSecs:6,onArrive:()=>{
+      UI.toast('On scene — assess & resolve ✅');
+    }});
+    setTimeout(()=>{if(this.active)this._navigating=false;this.render();},7000);
+  },
+  resolve(){
+    const d=this.active;if(!d)return;
+    d.state='resolved';
+    const R=DB.responder;
+    R.handled=(R.handled||0)+1;R.rating=Math.min(5,Math.max(4.6,(R.rating||4.9)+rnd(-.01,.02)));
+    R.log=R.log||[];R.log.unshift({at:Date.now(),what:d.what,where:d.where,kind:d.kind,ok:true});
+    R.log=R.log.slice(0,40);
+    this.queue=this.queue.filter(x=>x.id!==d.id);
+    saveDB();
+    this.active=null;this._navigating=false;
+    MAP.clearRoute();
+    SND.done();
+    DIALOGS.generic('Dispatch resolved ✅',`
+      <div class="rbig"><span>Incident</span><b>${esc(d.what)}</b></div>
+      <div class="rbig"><span>Location</span><b>${esc(d.where)}</b></div>
+      <div class="rbig"><span>Outcome</span><b style="color:var(--green)">Resolved on scene</b></div>
+      <div class="rbig tot"><span>Unit</span><b>${this.UNITS[DB.responder.unit].t} · ${(R.rating).toFixed(1)}★</b></div>
+      <p class="small muted" style="margin:10px 0">${R.handled} responses logged this account. Control room notified automatically.</p>
+      <button class="btn yellow" data-dlg-close>Back to duty</button>`);
+    this.render();
+  },
+
+  /* ---- unit switch dialog ---- */
+  unitDialog(){
+    DIALOGS.generic('Switch service',Object.keys(this.UNITS).map(k=>{const u=this.UNITS[k];const on=DB.responder.unit===k;
+      return `<div class="lrow" data-uswitch="${k}" style="cursor:pointer"><div class="lic">${u.ic}</div>
+      <div class="grow"><h4 class="small b">${u.t}${on?' · current':''}</h4><p class="tiny muted">${u.s}</p></div></div>`;}).join('')+
+      `<button class="btn ghost" data-dlg-close style="margin-top:6px">Cancel</button>`);
+    $$('.dlg [data-uswitch]').forEach(r=>r.onclick=()=>{
+      DB.responder.unit=r.dataset.uswitch;saveDB();
+      UI.closeDialog();
+      this.goOffline(true);this.queue=[];this.render();
+      UI.toast(this.UNITS[DB.responder.unit].t+' unit — re-register for dispatches');});
+  }
+};
+</script>

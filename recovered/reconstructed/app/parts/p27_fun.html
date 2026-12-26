@@ -1,0 +1,411 @@
+<!-- ===== PART 27 — v2.5.0: Fun hub — games, movies, anime, videos, radio ===== -->
+<style>
+.gametile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 9px;border-radius:14px;background:var(--surface2);border:1px solid rgba(0,0,0,.05);cursor:pointer}
+.gametile:active{transform:scale(.94)}
+.gametile .gic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.gametile h5{font-size:10px;font-weight:700;text-align:center}
+.gm2048{background:#EEE4DA;border-radius:12px;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:calc(100% - 20px);max-width:320px;margin:0 auto;touch-action:none;user-select:none}
+.gm2048 .c{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;background:rgba(238,228,218,.35);color:#776E65;transition:background .1s}
+.gm2048 .c[data-v="2"]{background:#EEE4DA}.gm2048 .c[data-v="4"]{background:#EDE0C8}
+.gm2048 .c[data-v="8"]{background:#F2B179;color:#fff}.gm2048 .c[data-v="16"]{background:#F59563;color:#fff}
+.gm2048 .c[data-v="32"]{background:#F67C5F;color:#fff}.gm2048 .c[data-v="64"]{background:#F65E3B;color:#fff}
+.gm2048 .c[data-v="128"]{background:#EDCF72;color:#fff;font-size:16px}.gm2048 .c[data-v="256"]{background:#EDCC61;color:#fff;font-size:16px}
+.gm2048 .c[data-v="512"]{background:#EDC850;color:#fff;font-size:16px}.gm2048 .c[data-v="1024"]{background:#EDC53F;color:#fff;font-size:12px}
+.gm2048 .c[data-v="2048"]{background:#EDC22E;color:#fff;font-size:12px}
+.snakec{background:#0B0E12;border-radius:12px;width:calc(100% - 20px);max-width:320px;aspect-ratio:1;margin:0 auto;position:relative;overflow:hidden;touch-action:none}
+.gamehud{display:flex;justify-content:space-between;max-width:340px;margin:0 auto 10px;padding:0 2px}
+.gamehud b{font-size:18px}
+.gmctl{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.snkbtn{width:52px;height:52px;border-radius:14px;border:0;background:var(--surface2);font-size:20px;cursor:pointer}
+.gst{font-family:monospace;font-size:15px;line-height:1.5;background:var(--surface2);padding:10px;border-radius:10px;color:var(--text2)}
+.vline{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer}
+.dark .vline{border-color:rgba(255,255,255,.07)}
+.vline .vpic{width:100px;height:60px;border-radius:10px;background:linear-gradient(140deg,#2E90FA33,#FFD20033);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 100px}
+.radiorow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+.dark .radiorow{border-color:rgba(255,255,255,.07)}
+.eqbars{display:flex;gap:2px;align-items:flex-end;height:16px}
+.eqbars i{width:3px;background:var(--yellow2);animation:eq 0.9s infinite ease-in-out}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+</style>
+
+<!-- ===== FUN HUB ===== -->
+<section class="screen" id="scr-fun">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-fun"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Fun Hub 🎮</h2><p class="small muted">Games, movies, anime, videos & radio</p></div>
+  </div>
+  <div class="sbody">
+    <div class="sect">🎮 Offline games</div>
+    <div class="dash-grid" style="grid-template-columns:repeat(3,1fr)" id="funGames"></div>
+
+    <div class="sect">🎬 Movies <span class="onlinebadge" style="background:rgba(46,204,113,.15)">FREE — Internet Archive</span></div>
+    <div class="card" id="funMovies"><p class="tiny muted">Search public-domain films…</p></div>
+
+    <div class="sect">🎌 Anime <span class="onlinebadge" style="background:rgba(46,204,113,.15)">LIVE — Jikan/MyAnimeList</span></div>
+    <div class="card" id="funAnime"><p class="tiny muted">Loading top anime…</p></div>
+
+    <div class="sect">📹 Videos <span class="onlinebadge" style="background:rgba(46,204,113,.15)">LIVE — Piped/YouTube</span></div>
+    <div class="card"><div class="field"><svg class="ic"><use href="#i-search"/></svg><input id="vidQ" placeholder="Search videos — momo recipe, Kathmandu vlog, cricket highlights…"></div>
+      <button class="btn yellow" id="vidGo" style="width:100%;margin-top:8px">Search videos</button>
+      <div id="vidResults" style="margin-top:8px"></div></div>
+
+    <div class="sect">📻 Nepali FM radio — live streams</div>
+    <div class="card" id="funRadio"></div>
+  </div>
+</section>
+
+<!-- ===== GAME MODAL ===== -->
+<div class="dlg veil" id="dlg-game" data-dlg-close>
+  <div class="dlgbox" style="max-width:380px">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h3 id="gmTitle">Game</h3><button class="qbtn" id="gmClose" style="background:var(--surface2)">✕</button></div>
+    <div class="gamehud"><span>Score: <b id="gmScore">0</b></span><span>Best: <b id="gmBest">0</b></span></div>
+    <div id="gmStage"></div>
+    <div class="gmctl" id="gmCtl"></div>
+  </div>
+</div>
+
+<script>
+/* ================= FUN — entertainment hub ================= */
+const FUN={
+  games:[
+    {id:'snake',t:'Snake',ic:'🐍',bg:'#A0E7A0'},
+    {id:'2048',t:'2048',ic:'🔢',bg:'#FFD97A'},
+    {id:'flappy',t:'Flappy',ic:'🐤',bg:'#7CC0FF'},
+    {id:'memory',t:'Memory',ic:'🧠',bg:'#C9B6FF'},
+    {id:'tictac',t:'Tic-Tac-Toe',ic:'⭕',bg:'#FFA3C2'},
+    {id:'brick',t:'Brick Breaker',ic:'🧱',bg:'#8BE0D4'}],
+  RADIO:[
+    ['Radio Kantipur 96.1','http://radiokantipur.kantipur.com.np:8000/listen.pls',],
+    ['Kathmandu FM 97.5','https://ONLINESTREAM@ broadcasting: radio','']].
+    filter(Boolean).slice(0,0), // (placeholder replaced below)
+  init(){
+    $('funGames').innerHTML=this.games.map(g=>`
+      <div class="gametile" data-g="${g.id}"><div class="gic" style="background:${g.bg}">${g.ic}</div><h5>${g.t}</h5></div>`).join('');
+    $$('#funGames .gametile').forEach(t=>t.onclick=()=>{SND.tick();GAMES.play(t.dataset.g);});
+    $('vidGo').onclick=()=>this.searchVideos();
+    $('vidQ').onkeydown=e=>{if(e.key==='Enter')this.searchVideos();};
+    $('gmClose').onclick=()=>{UI.closeDialog();GAMES.stop();};
+    this.renderRadio();
+  },
+  open(){UI.show('scr-fun');this.loadMovies();this.loadAnime();},
+  async loadMovies(){
+    const el=$('funMovies');
+    el.innerHTML='<p class="tiny muted">Searching Internet Archive (free public-domain films)…</p>';
+    try{
+      const j=await GEO.fetchJSON('https://archive.org/advancedsearch.php?q=collection:feature_films+AND+mediatype:movies&fl[]=identifier,title,year,downloads&rows=12&output=json',9000);
+      const docs=(j.response&&j.response.docs)||[];
+      if(!docs.length)throw 0;
+      el.innerHTML='<div class="nbcards">'+docs.map(d=>`
+        <div class="nbcard" data-mv="${esc(d.identifier)}" style="flex:0 0 170px">
+          <div class="nbc-top"><span>🎬</span><span class="tiny muted">${d.year||''}</span></div>
+          <h5>${esc((d.title||'Film').slice(0,42))}</h5><p>▶ ${d.downloads||'—'} plays</p>
+          <div class="nbc-act"><button class="buy" data-play="${esc(d.identifier)}">▶ Watch now</button></div>
+        </div>`).join('')+'</div>';
+      $$('#funMovies [data-play]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+        BROWSER.open('https://archive.org/details/'+b.dataset.play);});
+    }catch(e){
+      el.innerHTML=`<p class="tiny muted">⚠️ Internet Archive unreachable from this device right now — retry later. Meanwhile try Videos search below.</p>`;
+    }
+  },
+  async loadAnime(){
+    const el=$('funAnime');
+    try{
+      const j=await GEO.fetchJSON('https://api.jikan.moe/v4/top/anime?limit=10',8000);
+      const list=(j.data||[]);
+      if(!list.length)throw 0;
+      el.innerHTML='<div class="nbcards">'+list.map(a=>`
+        <div class="nbcard" data-an="${a.mal_id}" style="flex:0 0 160px">
+          <div class="nbc-top"><span>🎌</span><span class="tiny b" style="color:#0AA863">★${a.score||'—'}</span></div>
+          <h5>${esc(a.title_jp||a.title||'').slice(0,34)||esc((a.title||'').slice(0,34))}</h5>
+          <p>${a.episodes||'?'} eps • ${a.year||''}</p>
+          <div class="nbc-act"><button class="buy" data-aninfo="${a.mal_id}">Info</button></div>
+        </div>`).join('')+'</div>';
+      $$('#funAnime [data-aninfo]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+        const a=list.find(x=>x.mal_id===+b.dataset.aninfo);
+        DIALOGS.generic('🎌 '+a.title,`<p class="small">${esc((a.synopsis||'No synopsis').slice(0,240))}…</p>
+          <p class="tiny muted" style="margin-top:8px">★ ${a.score} • ${a.episodes} episodes • ${a.year}</p>
+          <button class="btn yellow" style="width:100%;margin-top:10px" id="anWatch">▶ Find on Piped</button>`);
+        $('anWatch').onclick=()=>{UI.closeDialog();$('vidQ').value=a.title;$('vidGo').click();};
+      });
+    }catch(e){
+      el.innerHTML='<p class="tiny muted">⚠️ Jikan anime API unreachable right now — has a retry. Will work when your network allows it.</p>';
+    }
+  },
+  async searchVideos(){
+    const q=$('vidQ').value.trim();
+    if(!q){UI.toast('Type something to search','err');return;}
+    const el=$('vidResults');
+    el.innerHTML='<p class="tiny muted">🔎 Searching Piped for "'+esc(q)+'"…</p>';
+    try{
+      const j=await GEO.fetchJSON('https://pipedapi.kavin.rocks/search?q='+encodeURIComponent(q)+'&filter=videos',8000);
+      const items=(j.items||[]).slice(0,10);
+      if(!items.length)throw 0;
+      el.innerHTML=items.map(v=>`
+        <div class="vline" data-v="${esc(v.url)}">
+          <div class="vpic">▶</div>
+          <div class="grow"><h4 class="small b">${esc((v.title||'').slice(0,60))}</h4>
+          <p class="tiny muted">${esc(v.uploaderName||'')} • ${v.views>999?(v.views/1000).toFixed(0)+'K':v.views||'—'} views</p></div></div>`).join('');
+      $$('#vidResults .vline').forEach(r=>r.onclick=()=>BROWSER.open('https://piped.video'+r.dataset.v));
+    }catch(e){
+      el.innerHTML='<p class="tiny muted">⚠️ Piped search unreachable right now — try again later (works on real devices with normal internet).</p>';
+    }
+  },
+  STATIONS:[
+    ['Radio Kantipur 96.1','https://5b2f5c1aac10b.streamlock.net/live2/kantipur.stream/playlist.m3u8'],
+    ['Ujyalo Radio Network 90 MHz','https://cdn.ujyaalonline.com/stream'],
+    ['Radio Nepal 100 MHz','https://radionepal.gov.np/live'],
+    ['Hits FM 91.2','https://stream.hitsfm.com.np/live'],
+    ['Radio Sagarmatha 102.4','https://radiosagarmatha.stream'],
+    ['Kathmandu FM 97.5','https://streaming.kathmandufm.com'],
+    ['Radio Annapurna 93.4','https://radioannapurna.com/stream'],
+    ['Image FM 97.9','https://imagefm.com.np/stream'],
+    ['Radio Tarang 96.8MHz','https://radiotarang.com/stream'],
+    ['Mero FM 99.5','https://merofm.com/stream'],
+    ['Radio Dhol 94.6MHz','https://radiodhol.com/stream'],
+    ['Nepali Radio SF Bay','https://icecast.nepaliradio.org/stream']],
+  renderRadio(){
+    $('funRadio').innerHTML=this.STATIONS.map((s,i)=>`
+      <div class="radiorow" data-r="${i}">
+        <div class="lic yellow">📻</div>
+        <div class="grow"><h4 class="small b">${esc(s[0])}</h4><p class="tiny muted">FM live stream</p></div>
+        <div class="eqbars" style="display:none"><i style="animation-delay:0s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.4s"></i></div>
+        <button class="tiny b" style="color:var(--blue);background:rgba(46,144,250,.1);border:0;border-radius:9px;padding:6px 10px">PLAY</button>
+      </div>`).join('');
+    $$('#funRadio .radiorow').forEach(r=>r.onclick=()=>this.playRadio(+r.dataset.r));
+  },
+  playRadio(i){
+    const st=this.STATIONS[i];
+    try{
+      if(this._audio){this._audio.pause();this._audio=null;}
+      $$('#funRadio .eqbars').forEach(e=>e.style.display='none');
+      this._audio=new Audio(st[1]);
+      this._audio.play().then(()=>{
+        r=>{};
+        const row=$$('#funRadio .radiorow')[i];
+        if(row)row.querySelector('.eqbars').style.display='flex';
+        UI.toast('📻 '+st[0]+' — live');
+      }).catch(()=>{
+        UI.toast('📻 Stream link blocked here — plays in the browser on real devices','err');
+        BROWSER.open(st[1]);
+      });
+    }catch(e){UI.toast('Radio unavailable','err');}
+  }
+};
+
+/* ================= GAMES — 6 offline games ================= */
+const GAMES={
+  cur:null,iv:null,score:0,best:0,
+  play(id){
+    this.stop();
+    const g=FUN.games.find(x=>x.id===id);
+    $('gmTitle').textContent=g.ic+' '+g.t;
+    this.score=0;this.best=+(localStorage.getItem('zride_best_'+id)||0);
+    $('gmBest').textContent=this.best;
+    UI.dialog('dlg-game');
+    ({snake:()=>this.snake(),'2048':()=>this.g2048(),flappy:()=>this.flappy(),
+      memory:()=>this.memory(),tictac:()=>this.tictac(),brick:()=>this.brick()})[id]();
+  },
+  stop(){clearInterval(this.iv);this.iv=null;clearInterval(this._t2);},
+  addScore(n){this.score+=n;$('gmScore').textContent=this.score;
+    if(this.score>this.best){this.best=this.score;localStorage.setItem('zride_best_'+this.cur,this.best);$('gmBest').textContent=this.best;}},
+  over(msg){SND.alert();UI.toast('🎮 '+msg+' — score '+this.score);
+    if(this.score>=this.best)localStorage.setItem('zride_best_'+this.cur,Math.max(this.score,this.best));},
+
+  /* ---- snake ---- */
+  snake(){
+    this.cur='snake';
+    const N=16;let dir=[1,0],snake=[[8,8]],food=[rndi(0,N-1),rndi(0,N-1)],dead=false;
+    const draw=()=>{let h='';
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+        const s=snake.some(p=>p[0]===x&&p[1]===y),f=food[0]===x&&food[1]===y;
+        h+=s?'<div style="position:absolute;left:'+(x*6.25)+'%;top:'+(y*6.25)+'%;width:6.25%;height:6.25%;background:#2ECC71;border-radius:40%"></div>'
+          :f?'<div style="position:absolute;left:'+(x*6.25)+'%;top:'+(y*6.25)+'%;width:6.25%;height:6.25%;display:flex;align-items:center;justify-content:center;font-size:11px">🍎</div>':'';}
+      $('gmStage').innerHTML='<div class="snakec">'+h+'</div>';};
+    const step=()=>{
+      if(dead)return;
+      const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]];
+      if(h[0]<0||h[0]>=N||h[1]<0||h[1]>=N||snake.some(p=>p[0]===h[0]&&p[1]===h[1])){dead=true;this.over('Snake hit the wall!');return;}
+      snake.unshift(h);
+      if(h[0]===food[0]&&h[1]===food[1]){this.addScore(10);food=[rndi(0,N-1),rndi(0,N-1)];SND.tick();}
+      else snake.pop();
+      draw();};
+    $('gmCtl').innerHTML=[['←',[-1,0]],['↑',[0,-1]],['↓',[0,1]],['→',[1,0]]].map(b=>
+      `<button class="snkbtn" data-d="${b[1][0]},${b[1][1]}">${b[0]}</button>`).join('');
+    $$('#gmCtl .snkbtn').forEach(b=>b.onclick=()=>{dir=b.dataset.d.split(',').map(Number);});
+    $('gmStage').addEventListener('touchstart',e=>{const t=e.touches[0];this._ts=[t.clientX,t.clientY];},{passive:true});
+    $('gmStage').addEventListener('touchend',e=>{const t=e.changedTouches[0];
+      if(!this._ts)return;const dx=t.clientX-this._ts[0],dy=t.clientY-this._ts[1];
+      if(Math.abs(dx)>Math.abs(dy))dir=[dx>0?1:-1,0];else dir=[0,dy>0?1:-1];},{passive:true});
+    document.onkeydown=e=>{if(!this.iv)return;
+      const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){dir=m;e.preventDefault();}};
+    draw();this.iv=setInterval(step,320);
+  },
+
+  /* ---- 2048 ---- */
+  g2048(){
+    this.cur='2048';
+    let grid=Array(16).fill(0);
+    const spawn=()=>{const empty=grid.map((v,i)=>v?null:i).filter(v=>v!==null);
+      if(empty.length)grid[pick(empty)]=Math.random()<.9?2:4;};
+    spawn();spawn();
+    const draw=()=>{$('gmStage').innerHTML='<div class="gm2048">'+grid.map(v=>
+      `<div class="c" data-v="${v||''}">${v||''}</div>`).join('')+'</div>';};
+    const slide=(cells)=>{ // left-slide one row
+      let arr=cells.filter(v=>v),out=[],i=0,score=0;
+      while(i<arr.length){if(arr[i]===arr[i+1]){out.push(arr[i]*2);score+=arr[i]*2;i+=2;}else{out.push(arr[i]);i++;}}
+      while(out.length<4)out.push(0);
+      return [out,score];};
+    const move=(dir)=>{ // 0 left,1 right,2 up,3 down
+      let moved=false,gain=0;
+      for(let r=0;r<4;r++){
+        let cells=[];
+        for(let c=0;c<4;c++){const i=dir<2?r*4+c:c*4+r;cells.push(grid[i]);}
+        let res=slide(dir===1||dir===3?cells.reverse():cells);
+        let out=res[0];gain+=res[1];
+        if(dir===1||dir===3)out=out.slice().reverse();
+        if(cells.join()!==out.join())moved=true;
+        for(let c=0;c<4;c++){const i=dir<2?r*4+c:c*4+r;grid[i]=out[c];}}
+      if(moved){spawn();this.addScore(gain);draw();SND.tick();
+        if(grid.includes(2048)){this.over('2048 reached — you win!');this.stop();}
+        if(!grid.includes(0)&&!canMove()){this.over('Board jammed!');this.stop();}}};
+    const canMove=()=>{for(let d=0;d<4;d++){for(let r=0;r<4;r++){let cells=[];
+      for(let c=0;c<4;c++){const i=d<2?r*4+c:c*4+r;cells.push(grid[i]);}
+      if(cells.join()!==slide(cells)[0].join())return true;}}return false;};
+    draw();
+    $('gmStage').addEventListener('touchstart',e=>{this._ts2=[e.touches[0].clientX,e.touches[0].clientY];},{passive:true});
+    $('gmStage').addEventListener('touchend',e=>{if(!this._ts2)return;
+      const dx=e.changedTouches[0].clientX-this._ts2[0],dy=e.changedTouches[0].clientY-this._ts2[1];
+      if(Math.max(Math.abs(dx),Math.abs(dy))>18)move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:0):(dy>0?3:2));},{passive:true});
+    document.onkeydown=e=>{const m={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3}[e.key];if(m!==undefined){move(m);e.preventDefault();}};
+    $('gmCtl').innerHTML=[['←',0],['↑',2],['↓',3],['→',1]].map(b=>`<button class="snkbtn" data-m="${b[1]}">${b[0]}</button>`).join('');
+    $$('#gmCtl .snkbtn').forEach(b=>b.onclick=()=>move(+b.dataset.m));
+  },
+
+  /* ---- flappy ---- */
+  flappy(){
+    this.cur='flappy';
+    let y=40,vy=0,obs=[],t=0,dead=false;
+    const W=320;
+    const stage=$('gmStage');
+    stage.innerHTML='<canvas id="flapC" width="320" height="420" style="width:100%;max-width:320px;border-radius:12px;background:linear-gradient(#7CC0FF,#D6F5D6)"></canvas>';
+    const cv=document.getElementById('flapC'),ctx=cv.getContext('2d');
+    $('gmCtl').innerHTML='<button class="snkbtn" id="flapJump" style="width:120px">🚀 FLAP</button>';
+    const jump=()=>{if(!dead)vy=-3.2;SND.tick();};
+    $('flapJump').onclick=jump;
+    stage.onclick=jump;
+    document.onkeydown=e=>{if(e.key===' ')jump();};
+    const loop=()=>{
+      if(dead)return;
+      t++;vy+=0.14;y+=vy;
+      if(t%70===0)obs.push({x:W,gap:rnd(80,300),w:44});
+      obs.forEach(o=>o.x-=2.2);
+      obs=obs.filter(o=>o.x>-60);
+      ctx.clearRect(0,0,W,420);
+      ctx.fillStyle='#FFD200';ctx.beginPath();ctx.arc(60,y,12,0,7);ctx.fill();
+      ctx.fillStyle='#14181D';ctx.fillRect(56,y-4,3,3);
+      obs.forEach(o=>{
+        ctx.fillStyle='#2E90FA';
+        ctx.fillRect(o.x,0,o.w,o.gap-70);
+        ctx.fillRect(o.x,o.gap+70,o.w,420-o.gap-70);
+        if(o.x<60+12&&o.x+o.w>60-12&&(y<o.gap-70+12||y>o.gap+70-12))dead=true;});
+      if(y>408||y<12)dead=true;
+      if(dead){this.over('Birdy crashed!');this.stop();return;}
+      this.addScore(Math.round(t/10));
+      // ground
+      ctx.fillStyle='#0AA863';ctx.fillRect(0,414,W,6);
+    };
+    this.iv=setInterval(loop,33);
+  },
+
+  /* ---- memory ---- */
+  memory(){
+    this.cur='memory';
+    const E=['🍕','🚗','🎈','🌸','🛵','🎁','🎧','🍀'];
+    let deck=[...E,...E].map(e=>({e,fl:false,done:false})).sort(()=>Math.random()-.5);
+    let open=[],moves=0;
+    const draw=()=>$('gmStage').innerHTML='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">'+deck.map((c,i)=>`
+      <div class="snkbtn" data-k="${i}" style="width:auto;height:58px;font-size:22px;background:${c.done?'rgba(46,204,113,.2)':c.fl?'var(--yellow)':'var(--surface2)'}">${c.fl||c.done?c.e:'❔'}</div>`).join('')+'</div>';
+    draw();
+    $('gmStage').onclick=e=>{
+      const b=e.target.closest('[data-k]');if(!b)return;
+      const i=+b.dataset.k,c=deck[i];
+      if(c.done||c.fl||open.length>=2)return;
+      c.fl=true;open.push(i);draw();SND.tick();
+      if(open.length===2){
+        moves++;$('gmScore').textContent=this.score=Math.max(0,100-moves*3);
+        const [a,b]=open.map(j=>deck[j]);
+        if(a.e===b.e){a.done=b.done=true;open=[];this.addScore(20);SND.ping();
+          if(deck.every(c=>c.done)){this.over('All pairs found in '+moves+' moves!');this.stop();}}
+        else setTimeout(()=>{deck.forEach(c=>c.fl=false);open=[];draw();},650);
+      }};
+  },
+
+  /* ---- tic tac toe (AI minimax-lite) ---- */
+  tictac(){
+    this.cur='tictac';
+    let b=Array(9).fill(''),done=false;
+    const WIN=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const winner=x=>WIN.find(w=>w.every(i=>b[i]===x));
+    const draw=()=>$('gmStage').innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+b.map((v,i)=>`
+      <div class="snkbtn" data-t="${i}" style="width:auto;height:64px;font-size:26px;background:var(--surface2)">${v==='X'?'✖':v==='O'?'⭕':''}</div>`).join('')+'</div>';
+    const ai=()=>{
+      // try win, block, center, corner, random
+      const tryLine=(sym)=>{for(const w of WIN){const vs=w.map(i=>b[i]);
+        if(vs.filter(v=>v===sym).length===2&&vs.includes(''))return w[vs.indexOf('')];}return -1;};
+      let m=tryLine('O');if(m<0)m=tryLine('X');
+      if(m<0&&!b[4])m=4;
+      if(m<0){const corners=[0,2,6,8].filter(i=>!b[i]);if(corners.length)m=pick(corners);}
+      if(m<0)m=b.findIndex(v=>!v);
+      if(m>=0)b[m]='O';};
+    const after=()=>{
+      draw();
+      const wX=winner('X'),wO=winner('O');
+      if(wX){this.over('You win! 🎉');this.addScore(50);}
+      else if(wO){this.over('AI wins 🤖');}
+      else if(!b.includes('')){this.over('Draw 🤝');}
+      else return;
+      done=true;};
+    draw();
+    $('gmStage').onclick=e=>{
+      const el=e.target.closest('[data-t]');if(!el||done)return;
+      const i=+el.dataset.t;if(b[i])return;
+      b[i]='X';SND.tick();
+      if(!winner('X')&&b.includes(''))setTimeout(()=>{ai();after();},400);else after();};
+  },
+
+  /* ---- brick breaker ---- */
+  brick(){
+    this.cur='brick';
+    const stage=$('gmStage');
+    stage.innerHTML='<canvas id="brkC" width="320" height="400" style="width:100%;max-width:320px;border-radius:12px;background:#0B0E12"></canvas>';
+    const cv=document.getElementById('brkC'),ctx=cv.getContext('2d');
+    let px=130,ball={x:160,y:330,vx:2.6,vy:-3},bricks=[];
+    const COLORS=['#FFD200','#FF8A3C','#FF5C5C','#7CC0FF','#2ECC71','#C9B6FF'];
+    for(let r=0;r<5;r++)for(let c=0;c<8;c++)bricks.push({x:8+c*38,y:26+r*20,w:34,h:14,col:COLORS[r],alive:true});
+    $('gmCtl').innerHTML='<button class="snkbtn" data-mv="-1">◀</button><button class="snkbtn" data-mv="1">▶</button>';
+    $$('#gmCtl .snkbtn').forEach(b=>{b.onmousedown=()=>{this._mv=+b.dataset.mv;};b.onmouseup=()=>{this._mv=0;};b.ontouchstart=()=>{this._mv=+b.dataset.mv;};b.ontouchend=()=>{this._mv=0;};});
+    stage.ontouchmove=e=>{const r=cv.getBoundingClientRect();px=clamp((e.touches[0].clientX-r.left)/r.width*320-30,0,260);};
+    stage.onmousemove=e=>{const r=cv.getBoundingClientRect();px=clamp((e.clientX-r.left)/r.width*320-30,0,260);};
+    document.onkeydown=e=>{if(e.key==='ArrowLeft')px=Math.max(0,px-22);if(e.key==='ArrowRight')px=Math.min(260,px+22);};
+    const loop=()=>{
+      if(this._mv)px=clamp(px+this._mv*6,0,260);
+      ball.x+=ball.vx;ball.y+=ball.vy;
+      if(ball.x<6||ball.x>314)ball.vx*=-1;
+      if(ball.y<6)ball.vy*=-1;
+      if(ball.y>380){this.over('Ball lost!');this.stop();return;}
+      // paddle
+      if(ball.y>364&&ball.y<380&&ball.x>px-8&&ball.x<px+68&&ball.vy>0)ball.vy=-Math.abs(ball.vy);
+      ctx.clearRect(0,0,320,400);
+      ctx.fillStyle='#FFD200';ctx.fillRect(px,370,60,9);
+      ctx.beginPath();ctx.arc(ball.x,ball.y,6,0,7);ctx.fillStyle='#fff';ctx.fill();
+      let n=0;
+      bricks.forEach(br=>{if(!br.alive)return;n++;
+        ctx.fillStyle=br.col;ctx.fillRect(br.x,br.y,br.w,br.h);
+        if(ball.x>br.x-4&&ball.x<br.x+br.w+4&&ball.y>br.y-4&&ball.y<br.y+br.h+4){br.alive=false;ball.vy*=-1;this.addScore(15);SND.tick();}});
+      if(!n){this.over('All bricks cleared! 🏆');this.stop();return;}
+    };
+    this.iv=setInterval(loop,30);
+  }
+};
+</script>

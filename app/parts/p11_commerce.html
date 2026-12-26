@@ -1,0 +1,371 @@
+<script>
+/* ============================================================
+   COMMERCE — food ordering, local shops, orders, business tool
+   All restaurants/shops are labelled local partners (no backend).
+   ============================================================ */
+function priceOf(biz,item){const ed=DB.business.edits&&DB.business.edits[biz.id];
+  return ed&&ed[item.id]!=null?ed[item.id]:item.p;}
+const BIZ_ICON=r=>({Momo:'🥟','Momo • Tibetan':'🥟','Thakali • Nepali':'🍛',Newari:'🍽️','Cafe • Fast food':'🍔',Bakery:'🥐','Bakery • Breakfast':'🥐','Grill • Sekuwa':'🍖',Grocery:'🛒',Pharmacy:'💊',Electronics:'🔌',Hardware:'🔧',Stationery:'✏️',Clothing:'👕'})[r]||'🏪';
+
+const CART={items:[],biz:null,type:null,mode:'delivery',addr:null,
+  add(biz,item,type){
+    if(!this.biz||this.biz.id!==biz.id||this.type!==type){this.items=[];}
+    this.biz=biz;this.type=type;
+    const f=this.items.find(i=>i.id===item.id);if(f)f.q++;else this.items.push({id:item.id,n:item.n,p:priceOf(biz,item),q:1});
+    SND.tick();this.paint(biz,type);UI.toast(`Added ${item.n}`);},
+  drop(id){this.items=this.items.filter(i=>i.id!==id);this.paint(this.biz,this.type);},
+  q(id,d){const f=this.items.find(i=>i.id===id);if(!f)return;f.q+=d;if(f.q<=0)this.drop(id);this.paint(this.biz,this.type);},
+  count(){return this.items.reduce((a,b)=>a+b.q,0);},
+  itemsTotal(){return this.items.reduce((a,b)=>a+b.p*b.q,0);},
+  clear(){this.items=[];this.biz=null;this.type=null;this.addr=null;},
+  paint(biz,type){
+    if(type==='food'){$('restCartBar').style.display=this.items.length?'':'none';
+      if(this.items.length)$('restCartLbl').textContent=`${this.count()} items • ${fmt(this.itemsTotal())}`;}
+    if(type==='shop'){$('shopCartBar').style.display=this.items.length?'':'none';
+      if(this.items.length)$('shopCartLbl').textContent=`${this.count()} items • ${fmt(this.itemsTotal())}`;}}
+};
+
+const ORDERS={
+  place(o){
+    DB.orders.unshift(o);saveDB();SND.done();
+    UI.toast('Order placed — '+o.bizName+' notified 📲');
+    GAME.award(3,'placed an order');
+    this.track(o);
+  },
+  track(o){
+    const draw=()=>this.renderSheet(o);
+    UI.openSheet('sh-order');draw();
+    const seq=[['confirmed',6000,'Restaurant confirmed your order'],['preparing',12000,'Preparing your food / packing goods'],['ready',18000,null]];
+    seq.forEach(([st,ms,note])=>{
+      setTimeout(()=>{const oo=DB.orders.find(x=>x.id===o.id);
+        if(!oo||['cancelled','delivered'].includes(oo.status))return;
+        oo.status=st;saveDB();SND.ping();draw();
+        if(note)UI.toast(note);},ms);});
+    setTimeout(()=>{const oo=DB.orders.find(x=>x.id===o.id);
+      if(!oo||['cancelled','delivered'].includes(oo.status))return;
+      oo.courier={name:pick(FIRST)+' '+pick(LAST)[0]+'. (courier)',vehicle:pick(['bicycle','bike']),rate:rnd(4.5,5).toFixed(1),color:pick(AVATAR_COLORS),demo:true};
+      oo.status='onway';saveDB();SND.order();draw();
+      if(navigator.vibrate)navigator.vibrate([120,60,120]);
+      UI.toast('🚲 Courier on the way to you');
+      // courier rides from business to the customer on the map
+      if(MAP.map&&oo.mode==='delivery'){
+        const m=L.marker([oo.bizLat,oo.bizLng],{icon:MAP.carIconActive(oo.courier.vehicle==='bike'?'moto':'cycle'),zIndexOffset:1000}).addTo(MAP.map);
+        oo._mk=m;
+        GEO.route([[oo.bizLat,oo.bizLng],[oo.addr.lat,oo.addr.lng]]).then(r=>{
+          this._anim=MAP.animate({marker:m,coords:r.coords,targetSecs:26,
+            onArrive:()=>{MAP.map.removeLayer(m);const x=DB.orders.find(y=>y.id===oo.id);
+              if(x&&!['delivered','cancelled'].includes(x.status)){x.status='delivered';saveDB();SND.arrive();
+                UI.toast('✅ Order delivered — tap to rate');draw();}
+              GAME.bump('delivToday',1);}});});}
+      else{setTimeout(()=>{const x=DB.orders.find(y=>y.id===oo.id);
+        if(x&&x.status==='onway'){x.status='delivered';saveDB();SND.arrive();draw();UI.toast('✅ Picked up — enjoy!');}},12000);}
+    },22000);
+  },
+  renderSheet(o){
+    const steps=[['placed','Placed'],['confirmed','Confirmed'],['preparing','Preparing'],['ready','Ready'],['onway','On the way'],['delivered','Delivered']];
+    const cur=steps.findIndex(s=>s[0]===o.status);
+    const canCancel=['placed','confirmed'].includes(o.status);
+    $('orderBody').innerHTML=`
+      <div class="row" style="justify-content:space-between">
+        <div><h3>${o.type==='food'?'🍛':'🏪'} ${esc(o.bizName)}</h3>
+        <p class="small muted">${o.mode==='pickup'?'Pickup at store':'Delivering to '+esc(o.addr?.name||'your location')} • ${esc(o.pay)}</p></div>
+        <div style="text-align:right"><h3>${fmt(o.total)}</h3><span class="tiny muted">${o.status.toUpperCase()}</span></div></div>
+      <div class="stepflow" style="flex-wrap:wrap">${steps.map((s,i)=>`<b class="${i<=cur&&cur>=0?'done':''}">${i+1}</b>${i<steps.length-1?`<i class="${i<cur?'done':''}"></i>`:''}`).join('')}</div>
+      <p class="small b center" id="ordStateLbl">${
+        {placed:'Waiting for confirmation…',confirmed:'Confirmed ✅',preparing:'Preparing…',ready:'Ready for pickup',onway:'Courier on the way 🚲',delivered:'Delivered ✅',cancelled:'Cancelled'}[o.status]||''}</p>
+      ${o.items.map(i=>`<div class="rbig"><span>${i.n} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}
+      <div class="rbig"><span>Delivery fee</span><span>${o.fees.deliv?fmt(o.fees.deliv):'Free'}</span></div>
+      <div class="rbig"><span>Service fee</span><span>${fmt(o.fees.svc)}</span></div>
+      <div class="rbig tot"><span>Total</span><span>${fmt(o.total)}</span></div>
+      ${o.courier?`<div class="offer-row" style="margin-top:10px"><div class="av">🚲</div>
+        <div class="grow"><h5 class="small b">${esc(o.courier.name)}</h5><p class="tiny muted">★ ${o.courier.rate} • ${o.courier.vehicle} courier </p></div>
+        <button class="abtn" id="ordCall"><svg class="ic sm"><use href="#i-phone"/></svg>Call</button></div>`:''}
+      <div class="row" style="gap:10px;margin-top:12px">
+        ${o.status==='delivered'?'<button class="btn yellow grow" id="ordRate">⭐ Rate order</button>':''}
+        ${canCancel?'<button class="btn danger grow" id="ordCancel">Cancel order</button>':''}
+        <button class="btn ghost" id="ordClose">Close</button></div>`;
+    $('ordClose').onclick=()=>UI.closeSheet('sh-order');
+    $('ordCall')&&($('ordCall').onclick=()=>DIALOGS.call({name:o.courier.name,color:'#7CC0FF'}));
+    $('ordCancel')&&($('ordCancel').onclick=()=>{
+      o.status='cancelled';saveDB();UI.closeSheet('sh-order');UI.toast('Order cancelled','err');this.renderSheet(o);});
+    $('ordRate')&&($('ordRate').onclick=()=>starRate('Rate your order',v=>{
+      o.rating=v;saveDB();GAME.award(5,'order review');UI.toast('Dhanyabad! Review saved ⭐');}));
+  }
+};
+
+/* ============================================================
+   FOOD — restaurants & menus
+   ============================================================ */
+const FOOD={
+  q:'',cuisine:null,
+  init(){
+    $('foodSearch').oninput=debounce(()=>this.render(),300);
+    $('restCartBar').onclick=()=>this.cart();
+  },
+  open(){UI.show('scr-food');this.render();},
+  render(){
+    const cuis=[...new Set(RESTAURANTS.map(r=>r.cuisine))];
+    $('foodCuisines').innerHTML=`<span class="cat-chip ${!this.cuisine?'on':''}" data-c="">All</span>`+
+      cuis.map(c=>`<span class="cat-chip ${this.cuisine===c?'on':''}" data-c="${c}">${BIZ_ICON(c)} ${c}</span>`).join('');
+    $$('#foodCuisines .cat-chip').forEach(c=>c.onclick=()=>{this.cuisine=c.dataset.c||null;this.render();});
+    const q=this.q.toLowerCase();
+    const list=RESTAURANTS.filter(r=>(!this.cuisine||r.cuisine===this.cuisine)&&
+      (!q||r.name.toLowerCase().includes(q)||r.cuisine.toLowerCase().includes(q)||r.menu.some(m=>m.n.toLowerCase().includes(q))));
+    $('foodEmpty').style.display=list.length?'none':'';
+    $('foodList').innerHTML=list.map(r=>{
+      const d=AREA.dist(r.lat,r.lng);
+      return `<div class="bizcard" data-r="${r.id}">
+        <div class="bpic" style="background:#FFE9B8">${BIZ_ICON(r.cuisine)}</div>
+        <div class="grow"><h4>${esc(r.name.replace('',''))} </h4>
+        <p class="tiny muted">${esc(r.cuisine)} • ★ ${r.rating} • ${(d).toFixed(1)} km • ${esc(r.hrs)}</p>
+        <p class="tiny muted">🛵 delivery ${fmt(r.fee)} • ${r.menu.length} items</p></div></div>`;}).join('');
+    $$('#foodList .bizcard').forEach(c=>c.onclick=()=>this.openRest(c.dataset.r));
+  },
+  openRest(id){
+    const r=RESTAURANTS.find(x=>x.id===id);if(!r)return;
+    $('restTitle').textContent=r.name.replace('','');
+    const d=AREA.dist(r.lat,r.lng);
+    $('restInfo').innerHTML=`<div class="row"><div class="lic yellow" style="font-size:26px">${BIZ_ICON(r.cuisine)}</div>
+      <div class="grow"><h4 class="b">${esc(r.cuisine)} </h4>
+      <p class="tiny muted">★ ${r.rating} • ${esc(r.hrs)} • ${(d).toFixed(1)} km • 🛵 ${fmt(r.fee)}</p></div>
+      <button class="sm btn ghost" id="restMap">Map</button></div>`;
+    $('restMap').onclick=()=>{UI.hide('scr-rest');MAP.fly({lat:r.lat,lng:r.lng},15);UI.toast('Showing on map');};
+    $('restMenu').innerHTML=r.menu.map(m=>`
+      <div class="menuitem"><span class="vegdot ${m.veg?'':'non'}"></span>
+      <div class="grow"><h5>${esc(m.n)}</h5><p>${esc(m.d||'')}</p><p class="b" style="color:#0AA863">${fmt(priceOf(r,m))}${DB.business.edits?.[r.id]?.[m.id]!=null?' ':''}</p></div>
+      <button class="qbtn" data-minus="${m.id}">−</button><span class="b" id="q_${m.id}">${(CART.items.find(i=>i.id===m.id)||{}).q||0}</span>
+      <button class="qbtn y" data-plus="${m.id}">+</button></div>`).join('');
+    $$('#restMenu [data-plus]').forEach(b=>b.onclick=()=>{CART.add(r,r.menu.find(m=>m.id===b.dataset.plus),'food');b.previousElementSibling.previousElementSibling.textContent=(CART.items.find(i=>i.id===b.dataset.plus)||{}).q||0;});
+    $$('#restMenu [data-minus]').forEach(b=>b.onclick=()=>{CART.q(b.dataset.minus,-1);b.nextElementSibling.textContent=(CART.items.find(i=>i.id===b.dataset.minus)||{}).q||0;});
+    UI.show('scr-rest');CART.paint(r,'food');
+  },
+  cart(){
+    if(!CART.items.length)return;
+    const r=CART.biz;
+    $('cartBody').innerHTML=`
+      <h3>Your cart — ${esc(r.name.replace('',''))}</h3>
+      <div id="cartRows">${CART.items.map(i=>`
+        <div class="menuitem"><div class="grow"><h5>${esc(i.n)}</h5><p>${fmt(i.p)} each</p></div>
+        <button class="qbtn" data-cm="${i.id}">−</button><span class="b">${i.q}</span><button class="qbtn" data-cp="${i.id}">+</button>
+        <span class="mp">${fmt(i.p*i.q)}</span></div>`).join('')}</div>
+      <div class="sect">Delivery mode</div>
+      <div class="chiprow" id="cartMode"><span class="tag on" data-m="delivery">🛵 Deliver to me</span><span class="tag" data-m="pickup">🏪 Pickup myself</span></div>
+      <div class="locrow" id="cartAddr"><div class="lic yellow"><svg class="ic"><use href="#i-pin"/></svg></div>
+        <div class="grow"><h5 id="cartAddrName">Deliver to my location</h5><p>${esc(nearName(S.userPos.lat,S.userPos.lng))}</p></div>
+        <span class="tiny b" style="color:var(--blue)">CHANGE</span></div>
+      <div class="sect">Payment</div>
+      <div class="chiprow" id="cartPay"><span class="tag on" data-p="Cash on delivery">💵 Cash</span><span class="tag" data-p="Wallet">👛 Wallet ${fmt(DB.wallet)}</span><span class="tag" data-p="eSewa">📲 eSewa</span><span class="tag" data-p="Khalti">🟢 Khalti</span></div>
+      <div class="receipt" style="margin:10px 0">
+        <div class="rbig"><span>Items</span><span>${fmt(CART.itemsTotal())}</span></div>
+        <div class="rbig"><span>Delivery fee</span><span id="cbDeliv">${fmt(r.fee)}</span></div>
+        <div class="rbig"><span>Service fee</span><span>${fmt(Math.max(20,Math.round(CART.itemsTotal()*0.1)))}</span></div>
+        <div class="rbig tot"><span>Total</span><span id="cbTotal"></span></div></div>
+      <button class="btn yellow" id="cartGo">Place order — pay on delivery/app</button>
+      <button class="btn ghost" data-dlg-close style="margin-top:8px">Keep browsing</button>`;
+    UI.dialog('dlg-cart');
+    const calc=()=>{
+      const mode=$$('#cartMode .tag.on')[0].dataset.m;
+      const deliv=mode==='delivery'?r.fee:0;
+      const svc=Math.max(20,Math.round(CART.itemsTotal()*0.1));
+      $('cbDeliv').textContent=deliv?fmt(deliv):'Free';
+      $('cbTotal').textContent=fmt(CART.itemsTotal()+deliv+svc);};
+    calc();
+    $$('#cartRows [data-cp]').forEach(b=>b.onclick=()=>{CART.q(b.dataset.cp,1);this.openRest(r.id);this.cart();});
+    $$('#cartRows [data-cm]').forEach(b=>b.onclick=()=>{CART.q(b.dataset.cm,-1);if(!CART.items.length){UI.closeDialog();CART.paint(r,'food');return;}this.openRest(r.id);this.cart();});
+    $$('#cartMode .tag').forEach(t=>t.onclick=()=>{
+      $$('#cartMode .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');calc();});
+    $$('#cartPay .tag').forEach(t=>t.onclick=()=>{
+      $$('#cartPay .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');});
+    $('cartAddr').onclick=()=>{
+      UI.closeDialog();S.pickOnMap={label:'delivery address',cb:async(p,latlng)=>{
+        if(!needArea(latlng.lat,latlng.lng,p.name))return;
+        CART.addr={name:p.name,detail:p.detail,lat:latlng.lat,lng:latlng.lng};
+        UI.show('scr-rest');this.cart();}};
+      S.planningMode=true;$('backChip').classList.add('show');UI.toast('Tap the map to set the delivery address');};
+    $('cartGo').onclick=()=>{
+      const mode=$$('#cartMode .tag.on')[0].dataset.m;
+      const pay=$$('#cartPay .tag.on')[0].dataset.p;
+      const addr=mode==='delivery'?(CART.addr||{name:'My location',lat:S.userPos.lat,lng:S.userPos.lng}):null;
+      if(mode==='delivery'&&!needArea(addr.lat,addr.lng,addr.name))return;
+      const deliv=mode==='delivery'?r.fee:0;
+      const svc=Math.max(20,Math.round(CART.itemsTotal()*0.1));
+      const o={id:uid(),type:'food',bizId:r.id,bizName:r.name,demo:true,
+        items:JSON.parse(JSON.stringify(CART.items)),itemTotal:CART.itemsTotal(),
+        fees:{deliv,svc},total:CART.itemsTotal()+deliv+svc,mode,pay,
+        addr,bizLat:r.lat,bizLng:r.lng,status:'placed',ts:Date.now(),courier:null,rating:0};
+      if(pay==='Wallet'){if(DB.wallet<o.total){UI.toast('Not enough wallet balance — pay cash','err');return;}
+        DB.wallet-=o.total;DB.tx.unshift({id:uid(),t:'Food order — '+r.name,a:-o.total,d:Date.now(),ic:'i-food'||'i-tag'});}
+      CART.clear();UI.closeDialog();UI.hide('scr-rest');
+      ORDERS.place(o);
+    };
+  }
+};
+
+/* ============================================================
+   SHOPS — local shopping marketplace
+   ============================================================ */
+const SHOPS={
+  type:null,
+  init(){$('shopCartBar').onclick=()=>this.checkout();},
+  open(){UI.show('scr-shops');this.render();},
+  render(){
+    const types=[...new Set(SHOPS_DEMO.map(s=>s.type))];
+    $('shopTypes').innerHTML=`<span class="cat-chip ${!this.type?'on':''}" data-t="">All</span>`+
+      types.map(t=>`<span class="cat-chip ${this.type===t?'on':''}" data-t="${t}">${BIZ_ICON(t)} ${t}</span>`).join('');
+    $$('#shopTypes .cat-chip').forEach(c=>c.onclick=()=>{this.type=c.dataset.t||null;this.render();});
+    const list=SHOPS_DEMO.filter(s=>!this.type||s.type===this.type);
+    $('shopList').innerHTML=list.map(s=>{
+      const d=AREA.dist(s.lat,s.lng);
+      return `<div class="bizcard" data-s="${s.id}">
+        <div class="bpic" style="background:#E5F2FF">${BIZ_ICON(s.type)}</div>
+        <div class="grow"><h4>${esc(s.name.replace('',''))} </h4>
+        <p class="tiny muted">${esc(s.type)} • ★ ${s.rating} • ${(d).toFixed(1)} km • ${esc(s.hrs)}</p>
+        <p class="tiny muted">${s.products.length} products • 🛵 delivery available</p></div></div>`;}).join('');
+    $$('#shopList .bizcard').forEach(c=>c.onclick=()=>this.openShop(c.dataset.s));
+  },
+  openShop(id){
+    const s=SHOPS_DEMO.find(x=>x.id===id);if(!s)return;
+    $('shopTitle').textContent=s.name.replace('','');
+    const d=AREA.dist(s.lat,s.lng);
+    $('shopInfo').innerHTML=`<div class="row"><div class="lic yellow" style="font-size:26px">${BIZ_ICON(s.type)}</div>
+      <div class="grow"><h4 class="b">${esc(s.type)} </h4>
+      <p class="tiny muted">★ ${s.rating} • ${esc(s.hrs)} • ${(d).toFixed(1)} km</p></div>
+      <button class="sm btn ghost" id="shopMap">Map</button></div>`;
+    $('shopMap').onclick=()=>{UI.hide('scr-shop');MAP.fly({lat:s.lat,lng:s.lng},15);UI.toast('Showing on map');};
+    $('shopProducts').innerHTML=s.products.map(p=>`
+      <div class="menuitem"><div class="grow"><h5>${esc(p.n)}</h5><p>per ${p.u}</p><p class="b" style="color:#0AA863">${fmt(priceOf(s,p))}${DB.business.edits?.[s.id]?.[p.id]!=null?' ':''}</p></div>
+      <button class="qbtn" data-sm="${p.id}">−</button><span class="b" id="sq_${p.id}">${(CART.items.find(i=>i.id===p.id)||{}).q||0}</span>
+      <button class="qbtn y" data-sp="${p.id}">+</button></div>`).join('');
+    $$('#shopProducts [data-sp]').forEach(b=>b.onclick=()=>{CART.add(s,s.products.find(m=>m.id===b.dataset.sp),'shop');b.previousElementSibling.previousElementSibling.textContent=(CART.items.find(i=>i.id===b.dataset.sp)||{}).q||0;});
+    $$('#shopProducts [data-sm]').forEach(b=>b.onclick=()=>{CART.q(b.dataset.sm,-1);b.nextElementSibling.textContent=(CART.items.find(i=>i.id===b.dataset.sm)||{}).q||0;});
+    UI.show('scr-shop');CART.paint(s,'shop');
+  },
+  checkout(){
+    if(!CART.items.length)return;
+    const s=CART.biz;
+    const dist=hav(S.userPos.lat,S.userPos.lng,s.lat,s.lng);
+    $('cartBody').innerHTML=`
+      <h3>Checkout — ${esc(s.name.replace('',''))}</h3>
+      <div id="cartRows">${CART.items.map(i=>`
+        <div class="menuitem"><div class="grow"><h5>${esc(i.n)}</h5><p>${fmt(i.p)} each</p></div>
+        <button class="qbtn" data-cm="${i.id}">−</button><span class="b">${i.q}</span><button class="qbtn" data-cp="${i.id}">+</button>
+        <span class="mp">${fmt(i.p*i.q)}</span></div>`).join('')}</div>
+      <div class="sect">How do you want it?</div>
+      <div class="chiprow" id="cartMode"><span class="tag on" data-m="delivery">🛵 Home delivery</span><span class="tag" data-m="pickup">🏪 Store pickup</span></div>
+      <div class="locrow" id="cartAddr"><div class="lic yellow"><svg class="ic"><use href="#i-pin"/></svg></div>
+        <div class="grow"><h5 id="cartAddrName">Deliver to my location</h5><p>${esc(nearName(S.userPos.lat,S.userPos.lng))}</p></div>
+        <span class="tiny b" style="color:var(--blue)">CHANGE</span></div>
+      <div class="sect">Payment</div>
+      <div class="chiprow" id="cartPay"><span class="tag on" data-p="Cash on delivery">💵 Cash</span><span class="tag" data-p="Wallet">👛 Wallet ${fmt(DB.wallet)}</span><span class="tag" data-p="eSewa">📲 eSewa</span><span class="tag" data-p="Khalti">🟢 Khalti</span></div>
+      <div class="receipt" style="margin:10px 0">
+        <div class="rbig"><span>Items</span><span>${fmt(CART.itemsTotal())}</span></div>
+        <div class="rbig"><span>Courier fee (Rs. 70/km)</span><span id="cbDeliv"></span></div>
+        <div class="rbig tot"><span>Total</span><span id="cbTotal"></span></div></div>
+      <p class="tiny muted">Courier fee follows the standard cycle-courier rate. Product cost is shown separately on the courier's receipt.</p>
+      <button class="btn yellow" id="cartGo">Place order</button>
+      <button class="btn ghost" data-dlg-close style="margin-top:8px">Keep shopping</button>`;
+    UI.dialog('dlg-cart');
+    const calc=()=>{
+      const mode=$$('#cartMode .tag.on')[0].dataset.m;
+      const q=ERRAND.quote(dist,{weight:Math.min(CART.count()*1.2,26)});
+      const deliv=mode==='delivery'?q.total:0;
+      $('cbDeliv').textContent=deliv?fmt(deliv):'—';
+      $('cbTotal').textContent=fmt(CART.itemsTotal()+deliv);};
+    calc();
+    $$('#cartRows [data-cp]').forEach(b=>b.onclick=()=>{CART.q(b.dataset.cp,1);this.openShop(s.id);this.checkout();});
+    $$('#cartRows [data-cm]').forEach(b=>b.onclick=()=>{CART.q(b.dataset.cm,-1);if(!CART.items.length){UI.closeDialog();CART.paint(s,'shop');return;}this.openShop(s.id);this.checkout();});
+    $$('#cartMode .tag').forEach(t=>t.onclick=()=>$$('#cartMode .tag').forEach(x=>{x.classList.toggle('on',x===t);calc();}));
+    $$('#cartPay .tag').forEach(t=>t.onclick=()=>$$('#cartPay .tag').forEach(x=>x.classList.toggle('on',x===t)));
+    $('cartAddr').onclick=()=>{
+      UI.closeDialog();S.pickOnMap={label:'delivery address',cb:async(p,latlng)=>{
+        if(!needArea(latlng.lat,latlng.lng,p.name))return;
+        CART.addr={name:p.name,detail:p.detail,lat:latlng.lat,lng:latlng.lng};
+        UI.show('scr-shop');this.checkout();}};
+      S.planningMode=true;$('backChip').classList.add('show');UI.toast('Tap the map to set the delivery address');};
+    $('cartGo').onclick=()=>{
+      const mode=$$('#cartMode .tag.on')[0].dataset.m;
+      const pay=$$('#cartPay .tag.on')[0].dataset.p;
+      const addr=mode==='delivery'?(CART.addr||{name:'My location',lat:S.userPos.lat,lng:S.userPos.lng}):null;
+      if(mode==='delivery'&&!needArea(addr.lat,addr.lng,addr.name))return;
+      const q=ERRAND.quote(dist,{weight:Math.min(CART.count()*1.2,26)});
+      const deliv=mode==='delivery'?q.total:0;
+      const o={id:uid(),type:'shop',bizId:s.id,bizName:s.name,demo:true,
+        items:JSON.parse(JSON.stringify(CART.items)),itemTotal:CART.itemsTotal(),
+        fees:{deliv,svc:0},total:CART.itemsTotal()+deliv,mode,pay,
+        addr,bizLat:s.lat,bizLng:s.lng,status:'placed',ts:Date.now(),courier:null,rating:0};
+      if(pay==='Wallet'){if(DB.wallet<o.total){UI.toast('Not enough wallet balance — pay cash','err');return;}
+        DB.wallet-=o.total;DB.tx.unshift({id:uid(),t:'Shop order — '+s.name,a:-o.total,d:Date.now(),ic:'i-store'});}
+      CART.clear();UI.closeDialog();UI.hide('scr-shop');
+      ORDERS.place(o);
+    };
+  }
+};
+
+/* ============================================================
+   BIZ — demo business dashboard (adopt & manage a partner)
+   ============================================================ */
+const BIZ={
+  init(){},
+  open(){UI.show('scr-business');this.render();},
+  allBiz(){return[...RESTAURANTS.map(r=>({...r,kind:'food'})),...SHOPS_DEMO.map(s=>({...s,kind:'shop'}))];},
+  render(){
+    const el=$('bizBody');
+    DB.business.edits=DB.business.edits||{};
+    if(!DB.business.owned){
+      el.innerHTML=`<div class="card"><h4 class="b">Claim a demo business</h4>
+        <p class="small muted">You can manage one of our labelled local partners: set prices, open/close, and handle incoming orders. A live build would give real verified businesses their own login.</p></div>
+        <div class="sect">Available demo businesses</div>
+        ${this.allBiz().map(b=>`<div class="bizcard" data-own="${b.id}" data-k="${b.kind}">
+          <div class="bpic" style="background:#FFE9B8">${BIZ_ICON(b.type||b.cuisine)}</div>
+          <div class="grow"><h4>${esc(b.name)}</h4><p class="tiny muted">${esc(b.type||b.cuisine)} • ★${b.rating}</p></div>
+          <button class="sm btn yellow">Manage</button></div>`).join('')}`;
+      $$('#bizBody [data-own]').forEach(c=>c.onclick=()=>{
+        DB.business.owned={id:c.dataset.own,kind:c.dataset.k};saveDB();SND.done();
+        UI.toast('You now manage this business');this.render();});
+      return;
+    }
+    const b=this.allBiz().find(x=>x.id===DB.business.owned.id);
+    if(!b){DB.business.owned=null;saveDB();return this.render();}
+    const items=b.kind==='food'?b.menu:b.products;
+    const orders=DB.orders.filter(o=>o.bizId===b.id&&!['delivered','cancelled'].includes(o.status));
+    const done=DB.orders.filter(o=>o.bizId===b.id&&o.status==='delivered');
+    el.innerHTML=`
+      <div class="card"><div class="row" style="justify-content:space-between">
+        <div><h4 class="b">${BIZ_ICON(b.type||b.cuisine)} ${esc(b.name)}</h4><p class="tiny muted">${esc(b.type||b.cuisine)} • ★${b.rating}</p></div>
+        <button class="btn sm ${DB.business.open?'green':'ghost'}" id="bizOpen">${DB.business.open?'OPEN':'CLOSED'}</button></div></div>
+      <div class="dstats" style="margin-top:10px">
+        <div class="statmini"><h3>${orders.length}</h3><small>Active orders</small></div>
+        <div class="statmini"><h3>${done.length}</h3><small>Completed</small></div>
+        <div class="statmini"><h3>${fmt(done.reduce((a,o)=>a+o.total,0))}</h3><small>Revenue</small></div></div>
+      <div class="sect">Incoming orders</div>
+      ${orders.length?orders.map(o=>`
+        <div class="jobcard"><div class="jtop"><h4>${o.mode==='pickup'?'🏪':'🛵'} ${o.items.map(i=>i.n+'×'+i.q).join(', ')}</h4><span class="jpay">${fmt(o.total)}</span></div>
+        <p class="tiny muted">${o.status.toUpperCase()} • ${esc(o.pay)} • ${new Date(o.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</p>
+        <div class="row" style="gap:8px;margin-top:8px">
+          ${o.status==='placed'?'<button class="btn sm yellow grow" data-adv="confirmed">Accept</button>':''}
+          ${o.status==='confirmed'?'<button class="btn sm yellow grow" data-adv="preparing">Start preparing</button>':''}
+          ${o.status==='preparing'?'<button class="btn sm green grow" data-adv="ready">Ready for pickup</button>':''}
+          <button class="btn sm danger" data-rej="1">Reject</button></div></div>`).join('')
+        :'<p class="small muted">No active orders right now.</p>'}
+      <div class="sect">${b.kind==='food'?'Menu prices':'Product prices'} — edit as owner</div>
+      ${items.map(it=>`<div class="menuitem"><div class="grow"><h5>${esc(it.n)}</h5><p>list price ${fmt(it.p)}${DB.business.edits[b.id]?.[it.id]!=null?' ':''}</p></div>
+        <button class="qbtn" data-edit="${it.id}">✏️</button></div>`).join('')}
+      <button class="btn ghost" id="bizLeave" style="margin-top:10px">Release this business</button>`;
+    $('bizOpen').onclick=()=>{DB.business.open=!DB.business.open;saveDB();this.render();
+      UI.toast(DB.business.open?'Store is OPEN — orders accepted':'Store closed — no new orders','err');};
+    $$('#bizBody [data-adv]').forEach(btn=>btn.onclick=()=>{
+      const o=DB.orders.find(x=>x.bizId===b.id&&!['delivered','cancelled'].includes(x.status));
+      if(o){o.status=btn.dataset.adv;saveDB();SND.tick();this.render();
+        UI.toast('Order '+o.status+' — customer sees this live');}});
+    $$('#bizBody [data-rej]').forEach(btn=>btn.onclick=()=>{
+      const o=DB.orders.find(x=>x.bizId===b.id&&!['delivered','cancelled'].includes(x.status));
+      if(o){o.status='cancelled';saveDB();this.render();UI.toast('Order rejected — customer notified','err');}});
+    $$('#bizBody [data-edit]').forEach(btn=>btn.onclick=async()=>{
+      const it=items.find(x=>x.id===btn.dataset.edit);
+      const v=await DIALOGS.form('Set your price',[{id:'bp',ph:'New price (Rs.)',type:'number',v:priceOf(b,it)}],'(Demo: affects the listing on this device only.)');
+      if(v&&+v.bp>0){DB.business.edits[b.id]=DB.business.edits[b.id]||{};
+        DB.business.edits[b.id][it.id]=+v.bp;saveDB();this.render();UI.toast('Price updated — customers see it live');}});
+    $('bizLeave').onclick=()=>{DB.business.owned=null;saveDB();this.render();};
+  }
+};
+</script>

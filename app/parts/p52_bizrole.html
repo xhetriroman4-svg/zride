@@ -1,0 +1,54 @@
+<!-- ===== PART 52 — v4.1: BUSINESS role entry + dashboard upgrades ================== -->
+<script>
+/* BIZ becomes a first-class ROLE: enter/leave wired into ROLES.
+   Existing BIZ.open() renders the manage screen; as a role the owner
+   lands directly on their business home (claim flow included). */
+(function(){
+  const _open=BIZ.open.bind(BIZ);
+  BIZ.open=function(){_open();};
+
+  BIZ.enter=function(){
+    S.role='business';
+    $('demoPill').classList.add('on');
+    DRAWER.render();UI.closeSheets();
+    MAP.fly(S.userPos,13);
+    _open();
+    if(!DB.business.owned)UI.toast('Claim your business to start receiving orders 🏪');
+  };
+  BIZ.leave=function(){
+    /* business mode has no background sim; just close its screen */
+    UI.hide('scr-business');
+    return true;
+  };
+
+  /* role badge label */
+  const _badge=()=>{try{$('roleBadge')&&($('roleBadge').textContent={rider:'RIDER MODE',driver:'DRIVER MODE',worker:'WORKER MODE',business:'BUSINESS MODE',responder:'RESPONDER MODE'}[S.role]||'RIDER MODE');}catch(e){}};
+  const _dr=DRAWER.render.bind(DRAWER);
+  DRAWER.render=function(){_dr();_badge();};
+
+  /* drawer: role switcher row replaces blind "switch to X mode" */
+  const _items=DRAWER.items.bind(DRAWER);
+  DRAWER.items=function(role){
+    const rows=_items(role);
+    const cur=DB.role||'rider';
+    const curDef=ROLES.DEFS[cur]||ROLES.DEFS.rider;
+    const nextRole=ROLES.list().find(r=>r!==cur)||'rider';
+    /* replace the built-in switch row with a role menu opener */
+    return rows.map(r=>{
+      if(r.id!=='switch')return r;
+      return {id:'rolemenu',ic:'i-power',t:'Switch role',s:'Currently '+curDef.t+' — view all modes'};
+    });
+  };
+  const _render=DRAWER.render.bind(DRAWER);
+  DRAWER.render=function(){
+    _render();
+    $$('#drawerNav [data-nav]').forEach(el=>{
+      if(el.dataset.nav==='rolemenu')el.onclick=()=>{
+        UI.drawer(false);
+        DIALOGS.generic('👤 Switch role',`<div id="roleMenuBody" class="rolemenu"></div>`);
+        ROLES.renderMenu();
+      };
+    });
+  };
+})();
+</script>

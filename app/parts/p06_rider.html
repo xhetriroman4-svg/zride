@@ -1,0 +1,596 @@
+<script>
+/* ============================================================
+   Driver network simulation (shared by rider & driver modes)
+   ============================================================ */
+const SIM={
+  _iv:null,
+  spawn(){
+    const kinds=['car','car','car','car','car','van','car','car'];
+    for(let i=0;i<16;i++){
+      const c=pick(CARS);
+      const near=rndPointNear(S.userPos,2.6);
+      S.drivers.push({id:uid(),name:pick(FIRST)+' '+pick(LAST)[0]+'.',car:c[0],kind:c[1],
+        plate:PLATE(),rate:rnd(4.5,5).toFixed(2),trips:rndi(120,3200),
+        lat:near.lat,lng:near.lng,brg:rnd(0,360),color:pick(AVATAR_COLORS),busy:false,tgt:null,pause:0});
+    }
+    this.paint();
+  },
+  paint(){if(S.role==='driver')return; S.drivers.forEach(d=>{if(!d.busy&&d.lat)MAP.carMarker(d);});},
+  start(){if(this._iv)return;this._iv=setInterval(()=>this.tick(),700);},
+  tick(){
+    if(S.role==='driver')return;
+    S.drivers.forEach(d=>{
+      if(d.busy)return;
+      if(!d.tgt){d.tgt=rndPointNear({lat:d.lat,lng:d.lng},rnd(0.4,0.9));}
+      const step=0.02*CFG.TIME_SCALE/60; // ~km per tick
+      const dTo=hav(d.lat,d.lng,d.tgt.lat,d.tgt.lng);
+      if(dTo<step*1.4){d.tgt=null;d.brg=rnd(0,360);}
+      else{const f=step/dTo;d.lat=lerp(d.lat,d.tgt.lat,f);d.lng=lerp(d.lng,d.tgt.lng,f);
+        d.brg=bearing(d.lat,d.lng,d.tgt.lat,d.tgt.lng);}
+      MAP.carMarker(d);
+    });
+  },
+  nearest(pos,kind){
+    let best=null,bd=1e9;
+    S.drivers.forEach(d=>{
+      if(d.busy)return;
+      if(kind==='van'||kind==='box'){if(d.kind!=='van')return;}
+      const dd=hav(pos.lat,pos.lng,d.lat,d.lng);
+      if(dd<bd){bd=dd;best=d;}
+    });
+    return best?{d:best,dist:bd}:null;
+  }
+};
+function rndPointNear(c,rKm){const a=rnd(0,Math.PI*2),r=rnd(0.05,rKm);
+  return {lat:c.lat+r/111*Math.sin(a),lng:c.lng+r/(111*Math.cos(d2r(c.lat)))*Math.cos(a)};}
+
+/* ============================================================
+   RIDER — planning & ordering
+   ============================================================ */
+const Rider={
+  searchFor:null, // pickup|dest|stop|save
+  init(){
+    // home sheet interactions
+    $('whereTo').onclick=()=>this.openSearch('dest');
+    $('qDelivery').onclick=()=>{this.openSearch('dest','delivery');};
+    $('qIntercity').onclick=()=>{this.openSearch('dest','intercity');};
+    $('qSchedule').onclick=()=>this.openScheduleDialog();
+    $('qPromos').onclick=()=>Screens.promos();
+    $('themeBtn').onclick=()=>UI.theme(!DB.settings.dark);
+    $('geoBtn').onclick=()=>{MAP.fly(S.userPos,14.5);};
+    $('backChip').onclick=()=>{S.planningMode=false;$('backChip').classList.remove('show');};
+    $('surgeChip').onclick=()=>UI.dialog('dlg-breakdown');
+    this.renderSavedChips();
+    // search screen
+    $('searchInput').oninput=debounce(()=>this.doSearch(),420);
+    $('searchInput').onkeydown=e=>{if(e.key==='Enter')this.doSearch();};
+    $('scr-search').addEventListener('click',e=>{
+      const res=e.target.closest('[data-res]');if(res){this.pickResult(JSON.parse(res.dataset.res));}
+    });
+    // plan sheet
+    $$('#routebar .rb-row[data-target]').forEach(r=>r.onclick=()=>this.openSearch(r.dataset.target));
+    $('addStopBtn').onclick=()=>this.openSearch('stop');
+    $('[data-rm="stop"]')?.addEventListener('click',e=>{e.stopPropagation();this.removeStop();});
+    $('orderBtn').onclick=()=>this.order();
+    $('payrow').onclick=()=>this.openPayDialog();
+    $('promoLine').onclick=()=>this.openPromoDialog();
+    $('breakdownBtn').onclick=()=>this.openBreakdown();
+    $('schedBtn2').onclick=()=>this.openScheduleDialog();
+    // trip sheet
+    $('btnChat').onclick=()=>this.openChat();
+    $('btnCall').onclick=()=>DIALOGS.call(S.trip?.driver);
+    $('btnCancelRide').onclick=()=>this.openCancel();
+    $('btnShareTrip').onclick=()=>this.shareTrip();
+    $('btnSOS').onclick=()=>DIALOGS.sos();
+    $('waitCancel').onclick=()=>this.openCancel(true);
+    // rating
+    this.rateStars=0;this.rateTag=null;this.tip=0;
+    $$('#starPick .ic').forEach(s=>s.onclick=()=>this.pickStars(+s.dataset.v));
+    $$('#rateTags .tag').forEach(t=>t.onclick=()=>{$$('#rateTags .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.rateTag=t.textContent;SND.tick();});
+    $$('#tipChips .tag').forEach(t=>t.onclick=()=>{
+      if(t.textContent==='Custom'){DIALOGS.form('Custom tip',[{id:'tipAmt',ph:'Amount (Rs.)',type:'number'}]).then(v=>{if(v&&+v.tipAmt>0){this.tip=+v.tipAmt;this.renderRateFooter();}});
+        return;}
+      $$('#tipChips .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+      this.tip=t.textContent==='No tip'?0:parseFloat(t.textContent.replace('Rs. ',''));this.renderRateFooter();});
+    $('rateSubmit').onclick=()=>this.submitRating();
+    $('rcptDone').onclick=()=>{UI.closeSheet('sh-receipt');this.goHome();};
+    $('rcptSupport').onclick=()=>DIALOGS.support();
+  },
+  /* ---- saved chips ---- */
+  renderSavedChips(){
+    const el=$('savedChips');const items=[];
+    if(DB.saved.home)items.push({l:'🏠 Home',p:DB.saved.home});
+    if(DB.saved.work)items.push({l:'💼 Work',p:DB.saved.work});
+    DB.customSaved.slice(0,2).forEach(s=>items.push({l:'📍 '+s.name,p:s}));
+    DB.recents.slice(0,3).forEach(r=>items.push({l:'🕒 '+r.name,p:r}));
+    el.innerHTML=items.map((it,i)=>`<span class="tag" data-i="${i}">${esc(it.l)}</span>`).join('')||'<span class="tag muted">Save Home & Work for one-tap rides</span>';
+    $$('span',el).forEach(s=>s.onclick=()=>{const it=items[+s.dataset.i];if(it)this.selectDest(it.p);});
+  },
+  /* ---- search ---- */
+  openSearch(mode,forcedClass){
+    this.searchFor=mode;if(forcedClass)S.forcedClass=forcedClass;
+    $('searchTitle').textContent=mode==='pickup'?'Set pickup point':mode==='stop'?'Add a stop':mode==='save'?'Search a place':'Where to?';
+    $('searchInput').value='';$('searchResults').innerHTML='';
+    $('searchRecents').style.display='';this.renderSearchSide();
+    UI.show('scr-search');$('searchInput').focus();
+    this.doSearch();
+  },
+  renderSearchSide(){
+    const sv=[];
+    if(DB.saved.home)sv.push({...DB.saved.home,tag:'🏠 Home'});
+    if(DB.saved.work)sv.push({...DB.saved.work,tag:'💼 Work'});
+    DB.customSaved.forEach(s=>sv.push({...s,tag:'📍 Saved'}));
+    $('searchSaved').innerHTML=sv.map(s=>resRow(s,s.tag,'i-heart')).join('')||'<p class="small muted" style="padding:8px">No saved places yet</p>';
+    $('searchRecent').innerHTML=DB.recents.map(r=>resRow(r,null,'i-clock')).join('')||'<p class="small muted" style="padding:8px">No recent searches</p>';
+    $('searchQuick').innerHTML=['Home','Work','Airport','Thamel','Durbar Marg','Kalanki'].map(q=>`<span class="tag" data-q="${q}">${q}</span>`).join('')+`<span class="tag" data-map="1">📍 On map</span>`;
+    $$('#searchQuick .tag').forEach(t=>t.onclick=async()=>{
+      if(t.dataset.map){UI.hide('scr-search');this.chooseOnMap();return;}
+      const q=t.dataset.q;
+      if(q==='Home'&&DB.saved.home)return this.pickResult(DB.saved.home);
+      if(q==='Work'&&DB.saved.work)return this.pickResult(DB.saved.work);
+      $('searchInput').value=q;this.doSearch();
+    });
+    function resRow(p,tag,icn){return `<div class="resrow" data-res='${esc(JSON.stringify(p))}'><div class="ric">${UI.ic(icn)}</div><div class="grow"><h4>${esc(p.name)}</h4><p>${esc(p.detail||'')}</p></div>${tag?`<span class="badge soft">${tag}</span>`:''}</div>`;}
+    $$('.resrow[data-res]').forEach(r=>r.onclick=()=>this.pickResult(JSON.parse(r.dataset.res)));
+  },
+  async doSearch(){
+    const q=$('searchInput').value.trim();
+    if(!q){$('searchResults').innerHTML='';$('searchRecents').style.display='';return;}
+    $('searchResults').innerHTML=`<div class="resrow"><span class="spin"></span><span class="muted small">Searching…</span></div>`;
+    const res=await GEO.search(q);
+    $('searchRecents').style.display='none';
+    $('searchResults').innerHTML=res.length?res.map(r=>
+      `<div class="resrow" data-res='${esc(JSON.stringify(r))}'><div class="ric">${UI.ic(r.icon||'i-pin')}</div><div class="grow"><h4>${esc(r.name)}</h4><p>${esc(r.detail||'')}</p></div></div>`).join('')
+      :'<div class="resrow muted">Nothing found — try "Airport", "Mall", "Legon"…</div>';
+    $$('#searchResults .resrow[data-res]').forEach(r=>r.onclick=()=>this.pickResult(JSON.parse(r.dataset.res)));
+  },
+  async pickResult(p){
+    UI.hide('scr-search');
+    if(this.searchFor==='save'){DB.customSaved.push({name:p.name,detail:p.detail,lat:p.lat,lng:p.lng});saveDB();Screens.saved();UI.toast('Place saved');return;}
+    if(this.searchFor==='pickup'){S.planned=S.planned||{};S.planned.pickup=p;await this.afterPointChange();}
+    else if(this.searchFor==='stop'){S.planned=S.planned||{};S.planned.stop=p;await this.afterPointChange();}
+    else{
+      S.planned=S.planned||{};S.planned.dest=p;
+      DB.recents=[p,...DB.recents.filter(r=>r.name!==p.name)].slice(0,8);saveDB();
+      if(!S.planned.pickup)S.planned.pickup={name:'My location',detail:'Current GPS position',lat:S.userPos.lat,lng:S.userPos.lng};
+      await this.afterPointChange();
+    }
+    this.renderSavedChips();
+  },
+  chooseOnMap(){
+    S.planningMode=true;$('backChip').classList.add('show');
+    UI.toast('Tap the map to set the location');
+    MAP.fly(S.userPos,14);
+  },
+  async setPickup(latlng){
+    $('backChip').classList.remove('show');
+    UI.toast('Getting address…');
+    const p=await GEO.reverse(latlng.lat,latlng.lng);
+    if(this.searchFor==='pickup'||!S.planned?.dest){S.planned=S.planned||{};S.planned.pickup=p;
+      if(!S.planned.dest){MAP.setPickup(latlng);this.openPlanSheet();return;}}
+    else{S.planned=S.planned||{};S.planned.dest=p;
+      DB.recents=[p,...DB.recents.filter(r=>r.name!==p.name)].slice(0,8);saveDB();}
+    await this.afterPointChange();
+  },
+  removeStop(){S.planned.stop=null;this.afterPointChange();},
+  async afterPointChange(){
+    const P=S.planned;
+    if(!P||!P.dest){this.openPlanSheet();return;}
+    if(!P.pickup)P.pickup={name:'My location',detail:'Current GPS position',lat:S.userPos.lat,lng:S.userPos.lng};
+    const pts=[[P.pickup.lat,P.pickup.lng]];
+    if(P.stop)pts.push([P.stop.lat,P.stop.lng]);
+    pts.push([P.dest.lat,P.dest.lng]);
+    $('rbDest').textContent=P.dest.name;$('rbPickup').textContent=P.pickup.name;
+    if(P.stop){$('rbStopRow').style.display='';$('rbStop').textContent=P.stop.name;$('addStopBtn').style.display='none';}
+    else{$('rbStopRow').style.display='none';$('addStopBtn').style.display='';}
+    MAP.setPickup([P.pickup.lat,P.pickup.lng]);MAP.setDest([P.dest.lat,P.dest.lng]);
+    if(P.stop)MAP.setStop([P.stop.lat,P.stop.lng]);else if(MAP.stopMk&&MAP.stopMk._icon)MAP.stopMk._icon.style.display='none';
+    UI.toast('Calculating route…');
+    const meta=await GEO.route(pts);
+    P.coords=meta.coords;P.distKm=meta.distKm;P.durMin=meta.durMin;P.real=meta.real;
+    P.surge=Pricing.surge();
+    P.agreedFare=null;P.haggle=null;P.pool=null; // route changed — old offers/quotes no longer valid
+    if(!P.classId)P.classId=S.forcedClass||(meta.distKm>50?'intercity':'economy');
+    S.forcedClass=null;
+    if(P.classId==='intercity'&&P.distKm<50)P.classId='comfort';
+    MAP.drawRoute(P.coords);MAP.fitRoute(P.coords);
+    this.renderPlanSheet();
+  },
+  renderPlanSheet(){
+    const P=S.planned;if(!P)return;
+    const distKm=P.distKm,durMin=P.durMin;
+    $('tmDist').textContent=distKm.toFixed(1)+' km';
+    $('tmDur').textContent=Math.round(durMin)+' min';
+    const arr=new Date(Date.now()+durMin*60000);
+    $('tmArrive').textContent=`${String(arr.getHours()).padStart(2,'0')}:${String(arr.getMinutes()).padStart(2,'0')}`;
+    const sc=$('surgeChip');
+    if(P.surge>1.02){sc.style.display='';sc.innerHTML=`🔥 High demand ×${P.surge.toFixed(1)}`;}else sc.style.display='none';
+    $('deliveryFields').style.display=P.classId==='delivery'?'':'none';
+    // class cards
+    const row=$('classRow');const vis=P.distKm>45?CLASSES:CLASSES.filter(c=>!c.intercity);
+    row.innerHTML=vis.map(c=>{
+      const f=Pricing.calc(c.id,P,P.surge);
+      const eta=rndi(2,7);
+      return `<div class="ccard ${c.id===P.classId?'on':''}" data-cls="${c.id}">
+        ${c.best?'<span class="best">POPULAR</span>':''}
+        <div class="ctop"><div class="cico">${UI.ic(c.icon)}</div><div><h4>${c.name}</h4><div class="eta">🚗 ${eta} min away</div></div></div>
+        <div class="cap">${UI.ic('i-user','xs')}${c.seats||'—'} seats</div>
+        <div class="desc">${c.desc}</div>
+        <div class="price">${fmt(f.total)}${c.id!=='economy'&&c.id==='comfort'?'':''}</div>
+      </div>`;}).join('');
+    $$('#classRow .ccard').forEach(c=>c.onclick=()=>{S.planned.classId=c.dataset.cls;S.activePromo=null;S.planned.agreedFare=null;S.planned.pool=null;$('promoLabel').textContent='Use a promo code';$('promoLine').classList.add('off');this.renderPlanSheet();SND.tick();});
+    // intercity fixed-route shortcuts (destinations outside the service area are allowed)
+    const ir=$('icRoutes');
+    if(P.classId==='intercity'){
+      ir.style.display='';
+      ir.innerHTML=CFG.INTERCITY.map((r,i)=>`<span class="cat-chip ${P.dest&&P.dest.name===r.name?'on':''}" data-ic="${i}">🛣️ ${r.name} • ${fmt(r.fare)}</span>`).join('');
+      $$('#icRoutes .cat-chip').forEach(c=>c.onclick=()=>{
+        const r=CFG.INTERCITY[+c.dataset.ic];
+        P.dest={name:r.name,detail:'Intercity route from Kathmandu',lat:r.lat,lng:r.lng};
+        P.distKm=r.km;P.durMin=r.dur;P.real=false;
+        P.coords=GEO.fallbackRoute([[P.pickup.lat,P.pickup.lng],[r.lat,r.lng]]).coords;
+        MAP.drawRoute(P.coords);MAP.fitRoute(P.coords);
+        this.renderPlanSheet();SND.tick();});
+    }else ir.style.display='none';
+    this.renderFareFooter();
+    UI.openSheet('sh-plan');
+    this.updateMapBottomPad();
+  },
+  renderFareFooter(){
+    const P=S.planned;if(!P)return;
+    let f=Pricing.calc(P.classId,P,P.surge);
+    if(P.pool){ // pooled per-seat fare
+      f={total:P.pool.perSeat,disc:0,plusDisc:0,lines:[{l:`Pool seat — split with ${P.pool.riders.length} rider${P.pool.riders.length>1?'s':''}`,a:P.pool.perSeat}]};
+      $('fareLbl').textContent='Per-seat pool fare';
+    }else if(P.agreedFare){ // negotiated fare from Name-Your-Fare
+      f={total:P.agreedFare,disc:0,plusDisc:0,lines:[{l:'Your offered fare — driver accepted',a:P.agreedFare}]};
+      $('fareLbl').textContent='Your offered fare';
+    }else{
+      if(PERKS.plusActive()){const d=Math.min(Math.round(f.total*0.10),150);
+        if(d>0){f={...f,total:f.total-d,plusDisc:d,lines:[...f.lines,{l:'Zride Plus −10%',a:-d}]};}}
+      $('fareLbl').textContent='Upfront fare';
+    }
+    $('fareTotal').textContent=fmt(f.total);
+    const pmn={cash:'Cash',card:DB.cards[0]?'Card '+DB.cards[0].num.slice(-4):'Card',wallet:'Wallet • '+fmt(DB.wallet)}[DB.pm];
+    $('payLabel').textContent=pmn;
+    if(S.activePromo){$('promoLabel').textContent=`🎟 ${S.activePromo} applied — saved ${fmt(f.disc)}`;$('promoLine').classList.remove('off');}
+    else{$('promoLabel').textContent='Use a promo code';$('promoLine').classList.add('off');}
+    this._lastFare=f;
+  },
+  updateMapBottomPad(){requestAnimationFrame(()=>UI._mapBottom());},
+  openPlanSheet(){ // show plan shell without destination yet
+    const P=S.planned;
+    $('rbPickup').textContent=P?.pickup?.name||'My location';
+    $('rbDest').textContent=P?.dest?.name||'Where to?';
+    if(P?.stop){$('rbStopRow').style.display='';$('rbStop').textContent=P.stop.name;}
+    $('tmDist').textContent='—';$('tmDur').textContent='—';$('tmArrive').textContent='—';
+    $('classRow').innerHTML='';$('fareTotal').textContent='—';
+    $('deliveryFields').style.display='none';
+    UI.openSheet('sh-plan');this.updateMapBottomPad();
+  },
+  /* ---- dialogs ---- */
+  openPayDialog(){
+    const box=$('payMethods');
+    const items=[
+      {id:'cash',t:'Cash',s:'Pay the driver directly',ic:'i-cash'},
+      {id:'wallet',t:'Zride Wallet',s:'Balance '+fmt(DB.wallet),ic:'i-wallet'},
+      ...DB.cards.map((c,i)=>({id:'card:'+i,t:`${c.brand} ${c.num.slice(-4)}`,s:'Expires '+c.exp,ic:'i-card'}))
+    ];
+    const cur=DB.pm.startsWith('card')?DB.pm:DB.pm;
+    box.innerHTML=items.map(it=>{
+      const on=cur===it.id;
+      return `<div class="lrow" data-pm="${it.id}" style="cursor:pointer"><div class="lic">${UI.ic(it.ic)}</div>
+        <div class="grow"><h4>${it.t}</h4><p>${it.s}</p></div>${on?'<span class="tag on">Selected</span>':''}</div>`;
+    }).join('');
+    $$('#payMethods .lrow').forEach(r=>r.onclick=()=>{
+      DB.pm=r.dataset.pm;saveDB();UI.closeDialog();this.renderFareFooter();UI.toast('Payment method updated');
+      if(DB.pm==='wallet'&&DB.wallet<100)UI.toast('Low wallet balance — consider topping up','err');
+    });
+    $('payAddCard').onclick=()=>{UI.closeDialog();DIALOGS.addCard(()=>this.renderFareFooter());};
+    UI.dialog('dlg-pay');
+  },
+  openPromoDialog(){
+    $('dlgPromoAvail').innerHTML='<div class="sect" style="margin-top:2px">Available codes</div>'+DB.promos.map(c=>
+      `<div class="lrow" data-code="${c}"><div class="lic yellow">${UI.ic('i-tag')}</div><div class="grow"><h4>${c}</h4><p>${PROMOS[c].label}</p></div></div>`).join('')||'<p class="small muted">No codes yet — see Promotions tab</p>';
+    $$('#dlgPromoAvail .lrow').forEach(r=>r.onclick=()=>{$('dlgPromoInput').value=r.dataset.code;});
+    $('dlgPromoInput').value=S.activePromo||'';
+    $('dlgPromoClear').style.display=S.activePromo?'':'none';
+    $('dlgPromoClear').onclick=()=>{S.activePromo=null;this.renderFareFooter();UI.closeDialog();UI.toast('Promo removed');};
+    $('dlgPromoApply').onclick=()=>{
+      const c=$('dlgPromoInput').value.trim().toUpperCase();
+      if(!c){UI.closeDialog();return;}
+      const pr=PROMOS[c];
+      if(!pr){UI.toast('Invalid or expired code','err');return;}
+      if(!DB.promos.includes(c)&&c!=='ZRIDE25')DB.promos.push(c);
+      const f=Pricing.calc(S.planned.classId,S.planned,S.planned.surge);
+      if(f.total<pr.min){UI.toast(`Requires minimum fare ${fmt(pr.min)}`,'err');return;}
+      S.activePromo=c;saveDB();this.renderFareFooter();UI.closeDialog();SND.done();
+      UI.toast('Promo applied — you saved '+fmt(Pricing.calc(S.planned.classId,S.planned,S.planned.surge).disc));
+    };
+    UI.dialog('dlg-promo');
+  },
+  openBreakdown(){
+    const P=S.planned;if(!P){UI.toast('Set a destination first','err');return;}
+    const f=Pricing.calc(P.classId,P,P.surge);
+    $('breakdownBody').innerHTML=f.lines.map(l=>
+      `<div class="rbig"><span>${l.l}</span><span style="color:${l.a<0?'var(--green)':'inherit'}">${l.a<0?'−':''}${fmt(Math.abs(l.a))}</span></div>`).join('')+
+      `<div class="rbig tot"><span>Total upfront</span><span>${fmt(f.total)}</span></div>
+       <p class="tiny muted" style="margin-top:8px">Price is locked at order time. Waiting time after driver arrival: 3 min free, then Rs. 5/min. Tolls extra.</p>`;
+    UI.dialog('dlg-breakdown');
+  },
+  openScheduleDialog(){
+    const d=new Date(Date.now()+3600e3);
+    $('schedDate').value=d.toISOString().slice(0,10);
+    $('schedTime').value=String(d.getHours()).padStart(2,'0')+':00';
+    $('schedSave').onclick=()=>{
+      const dt=$('schedDate').value+' '+$('schedTime').value;
+      if(!S.planned?.dest){UI.closeDialog();UI.toast('Set a destination first','err');return;}
+      const f=this._lastFare||Pricing.calc(S.planned.classId,S.planned,S.planned.surge);
+      DB.scheduled.push({id:uid(),when:dt,pickup:S.planned.pickup.name,dest:S.planned.dest.name,
+        from:S.planned.pickup,to:S.planned.dest,cls:S.planned.classId,fare:f.total,stop:S.planned.stop});
+      saveDB();UI.closeDialog();UI.toast('Ride scheduled for '+dt);SND.ping();this.renderSavedChips();
+    };
+    UI.dialog('dlg-schedule');
+  },
+  /* ---- ordering ---- */
+  order(){
+    const P=S.planned;if(!P?.dest||!P.coords){UI.toast('Set pickup & destination first','err');return;}
+    // Kathmandu-only service boundary (intercity destinations exempt)
+    if(!needArea(P.pickup.lat,P.pickup.lng,P.pickup.name))return;
+    if(P.classId!=='intercity'&&!needArea(P.dest.lat,P.dest.lng,P.dest.name))return;
+    if(P.classId==='delivery'){
+      const n=$('dlName').value.trim(),ph=$('dlPhone').value.trim();
+      if(!n||!ph){UI.toast('Add recipient name & phone','err');return;}
+      P.delivery={name:n,phone:ph,note:$('dlNote').value.trim()};
+    }
+    const f=this._lastFare||Pricing.calc(P.classId,P,P.surge);
+    if(DB.pm==='wallet'&&DB.wallet<f.total){UI.toast('Not enough wallet balance — switching to Cash','err');DB.pm='cash';saveDB();this.renderFareFooter();return;}
+    UI.closeSheet('sh-plan');
+    S.trip={phase:'searching',planned:P,fare:f,driver:null,t0:Date.now(),chat:[],tip:0,rating:0,tag:null,sched:null};
+    UI.openSheet('sh-wait');
+    const notes=['Scanning drivers near you…','Matching best-rated drivers…','Checking traffic on your route…','Almost there…'];
+    let ni=0;$('waitNote').textContent=notes[0];
+    const noteIv=setInterval(()=>{ni++;$('waitNote').textContent=notes[ni%notes.length];},1400);
+    SND.ping();
+    const kind=P.classId==='xl'||P.classId==='delivery'?'van':'car';
+    const waitMs=rnd(2500,6500);
+    setTimeout(()=>{
+      if(S.trip?.phase!=='searching'){clearInterval(noteIv);return;}
+      clearInterval(noteIv);
+      const hit=SIM.nearest(P.pickup,kind);
+      const drv=hit?hit.d:{id:uid(),name:pick(FIRST)+' '+pick(LAST),car:pick(CARS)[0],kind,
+        plate:PLATE(),rate:rnd(4.6,5).toFixed(2),trips:rndi(200,2600),
+        lat:P.pickup.lat+rnd(-0.02,0.02),lng:P.pickup.lng+rnd(-0.02,0.02),brg:0,color:pick(AVATAR_COLORS)};
+      drv.busy=true;
+      S.trip.driver=drv;S.trip.phase='approach';
+      this.startApproach();
+    },waitMs);
+  },
+  startApproach(){
+    const T=S.trip,P=T.planned,drv=T.driver;
+    MAP.removeCar(drv.id);
+    const m=L.marker([drv.lat,drv.lng],{icon:MAP.carIconActive(drv.kind==='van'?'van':'car'),zIndexOffset:1000}).addTo(MAP.map);
+    T.marker=m;
+    // render driver card
+    $('drvAvatar').textContent=drv.name[0];$('drvAvatar').style.background=`linear-gradient(140deg,${drv.color},#FFB300)`;
+    $('drvName').textContent=drv.name;$('drvRate').textContent=drv.rate;$('drvTrips').textContent=drv.trips.toLocaleString();
+    $('drvCar').textContent=drv.car;$('drvPlate').textContent=drv.plate.replace(/ /g,'');
+    UI.closeSheet('sh-wait');UI.openSheet('sh-trip');
+    $('tripStatus').textContent=P.pool?`Pooling with ${P.pool.riders.map(r=>esc(r.name)).join(', ')||'new riders'} — driver on the way`:'Driver is on the way';
+    $('tripProg').style.width='0%';$('waitTimer').textContent='';
+    const targetSecs=clamp(Math.hypot(drv.lat-P.pickup.lat,drv.lng-P.pickup.lng)*3600/CFG.TIME_SCALE/60,12,45);
+    (async()=>{
+      const r=await GEO.route([[drv.lat,drv.lng],[P.pickup.lat,P.pickup.lng]]);
+      T.approachAnim=MAP.animate({marker:m,coords:r.coords,targetSecs,
+        onTick:o=>{$('tripEta').textContent=Math.max(1,Math.round(o.remaining*CFG.TIME_SCALE/60))+' min';},
+        onArrive:()=>this.driverArrived()});
+    })();
+    SND.ping();
+      setTimeout(()=>{if(S.trip?.phase==='approach')DIALOGS.pushChat('them',pick(['On my way 🚗','Aaucha — 2 minute','Please be at the pickup point','Traffic chha, slightly late']));},6000);
+  },
+  driverArrived(){
+    const T=S.trip;if(!T)return;
+    T.phase='arrived';SND.arrive();
+    $('tripStatus').textContent='Driver arrived — board now';
+    $('tripEta').textContent='Now';
+    $('waitTimer').textContent='Free waiting time: 3:00';
+    T.waitT=180;UI.toast('Your driver has arrived');
+    T.waitIv=setInterval(()=>{
+      T.waitT--;const mm=Math.floor(T.waitT/60),ss=T.waitT%60;
+      $('waitTimer').textContent=T.waitT>0?`Free waiting time: ${mm}:${String(ss).padStart(2,'0')}`:'';
+      if(T.waitT<=60&&T.waitT>0)$('waitTimer').textContent=`Driver waiting — boarding soon…`;
+      if(T.waitT<=0){clearInterval(T.waitIv);this.startTrip();}
+    },1000);
+    setTimeout(()=>{if(S.trip?.phase==='arrived'){clearInterval(T.waitIv);$('waitTimer').textContent='';this.startTrip();}},7000);
+  },
+  async startTrip(){
+    const T=S.trip,P=T.planned;if(!T)return;
+    T.phase='ontrip';SND.done();
+    const pts=[[P.pickup.lat,P.pickup.lng]];
+    if(P.stop)pts.push([P.stop.lat,P.stop.lng]);
+    pts.push([P.dest.lat,P.dest.lng]);
+    const r=await GEO.route(pts);
+    T.route=r;T.progF=fracOf(r.coords,[P.pickup.lat,P.pickup.lng]);
+    $('tripStatus').textContent=P.classId==='delivery'?'Courier on the way to recipient':'On the way to '+P.dest.name;
+    $('tripEta').textContent=Math.round(P.durMin)+' min';
+    $('waitTimer').textContent='';
+    const targetSecs=clamp(P.durMin*60/CFG.TIME_SCALE,16,75);
+    T.tripAnim=MAP.animate({marker:T.marker,coords:r.coords,targetSecs,startFrac:T.progF,
+      onTick:o=>{
+        const pf=(o.f-T.progF)/(1-T.progF||1);
+        $('tripProg').style.width=clamp(pf*100,0,100)+'%';
+        const rem=(1-o.f)*r.durMin;
+        $('tripEta').textContent=Math.max(1,Math.round(rem))+' min';
+        if(pf>0.86&&pf<0.9)$('tripStatus').textContent='Arriving at destination…';
+      },
+      onArrive:()=>this.tripEnded()});
+  },
+  tripEnded(){
+    const T=S.trip;if(!T)return;
+    T.phase='ended';
+    SND.done();
+    $('tripStatus').textContent=T.planned.classId==='delivery'?'Package delivered ✅':'You have arrived ✅';
+    $('tripEta').textContent='Done';$('tripProg').style.width='100%';
+    setTimeout(()=>this.showRating(),900);
+  },
+  /* ---- rating & receipt ---- */
+  showRating(){
+    const T=S.trip;if(!T)return;
+    UI.closeSheet('sh-trip');
+    const drv=T.driver;
+    $('rateAvatar').textContent=drv.name[0];$('rateAvatar').style.background=`linear-gradient(140deg,${drv.color},#FFB300)`;
+    $('rateName').textContent=drv.name;
+    $('rateCar').textContent=drv.car+' • '+drv.plate;
+    $('rateFare').textContent=fmt(T.fare.total);
+    $('payTotal').textContent=fmt(T.fare.total);
+    $('payMethodEcho').textContent='Paid via '+({cash:'Cash',wallet:'Zride Wallet'})[(DB.pm==='cash')?'cash':'wallet']+(DB.pm.startsWith('card')?' • Card '+DB.cards[0]?.num.slice(-4):'');
+    this.rateStars=0;this.tip=0;this.rateTag=null;
+    $$('#starPick .ic').forEach(s=>s.classList.remove('on'));
+    $$('#rateTags .tag').forEach(x=>x.classList.remove('on'));
+    $$('#tipChips .tag').forEach(x=>x.classList.remove('on'));
+    $$('#tipChips .tag')[0]?.classList.add('on');
+    $('rateWord').textContent='';
+    UI.openSheet('sh-rate');
+  },
+  pickStars(v){
+    this.rateStars=v;SND.tick();
+    $$('#starPick .ic').forEach((s,i)=>s.classList.toggle('on',i<v));
+    $('rateWord').textContent=['','Very bad 😞','Poor 😕','Okay 🙂','Good 😃','Excellent! 🤩'][v];
+  },
+  renderRateFooter(){
+    const T=S.trip;
+    $('payTotal').textContent=fmt(T.fare.total+this.tip);
+    $('payMethodEcho').textContent=this.tip?`Includes ${fmt(this.tip)} tip for ${T.driver.name}`:'';
+  },
+  submitRating(){
+    const T=S.trip;if(!T)return;
+    if(!this.rateStars){UI.toast('Tap the stars to rate your driver','err');return;}
+    const paid={cash:false,wallet:true}[DB.pm==='cash'?'cash':DB.pm.startsWith('card')?'card':'wallet']??false;
+    this.finishRide({rating:this.rateStars,tag:this.rateTag,tip:this.tip});
+  },
+  finishRide(extra={}){
+    const T=S.trip,P=T.planned,f=T.fare;
+    T.phase='rated';
+    // wallet deduction
+    let paidWith='';
+    if(DB.pm==='wallet'){DB.wallet=Math.max(0,DB.wallet-f.total-extra.tip);paidWith='Zride Wallet';
+      DB.tx.unshift({id:uid(),t:'Trip '+P.dest.name,a:-(f.total+extra.tip),d:Date.now(),ic:'i-car'});}
+    else if(DB.pm.startsWith('card')){paidWith='Card '+DB.cards[0]?.num.slice(-4);}
+    else paidWith='Cash';
+    // record ride
+    const rec={id:uid(),date:Date.now(),cls:P.classId,from:P.pickup.name,to:P.dest.name,
+      distKm:P.distKm,durMin:Math.round(P.durMin),fare:f.total,tip:extra.tip||0,total:f.total+(extra.tip||0),
+      driver:T.driver.name,driverCar:T.driver.car,plate:T.driver.plate,rating:extra.rating||5,tag:extra.tag||'',
+      promo:S.activePromo,paidWith,status:'completed',lines:f.lines};
+    if(P.delivery){rec.delivery=P.delivery;rec.status='delivered';}
+    DB.rides.unshift(rec);
+    DB.stats.trips++;DB.stats.spent+=rec.total;DB.stats.km+=P.distKm;
+    if(T.fare.plusDisc&&PERKS.plusActive())DB.plus.saved=(DB.plus.saved||0)+T.fare.plusDisc;
+    if(P.pool)GAME.award(15,'Shared ride — Pool');
+    S.activePromo=null;
+    saveDB();
+    this.renderReceipt(rec);
+    UI.closeSheet('sh-rate');
+    UI.openSheet('sh-receipt');
+    SND.done();
+    this.cleanupTrip();
+  },
+  renderReceipt(rec){
+    $('rcptRoute').textContent=rec.from+' → '+rec.to;
+    const lines=rec.lines.map(l=>`<div class="rbig"><span>${l.l}</span><span style="color:${l.a<0?'var(--green)':'inherit'}">${l.a<0?'−':''}${fmt(Math.abs(l.a))}</span></div>`);
+    const tip=rec.tip?`<div class="rbig"><span>Tip for ${esc(rec.driver)}</span><span>${fmt(rec.tip)}</span></div>`:'';
+    $('rcptBody').innerHTML=`
+      <div class="rbig"><span>${CLASSES.find(c=>c.id===rec.cls)?.name||'Ride'} • ${new Date(rec.date).toLocaleString()}</span><span></span></div>
+      ${lines.join('')}${tip}
+      <div class="rbig tot"><span>Paid with ${rec.paidWith}</span><span>${fmt(rec.total)}</span></div>
+      <p class="tiny muted" style="margin-top:8px">Driver: ${esc(rec.driver)} • ${esc(rec.driverCar)} • ${esc(rec.plate)} • Rated ${rec.rating}★ ${rec.tag?'• '+esc(rec.tag):''}</p>
+      <p class="tiny muted">Receipt sent to ${esc(DB.email||'your email')} • Zride Nepal Pvt. Ltd.</p>`;
+  },
+  openCancel(searching=false){
+    const T=S.trip;if(!T)return;
+    $('cancelReasons').innerHTML=CANCEL_REASONS.map(r=>`<div class="lrow" data-r="${esc(r)}">${UI.ic('i-x','sm')}<div class="grow"><h4>${r}</h4></div></div>`).join('');
+    $$('#cancelReasons .lrow').forEach(r=>r.onclick=()=>{
+      const elapsed=(Date.now()-T.t0)/1000;
+      const base=(T.phase!=='searching'&&elapsed>180&&T.phase!=='approach')?50:0;
+      const fee=PERKS.plusActive()?0:base; // Plus members cancel free
+      UI.closeDialog();this.doCancel(fee,r.dataset.r+(base&&!fee?' (waived — Plus member)':''));
+    });
+    UI.dialog('dlg-cancel');
+  },
+  doCancel(fee=0,reason=''){
+    const T=S.trip;if(!T)return;
+    [T.waitIv,T.approachAnim,T.tripAnim].forEach(x=>{if(x){typeof x==='function'?x():x.stop&&x.stop();clearInterval(x);}});
+    if(T.driver)T.driver.busy=false;
+    if(T.marker)MAP.map.removeLayer(T.marker);
+    const rec={id:uid(),date:Date.now(),cls:T.planned.classId,from:T.planned.pickup.name,to:T.planned.dest.name,
+      distKm:T.planned.distKm,durMin:Math.round(T.planned.durMin),fare:fee,tip:0,total:fee,
+      driver:T.driver?.name||'—',driverCar:'',plate:'',rating:0,tag:'',promo:'',paidWith:'—',status:'cancelled',lines:[{l:'Cancellation fee',a:fee}]};
+    if(fee>0){DB.wallet=Math.max(0,DB.wallet-fee);DB.tx.unshift({id:uid(),t:'Cancellation fee',a:-fee,d:Date.now(),ic:'i-x'});}
+    DB.rides.unshift(rec);saveDB();
+    UI.closeSheet('sh-trip');UI.closeSheet('sh-wait');
+    UI.toast(fee?`Ride cancelled — ${fmt(fee)} fee charged`:'Ride cancelled — no charge','err');
+    S.trip=null;this.goHome();
+  },
+  shareTrip(){
+    const T=S.trip;if(!T)return;
+    const txt=`🚗 I'm on a Zride!\nDriver: ${T.driver.name} (${T.driver.car}, ${T.driver.plate})\nFrom: ${T.planned.pickup.name}\nTo: ${T.planned.dest.name}\nFare: ${fmt(T.fare.total)}\nLive location: https://maps.google.com/?q=${T.planned.pickup.lat},${T.planned.pickup.lng}`;
+    DIALOGS.generic('Share live trip',`
+      <p class="small muted" style="margin-bottom:10px">Send this to family & friends so they can follow your ride in real time.</p>
+      <div class="field" style="background:var(--surface2)"><textarea id="shareTxt" rows="5" style="flex:1;background:none;border:0;outline:0;font-size:13px">${esc(txt)}</textarea></div>
+      <div class="row" style="gap:10px">
+        <button class="btn ghost" id="shareCopy">Copy</button>
+        <a class="btn green grow" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">WhatsApp</a>
+      </div>`);
+    $('shareCopy').onclick=()=>{
+      const ta=$('shareTxt');ta.select();
+      try{navigator.clipboard.writeText(txt);}catch(e){}
+      UI.toast('Trip details copied');};
+  },
+  /* ---- chat ---- */
+  openChat(){
+    const T=S.trip;if(!T?.driver)return;
+    $('chatAvatar').textContent=T.driver.name[0];
+    $('chatAvatar').style.background=`linear-gradient(140deg,${T.driver.color},#FFB300)`;
+    $('chatName').textContent=T.driver.name;
+    this.renderChat();
+    UI.dialog('dlg-chat');
+    $('chatSend').onclick=()=>this.sendChat();
+    $('chatInput').onkeydown=e=>{if(e.key==='Enter')this.sendChat();};
+    $$('#chatQuick .tag').forEach(t=>t.onclick=()=>{$('chatInput').value=t.textContent;this.sendChat();});
+  },
+  renderChat(){
+    const T=S.trip;if(!T)return;
+    $('chatBox').innerHTML=T.chat.map(m=>`<div class="msg ${m.who}">${esc(m.t)}<div class="tm">${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div>`).join('')||'<p class="small muted center">Say hello 👋 — driver is online</p>';
+    $('chatBox').scrollTop=1e6;
+  },
+  sendChat(){
+    const T=S.trip;const v=$('chatInput').value.trim();
+    if(!v||!T)return;
+    T.chat.push({who:'me',t:v,at:Date.now()});$('chatInput').value='';this.renderChat();
+    setTimeout(()=>{
+      const l=v.toLowerCase();
+      let r='Ok, noted 👍';
+      if(l.includes('gate'))r='I see the gate — coming now';
+      else if(l.includes('minute'))r='No problem, take your time';
+      else if(l.includes('where')||l.includes('looking'))r='I\'m the yellow Corolla at the corner';
+      else if(l.includes('wait'))r='I\'m here, waiting for you';
+      else r=pick(['Ok, coming 👍','Got it!','Almost there 🚗','Thank you!']);
+      DIALOGS.pushChat('them',r);if(UI.dlgOpen==='dlg-chat')this.renderChat();
+    },1100);
+  },
+  goHome(){
+    MAP.hideAll();MAP.removeCar(S.trip?.driver?.id);
+    S.trip=null;S.activePromo=null;
+    $('dlName').value=$('dlPhone').value=$('dlNote').value='';
+    UI.closeSheets();
+    this.renderSavedChips();
+    UI.openSheet('sh-home');
+    this.updateMapBottomPad();
+    MAP.fly(S.userPos,13.5);
+  },
+  cleanupTrip(){
+    const T=S.trip;
+    if(T){T.marker&&MAP.map.removeLayer(T.marker);if(T.driver)T.driver.busy=false;}
+  }
+};
+</script>

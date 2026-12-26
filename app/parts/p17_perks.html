@@ -1,0 +1,124 @@
+<!-- ===== PART 17 — v1.3.0: Zride Plus membership + loyalty tiers + referrals ===== -->
+<style>
+.pluscard{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;background:var(--surface);position:relative;overflow:hidden}
+.pluscard.on{border-color:var(--yellow);background:linear-gradient(135deg,rgba(255,210,0,.10),rgba(255,179,0,.04))}
+.pluscard h4{font-size:15px;font-weight:800}
+.pluscard .pr{font-size:21px;font-weight:800;margin-top:2px}
+.perklist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.perklist div{font-size:12px;color:var(--text2);display:flex;gap:8px;align-items:center}
+.tierbar{height:9px;border-radius:5px;background:var(--surface3);overflow:hidden;margin:8px 0 4px}
+.tierbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#C77B3F,var(--yellow))}
+.refbox{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;background:var(--surface2)}
+.refcode{font-size:22px;font-weight:800;letter-spacing:3px;color:var(--text);margin:4px 0}
+.refrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.plusbadge{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;letter-spacing:.5px;background:linear-gradient(135deg,var(--yellow),#FFB300);color:#14181D;border-radius:7px;padding:2px 7px;vertical-align:middle}
+.tierchip{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;border-radius:7px;padding:2px 7px;vertical-align:middle;background:var(--surface3);color:var(--text2)}
+</style>
+
+<section class="screen" id="scr-plus">
+  <div class="shead"><button class="ibtn" data-close="scr-plus"><svg class="ic"><use href="#i-back"/></svg></button><h2>Zride Plus & rewards</h2></div>
+  <div class="sbody" id="plusBody"></div>
+</section>
+
+<script>
+/* ================= PERKS — Plus membership, loyalty tiers, referrals ================= */
+const PERKS={
+  PLANS:[
+    {id:'weekly',t:'Plus Weekly',price:199,days:7,s:'Try it for a week'},
+    {id:'monthly',t:'Plus Monthly',price:499,days:30,s:'Best value — 2 weeks free vs weekly',best:true}],
+  TIERS:[
+    {id:'bronze',t:'Bronze',min:0,ic:'🥉',perk:'Start earning points on every order'},
+    {id:'silver',t:'Silver',min:200,ic:'🥈',perk:'Priority support in chat'},
+    {id:'gold',t:'Gold',min:500,ic:'🥇',perk:'Monthly Rs. 100 promo code drop'},
+    {id:'plat',t:'Platinum',min:1000,ic:'💎',perk:'Concierge hotline + free delivery upgrades'}],
+  init(){
+    if(DB.plus&&DB.plus.until<Date.now()){UI.toast('Zride Plus expired — reactivate any time');DB.plus=null;saveDB();}
+    if(!DB.refCode){DB.refCode='ZR-'+String(this._hash((DB.phone||'guest')+CFG.STORE)).slice(0,4)+'-'+rndi(10,99);saveDB();}
+  },
+  _hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0;}return 1000+h%9000;},
+  plusActive(){return !!(DB.plus&&DB.plus.until>Date.now());},
+  tier(){const p=DB.points||0;let cur=this.TIERS[0];
+    for(const t of this.TIERS)if(p>=t.min)cur=t;
+    const next=this.TIERS[this.TIERS.indexOf(cur)+1];
+    return {...cur,next,pct:next?clamp(Math.round((p-cur.min)/(next.min-cur.min)*100),0,100):100};},
+  open(){UI.show('scr-plus');this.render();},
+  render(){
+    const active=this.plusActive();
+    const t=this.tier();
+    const plusHtml=active?`
+      <div class="pluscard on">
+        <div class="row" style="justify-content:space-between"><h4>⭐ Zride Plus ${DB.plus.plan==='weekly'?'Weekly':'Monthly'} <span class="plusbadge">ACTIVE</span></h4></div>
+        <p class="tiny muted" style="margin-top:2px">Renews/ends ${new Date(DB.plus.until).toLocaleDateString('en',{day:'numeric',month:'short'})}</p>
+        <div class="rbig" style="margin-top:8px"><span>Savings so far with Plus</span></div>
+        <div class="rbig tot"><span>Total savings</span><span>${fmt(DB.plus.saved)}</span></div>
+      </div>`
+      :this.PLANS.map(p=>`
+      <div class="pluscard ${p.best?'on':''}">
+        ${p.best?'<span class="plusbadge" style="position:absolute;top:12px;right:12px">BEST VALUE</span>':''}
+        <h4>⭐ ${p.t}</h4><p class="tiny muted">${p.s}</p>
+        <div class="pr">${fmt(p.price)}<span class="tiny muted" style="font-weight:600"> / ${p.days===7?'week':'month'}</span></div>
+        <div class="perklist">
+          <div>💸 10% off every ride (up to Rs. 150 each)</div>
+          <div>🆓 Free ride cancellations — any time</div>
+          <div>⚡ Priority driver matching</div>
+          <div>🎯 Double points on weekends</div></div>
+        <button class="btn yellow" style="width:100%;margin-top:10px" data-plan="${p.id}">Activate — ${fmt(p.price)}</button>
+      </div>`).join('');
+    const next=t.next;
+    $('plusBody').innerHTML=`
+      <div class="sect">Membership</div>${plusHtml}
+      <div class="sect">Loyalty tier</div>
+      <div class="pluscard">
+        <div class="row" style="justify-content:space-between"><h4>${t.ic} ${t.t} member</h4><span class="tierchip">${DB.points||0} points</span></div>
+        <p class="tiny muted" style="margin-top:2px">${t.perk}</p>
+        ${next?`<div class="tierbar"><i style="width:${t.pct}%"></i></div>
+        <p class="tiny muted">${next.min-(DB.points||0)} points to ${next.ic} <b>${next.t}</b> — ${next.perk}</p>`:'<p class="tiny muted">Top tier reached — legend of Kathmandu 🏆</p>'}
+      </div>
+      <div class="sect">Invite friends</div>
+      <div class="refbox">
+        <p class="tiny muted" style="margin:0">Your referral code — friend gets Rs. 50 off first ride, you get Rs. 50</p>
+        <div class="refcode" id="refCode">${DB.refCode}</div>
+        <div class="row" style="gap:8px;justify-content:center">
+          <button class="btn yellow" style="min-width:130px" id="refShare">Share code</button>
+          <button class="btn sec" id="refSim" style="min-width:130px">Simulate friend join </button></div>
+      </div>
+      <div class="sect">Your referrals (${DB.referrals.length})</div>
+      <div>${DB.referrals.map(r=>`<div class="refrow"><div class="hav2" style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:${pick(AVATAR_COLORS)};color:#14181D">${esc(r.name[0])}</div>
+        <div class="grow"><h5 style="font-size:13.5px">${esc(r.name)}</h5><p class="tiny muted">joined ${new Date(r.ts).toLocaleDateString('en',{day:'numeric',month:'short'})}</p></div>
+        <span class="tierchip">+Rs. 50 ✓</span></div>`).join('')||'<p class="tiny muted">No friends joined yet — share your code!</p>'}
+      <p class="foot-note" style="margin-top:14px">Zride Plus & referrals are demo features — no real charge or payout is made.</p></div>`;
+    $$('[data-plan]').forEach(b=>b.onclick=()=>this.buy(b.dataset.plan));
+    $('refShare').onclick=()=>this.share();
+    $('refSim').onclick=()=>this.simJoin();
+  },
+  buy(planId){
+    const p=this.PLANS.find(x=>x.id===planId);if(!p)return;
+    if(DB.wallet<p.price){UI.toast('Top up your wallet first — needs '+fmt(p.price),'err');Screens.wallet();return;}
+    DB.wallet-=p.price;
+    DB.tx.unshift({id:uid(),t:'Zride Plus '+p.t,a:-p.price,d:Date.now(),ic:'i-star'});
+    const base=this.plusActive()?DB.plus.until:Date.now();
+    DB.plus={plan:p.id,until:base+p.days*864e5,saved:0,started:Date.now()};
+    saveDB();SND.done();
+    UI.toast(`Zride Plus activated 🎉 — 10% off every ride, free cancellations`);
+    this.render();
+  },
+  share(){
+    const code=DB.refCode;
+    if(navigator.share){navigator.share({title:'Join me on Zride',text:`Use my Zride code ${code} — Rs. 50 off your first ride in Kathmandu 🚗`}).then(()=>this._afterShare()).catch(()=>{});}
+    else if(navigator.clipboard){navigator.clipboard.writeText(`Use my Zride code ${code} — Rs. 50 off your first ride in Kathmandu 🚗`).then(()=>this._afterShare());}
+    else UI.toast('Code: '+code);
+  },
+  _afterShare(){UI.toast('Shared! When a friend joins, you both get Rs. 50');this.simJoin();},
+  simJoin(){
+    if(DB.referrals.length>=9){UI.toast('Demo limit reached — 9 friends is plenty 😄');return;}
+    const nm=pick(FIRST)+' '+pick(LAST);
+    DB.referrals.push({name:nm,ts:Date.now()});
+    DB.wallet+=50;DB.tx.unshift({id:uid(),t:`Referral bonus — ${nm} joined`,a:50,d:Date.now(),ic:'i-heart'});
+    DB.promos.includes('FRIEND50')||DB.promos.push('FRIEND50');
+    GAME.award(10,'Friend referred');
+    if(DB.referrals.length===3){DB.wallet+=150;DB.tx.unshift({id:uid(),t:'Referral milestone — 3 friends',a:150,d:Date.now(),ic:'i-star'});UI.toast('Milestone! 3 friends — bonus Rs. 150 🎉');}
+    saveDB();SND.done();UI.toast(`${nm} joined with your code — Rs. 50 added to your wallet 💰`);
+    this.render();
+  }
+};
+</script>

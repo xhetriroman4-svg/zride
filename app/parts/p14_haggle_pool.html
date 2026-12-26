@@ -1,0 +1,307 @@
+<!-- ===== PART 14 — v1.3.0: Name-Your-Fare negotiation + Zride Pool carpooling ===== -->
+<style>
+/* name-your-fare */
+#hgSlider{width:100%;appearance:none;height:34px;background:none;margin:4px 0 2px}
+#hgSlider::-webkit-slider-runnable-track{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) var(--hgpct,50%),var(--surface3) var(--hgpct,50%))}
+#hgSlider::-webkit-slider-thumb{appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);border:4px solid var(--yellow);margin-top:-10px;box-shadow:var(--shadowSm)}
+.hgprice{font-size:30px;font-weight:800;text-align:center;padding:6px 0 2px}
+.hgstd{text-align:center;color:var(--muted);font-size:12px;margin-bottom:8px}
+.hgresp{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hgrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface2)}
+.hgrow.ok{border-color:var(--green);background:rgba(18,183,106,.08)}
+.hgrow .hav2{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#14181D;flex:none}
+.hgrow .grow{flex:1;min-width:0}
+.hgrow h5{font-size:13.5px}.hgrow p{font-size:11.5px;color:var(--text2)}
+.hgbtn{background:var(--green);color:#fff;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700}
+.hgbtn.no{background:var(--surface3);color:var(--text2)}
+/* pool */
+.poolcard{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--surface)}
+.poolroute{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.poolroute .dot{width:9px;height:9px;border-radius:50%;background:var(--yellow);flex:none;box-shadow:0 0 0 3px rgba(255,210,0,.25)}
+.poolroute .stem{width:2px;height:16px;background:var(--line);margin-left:3.5px}
+.poolroute .dot.gr{background:var(--green);box-shadow:0 0 0 3px rgba(18,183,106,.2)}
+.poolroute h5{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poolmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.seatpill{font-size:11px;font-weight:700;border-radius:8px;padding:3px 8px;background:var(--surface3);color:var(--text2)}
+.seatpill.hot{background:rgba(229,72,77,.12);color:var(--red)}
+.riderfaces{display:flex;margin-top:8px}
+.riderfaces i{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:11px;color:#14181D;margin-right:-7px;border:2px solid var(--surface)}
+.riderfaces .more{background:var(--surface3);color:var(--text2);font-size:10px}
+.poolprice{text-align:right}
+.poolprice h4{font-size:17px;font-weight:800}
+.poolprice p{font-size:10px;color:var(--muted)}
+.poolrow{display:flex;gap:8px;margin-top:10px}
+.poolrow .btn{flex:1;padding:10px;border-radius:11px;font-weight:700;font-size:13px}
+.btn.sec{background:var(--surface3);color:var(--text2)}
+.countchip{font-size:11px;font-weight:800;color:var(--blue);background:rgba(46,144,250,.1);border-radius:8px;padding:3px 8px}
+</style>
+
+<section class="screen" id="scr-pool">
+  <div class="shead"><button class="ibtn" data-close="scr-pool"><svg class="ic"><use href="#i-back"/></svg></button><h2>Zride Pool </h2></div>
+  <div class="sbody">
+    <div class="seg" id="poolSeg"><button class="on" data-pt="avail">Available pools</button><button data-pt="mine">My pools</button></div>
+    <p class="tiny muted" style="margin:2px 0 10px">Share a car with riders going your way — everyone pays a split of the fare. </p>
+    <div id="poolList"></div>
+    <button class="btn yellow" id="poolCreateBtn" style="width:100%;margin:6px 0 20px">+ Offer a pool (be the host)</button>
+  </div>
+</section>
+
+<section class="sheet" id="sh-poolcreate">
+  <div class="grip"></div>
+  <div class="body">
+    <h3 style="margin-bottom:2px">Offer a pooled ride</h3>
+    <p class="tiny muted" style="margin-bottom:10px">You drive? No — you book and fill the seats. Host picks the route & time.</p>
+    <div class="sect">Going to</div>
+    <div class="chiprow" id="pcDest" style="flex-wrap:wrap"></div>
+    <div class="sect">Departure</div>
+    <div class="chiprow" id="pcDep" style="flex-wrap:wrap">
+      <span class="tag on" data-mins="2">~2 min</span><span class="tag" data-mins="15">in 15 min</span><span class="tag" data-mins="30">in 30 min</span><span class="tag" data-mins="60">in 1 hr</span>
+    </div>
+    <div class="sect">Seats you offer</div>
+    <div class="chiprow" id="pcSeats" style="flex-wrap:wrap">
+      <span class="tag" data-s="2">2 seats</span><span class="tag on" data-s="3">3 seats</span><span class="tag" data-s="4">4 seats</span>
+    </div>
+    <div class="lrow"><div class="lic yellow"><svg class="ic"><use href="#i-wallet"/></svg></div>
+      <div class="grow"><h5>Estimated per seat</h5><p>Split of the economy fare — riders pay their share</p></div>
+      <h4 id="pcPerSeat">—</h4></div>
+    <button class="btn yellow" id="pcPublish" style="width:100%;margin-top:8px">Publish pool</button>
+  </div>
+</section>
+
+<section class="sheet" id="sh-pooljoin">
+  <div class="grip"></div>
+  <div class="body" id="pooljoinBody"></div>
+</section>
+
+<section class="sheet" id="sh-haggle">
+  <div class="grip"></div>
+  <div class="body">
+    <h3>🎯 Name your fare</h3>
+    <p class="tiny muted" style="margin:2px 0 6px">Offer your price — nearby drivers accept, counter or pass. </p>
+    <div class="hgprice" id="hgPrice">Rs. 0</div>
+    <div class="hgstd">Standard upfront fare: <b id="hgStd">—</b></div>
+    <input type="range" id="hgSlider" min="0" max="100" value="80">
+    <div class="row" style="justify-content:space-between;margin-top:-4px"><span class="tiny muted">Lower — risk of pass</span><span class="tiny muted">Higher — instant match</span></div>
+    <button class="btn yellow" id="hgSend" style="width:100%;margin-top:10px">Send offer to nearby drivers</button>
+    <div class="hgresp" id="hgResp"></div>
+  </div>
+</section>
+
+<script>
+/* ================= HAGGLE — name your fare ================= */
+const HAGGLE={
+  _tm:[],_iv:null,
+  open(){
+    const P=S.planned;if(!P?.dest){UI.toast('Set a destination first','err');return;}
+    this._clear();
+    const f=Pricing.calc(P.classId,P,P.surge);
+    const std=Math.round(f.total);
+    const cls=CLASSES.find(c=>c.id===P.classId)||CLASSES[0];
+    this.min=Math.max(Math.round(std*0.6),cls.min);
+    this.max=Math.round(std*1.1);
+    this.std=std;
+    $('hgStd').textContent=fmt(std);
+    const sl=$('hgSlider');
+    const def=Math.round(std*0.85);
+    sl.value=Math.round(((def-this.min)/(this.max-this.min))*100);
+    this._paint(sl.value);
+    $('hgResp').innerHTML='';
+    $('hgSend').disabled=false;$('hgSend').textContent='Send offer to nearby drivers';
+    sl.oninput=()=>{this._clearTimers();$('hgResp').innerHTML='';$('hgSend').disabled=false;$('hgSend').textContent='Send offer to nearby drivers';this._paint(sl.value);};
+    $('hgSend').onclick=()=>this.send(Math.round(this.min+(this.max-this.min)*sl.value/100));
+    UI.openSheet('sh-haggle');
+  },
+  _paint(v){$('hgPrice').textContent=fmt(Math.round(this.min+(this.max-this.min)*v/100));$('hgSlider').style.setProperty('--hgpct',v+'%');},
+  _clear(){this._clearTimers();if(this._iv){clearInterval(this._iv);this._iv=null;}},
+  _clearTimers(){this._tm.forEach(t=>clearTimeout(t));this._tm=[];},
+  send(val){
+    const P=S.planned;
+    this._clear();
+    $('hgSend').disabled=true;$('hgSend').textContent='Broadcasting to 12 nearby drivers…';
+    const box=$('hgResp');
+    const drivers=[[pick(FIRST)+' '+pick(LAST),rnd(4.5,5).toFixed(1),pick(AVATAR_COLORS)],
+                   [pick(FIRST)+' '+pick(LAST),rnd(4.5,5).toFixed(1),pick(AVATAR_COLORS)],
+                   [pick(FIRST)+' '+pick(LAST),rnd(4.5,5).toFixed(1),pick(AVATAR_COLORS)]];
+    const counter=Math.round(this.std*rnd(0.9,0.98));
+    const plan=[
+      {at:1100,fn:()=>{ // immediate accept if generous, else a pass
+        if(val>=this.std*0.88){const el=this._rowEl(this._row(drivers[0],'accepted '+fmt(val),'ok',true));box.appendChild(el);el.querySelector('[data-a="1"]').onclick=()=>this._accept(drivers[0][0],val);}
+        else box.appendChild(this._rowEl(this._row(drivers[0],'passed — too low for this trip','no',null)));}},
+      {at:2300,fn:()=>{if(!P.agreedFare){const c={counter,driver:drivers[1]};const el=this._rowEl(this._row(drivers[1],'counters '+fmt(counter),null,null,c));box.appendChild(el);this._wire(el,c);}}},
+      {at:3500,fn:()=>{if(!P.agreedFare){
+        if(val>=this.std*0.75){const el=this._rowEl(this._row(drivers[2],'accepted '+fmt(val),'ok',true));box.appendChild(el);el.querySelector('[data-a="1"]').onclick=()=>this._accept(drivers[2][0],val);}
+        else box.appendChild(this._rowEl(this._row(drivers[2],'passed — fuel costs too high','no',null)));}}}
+    ];
+    plan.forEach(p=>this._tm.push(setTimeout(p.fn,p.at)));
+    this._iv=setInterval(()=>{ // offers expire
+      const rows=box.querySelectorAll('.hgbtn');
+      if(!P.agreedFare&&box.children.length>=2){
+        this._clear();$('hgSend').disabled=false;
+        box.insertAdjacentHTML('beforeend','<p class="tiny muted" style="text-align:center">Offers expired — drag the slider and try again</p>');}
+    },22000);
+  },
+  _rowEl(html){const t=document.createElement('div');t.innerHTML=html.trim();return t.firstElementChild;},
+  _row(d,txt,cls,accept,counter){
+    const [name,rate,color]=d;
+    const btn=accept?`<button class="hgbtn" data-a="1">Book</button>`:
+      counter?`<span><button class="hgbtn" data-c="1">Accept ${fmt(counter.counter)}</button> <button class="hgbtn no" data-c="0">Skip</button></span>`:
+      `<span class="tiny ${cls==='ok'?'':'muted'}" style="font-weight:700">${cls==='ok'?'✓':''} ${txt}</span>`;
+    return `<div class="hgrow ${cls||''}"><div class="hav2" style="background:${color}">${esc(name[0])}</div>
+      <div class="grow"><h5>${esc(name)} <span class="tiny muted">★ ${rate}</span></h5><p>${counter?'Counter-offer':'Response'}: ${txt}</p></div>${btn}</div>`;
+  },
+  _wire(rowEl,counter){
+    const acc=rowEl.querySelector('[data-c="1"]'),skip=rowEl.querySelector('[data-c="0"]');
+    if(acc)acc.onclick=()=>this._accept(counter.driver[0],counter.counter);
+    if(skip)skip.onclick=()=>rowEl.remove();
+  },
+  _accept(driver,val){
+    const P=S.planned;if(!P)return;
+    this._clear();
+    P.agreedFare=val;P.haggle={driver,val};
+    UI.closeSheet('sh-haggle');Rider.renderFareFooter();SND.done();
+    UI.toast(`${driver} accepted ${fmt(val)} — confirm your ride 🎉`);
+  }
+};
+/* ================= POOL — carpooling ================= */
+const POOL={
+  SPOTS:[['Kalanki',27.6939,85.2814],['Koteshwor',27.6786,85.3496],['New Baneshwor',27.6893,85.3378],
+    ['Thamel',27.7153,85.3123],['Patan Durbar',27.6727,85.3252],['Bhaktapur',27.6710,85.4298],
+    ['Chabahil',27.7217,85.3457],['Balaju',27.7346,85.3018],['Satdobato',27.6587,85.3247],['Thankot',27.6934,85.2266]],
+  demo:[],_tm:{},
+  init(){},
+  open(){UI.show('scr-pool');this.render();},
+  tab:'avail',
+  _seedPools(){
+    const now=Date.now();
+    this.demo=this.demo.filter(p=>p.departTs>now&&!p.mine);
+    if(this.demo.length>=4)return;
+    const spots=[...this.SPOTS].sort(()=>Math.random()-.5);
+    for(let i=this.demo.length;i<5;i++){
+      const sp=spots[i%spots.length];
+      const seats=pick([2,3,4]);
+      const taken=rndi(0,seats-1);
+      const riders=Array.from({length:taken},()=>({name:pick(FIRST)+' '+pick(LAST),color:pick(AVATAR_COLORS)}));
+      const mins=pick([3,4,6,8,12,18,25]);
+      this.demo.push({id:uid(),demo:true,dest:{name:sp[0],lat:sp[1],lng:sp[2]},
+        departTs:now+mins*60000,seatsTotal:seats,seatsTaken:taken,riders,
+        host:pick(FIRST)+' '+pick(LAST),rate:rnd(4.5,5).toFixed(1),perSeat:this._perSeat(sp)});
+    }
+  },
+  _perSeat(sp){
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    const km=Math.max(1.5,hav(u.lat,u.lng,sp[1],sp[2])*1.35);
+    const fare=60+45*km+2*km*3;
+    return Math.ceil(fare/3/10)*10;
+  },
+  render(){
+    this._seedPools();
+    $$('#poolSeg button').forEach(b=>b.onclick=()=>{$$('#poolSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');this.tab=b.dataset.pt;this.render();SND.tick();});
+    const el=$('poolList');
+    const list=this.tab==='avail'?this.demo:[...DB.poolRides].filter(p=>p.departTs>Date.now()||p.mine);
+    if(!list.length){el.innerHTML='<div class="empty"><svg class="ic"><use href="#i-user"/></svg><h4>'+(this.tab==='mine'?'No pools yet':'No pools right now')+'</h4><p class="tiny muted">'+(this.tab==='mine'?'Offer a pool and split your fare':'Check again soon — or host one yourself')+'</p></div>';return;}
+    el.innerHTML=list.map(p=>this._card(p)).join('');
+    $$('#poolList [data-join]').forEach(b=>b.onclick=()=>this.join(this._find(b.dataset.join)));
+    $$('#poolList [data-cancel]').forEach(b=>b.onclick=()=>this.cancel(b.dataset.cancel));
+    $$('#poolList [data-start]').forEach(b=>b.onclick=()=>this._depart(this._find(b.dataset.start),true));
+  },
+  _find(id){return this.demo.find(p=>p.id===id)||DB.poolRides.find(p=>p.id===id);},
+  _card(p){
+    const mins=Math.max(0,Math.round((p.departTs-Date.now())/60000));
+    const full=p.seatsTaken>=p.seatsTotal;
+    const faces=p.riders.slice(0,3).map(r=>`<i style="background:${r.color}">${esc(r.name[0])}</i>`).join('')
+      +(p.riders.length>3?`<i class="more">+${p.riders.length-3}</i>`:'')
+      +(p.riders.some(r=>r.me)?'<i style="background:var(--yellow)">You</i>':'');
+    const mine=p.mine;
+    const btns=mine
+      ?`<div class="poolrow"><button class="btn sec" data-cancel="${p.id}">Cancel</button><button class="btn yellow" data-start="${p.id}">Start pooled ride</button></div>`
+      :full?`<div class="poolrow"><button class="btn sec" disabled style="opacity:.6">Pool full</button></div>`
+      :`<div class="poolrow"><button class="btn yellow" data-join="${p.id}">Join — ${fmt(p.perSeat)} per seat</button></div>`;
+    return `<div class="poolcard">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><span class="countchip">Departs ${mins<=0?'now':'in '+mins+' min'}</span> <span class="tiny muted">${mine?'YOUR POOL':'demo pool'}</span></div>
+        <span class="seatpill ${full?'hot':''}">${p.seatsTaken}/${p.seatsTotal} seats</span></div>
+      <div class="poolroute" style="margin-top:10px"><div class="dot"></div><div><h5>${mine?'Your pickup point':nearName(S.userPos?.lat||CFG.CENTER[0],S.userPos?.lng||CFG.CENTER[1])[0]} (shared pickup)</h5></div></div>
+      <div class="poolroute"><div class="stem"></div></div>
+      <div class="poolroute"><div class="dot gr"></div><div><h5>${esc(p.dest.name)}</h5></div></div>
+      <div class="row" style="justify-content:space-between;margin-top:6px">
+        <div class="riderfaces">${faces||'<span class="tiny muted">No riders yet</span>'}</div>
+        <div class="poolprice"><h4>${fmt(p.perSeat)}</h4><p>per seat • host ${esc(p.host)} ★ ${p.rate}</p></div></div>
+      ${btns}</div>`;
+  },
+  join(p){
+    if(!p||p.seatsTaken>=p.seatsTotal){UI.toast('This pool just filled up','err');this.render();return;}
+    $('pooljoinBody').innerHTML=`
+      <h3>Join pool → ${esc(p.dest.name)}</h3>
+      <p class="tiny muted" style="margin:2px 0 10px">Host ${esc(p.host)} ★ ${p.rate} • ${p.seatsTaken}/${p.seatsTotal} seats taken • departure</p>
+      <div class="lrow"><div class="lic yellow"><svg class="ic"><use href="#i-wallet"/></svg></div>
+        <div class="grow"><h5>Your split of the fare</h5><p>Charged with your selected payment method at trip start</p></div><h4>${fmt(p.perSeat)}</h4></div>
+      <div class="lrow"><div class="lic"><svg class="ic"><use href="#i-cal"/></svg></div>
+        <div class="grow"><h5>Departs ${Math.max(1,Math.round((p.departTs-Date.now())/60000))} min</h5><p>Be at the shared pickup point on time</p></div></div>
+      <button class="btn yellow" id="pjoinOk" style="width:100%;margin-top:8px">Confirm — join pool</button>`;
+    UI.openSheet('sh-pooljoin');
+    $('pjoinOk').onclick=()=>{
+      p.seatsTaken++;p.riders.push({name:DB.name||'You',color:'#FFD200',me:true});
+      UI.closeSheet('sh-pooljoin');SND.done();UI.toast('Seat reserved 🤝 — pool departs automatically');
+      this._arm(p);this.render();
+    };
+  },
+  createOpen(){
+    const u=S.userPos||{lat:CFG.CENTER[0],lng:CFG.CENTER[1]};
+    $('pcDest').innerHTML=this.SPOTS.map((s,i)=>`<span class="tag ${i===1?'on':''}" data-sp="${i}">${s[0]}</span>`).join('');
+    let sel={sp:1,mins:2,seats:3};
+    const paint=()=>{
+      const s=this.SPOTS[sel.sp];
+      const km=Math.max(1.5,hav(u.lat,u.lng,s[1],s[2])*1.35);
+      const fare=60+45*km+2*km*3;
+      $('pcPerSeat').textContent=fmt(Math.ceil(fare/sel.seats/10)*10);
+      $$('#pcDest .tag').forEach(t=>t.classList.toggle('on',+t.dataset.sp===sel.sp));
+      $$('#pcDep .tag').forEach(t=>t.classList.toggle('on',+t.dataset.mins===sel.mins));
+      $$('#pcSeats .tag').forEach(t=>t.classList.toggle('on',+t.dataset.s===sel.seats));};
+    $$('#pcDest .tag').forEach(t=>t.onclick=()=>{sel.sp=+t.dataset.sp;paint();});
+    $$('#pcDep .tag').forEach(t=>t.onclick=()=>{sel.mins=+t.dataset.mins;paint();});
+    $$('#pcSeats .tag').forEach(t=>t.onclick=()=>{sel.seats=+t.dataset.s;paint();});
+    paint();
+    UI.openSheet('sh-poolcreate');
+    $('pcPublish').onclick=()=>{
+      const s=this.SPOTS[sel.sp];
+      const p={id:uid(),mine:true,dest:{name:s[0],lat:s[1],lng:s[2]},departTs:Date.now()+sel.mins*60000,
+        seatsTotal:sel.seats,seatsTaken:0,riders:[],host:DB.name||'You',rate:'4.9',perSeat:$('pcPerSeat').textContent.match(/[\d,]+/)?+$('pcPerSeat').textContent.replace(/[^\d]/g,''):0};
+      DB.poolRides.unshift(p);saveDB();
+      UI.closeSheet('sh-poolcreate');SND.done();UI.toast('Pool published — riders can join now');
+      // simulated riders may join your pool
+      const nJoin=Math.random()<0.8?rndi(1,2):0;
+      for(let i=0;i<nJoin;i++){
+        this._tm[p.id+'j'+i]=setTimeout(()=>{
+          if(!p.mine||p.seatsTaken>=p.seatsTotal)return;
+          const nm=pick(FIRST)+' '+pick(LAST);
+          p.seatsTaken++;p.riders.push({name:nm,color:pick(AVATAR_COLORS)});
+          UI.toast(`${nm} joined your pool 🤝`);SND.ping();saveDB();this.render();
+        },rnd(8000,35000)*(i?1:0.4));
+      }
+      this._arm(p);this.tab='mine';this.render();
+    };
+  },
+  cancel(id){
+    const i=DB.poolRides.findIndex(p=>p.id===id);if(i<0)return;
+    Object.values(this._tm).forEach(clearTimeout);
+    DB.poolRides.splice(i,1);saveDB();UI.toast('Pool cancelled');this.render();
+  },
+  _arm(p){
+    const ms=p.departTs-Date.now();
+    this._tm[p.id]=setTimeout(()=>this._depart(p),Math.max(2000,ms));
+  },
+  _depart(p,manual){
+    if(S.trip||S.role!=='rider'){if(manual)UI.toast('Finish your current ride first','err');return;}
+    if(!manual&&p.departTs-Date.now()>1500)return;
+    if(!AREA.inside(S.userPos?.lat||0,S.userPos?.lng||0)){UI.toast('Move inside Kathmandu to start the pool','err');return;}
+    const u=S.userPos;
+    const fb=GEO.fallbackRoute([[u.lat,u.lng],[p.dest.lat,p.dest.lng]]);
+    S.planned={pickup:{name:'Pool pickup • '+nearName(u.lat,u.lng)[0],detail:'Shared pickup',lat:u.lat,lng:u.lng},
+      dest:{...p.dest,detail:'Pooled ride'},classId:'economy',coords:fb.coords,distKm:fb.distKm,durMin:fb.durMin,
+      surge:Pricing.surge(),agreedFare:p.perSeat,pool:{id:p.id,host:p.host,riders:p.riders.filter(r=>!r.me).slice(0,3),perSeat:p.perSeat}};
+    if(manual&&!p.demo){DB.poolRides=DB.poolRides.filter(x=>x.id!==p.id);saveDB();}
+    else this.demo=this.demo.filter(x=>x.id!==p.id);
+    UI.closeSheets();Rider.renderPlanSheet();Rider.order();
+  }
+};
+</script>

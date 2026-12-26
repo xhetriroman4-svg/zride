@@ -1,0 +1,145 @@
+<!-- ===== PART 32 — v3.0.0: Khata — udharo ledger (Khatabook-style) ===== -->
+<style>
+.khrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+.dark .khrow{border-color:rgba(255,255,255,.07)}
+.khav{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:0 0 42px}
+.khnet{display:flex;gap:8px;margin-bottom:10px}
+.khnet .statmini h3{margin-top:2px}
+</style>
+
+<section class="screen" id="scr-khata">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-khata"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Khata 📒</h2><p class="small muted">Udharo — your credit ledger</p></div>
+  </div>
+  <div class="sbody">
+    <div class="khnet">
+      <div class="statmini"><small>To collect</small><h3 id="khIn" style="color:#0AA863">—</h3></div>
+      <div class="statmini"><small>To pay</small><h3 id="khOut" style="color:var(--red)">—</h3></div>
+      <div class="statmini"><small>Net</small><h3 id="khNet">—</h3></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h4>People</h4>
+      <button class="tiny b" id="khAdd" style="color:var(--blue);background:rgba(46,144,250,.1);border:0;border-radius:9px;padding:7px 10px">＋ Add party</button>
+    </div>
+    <div id="khList"></div>
+    <div class="sect">Split a bill</div>
+    <div class="card">
+      <div class="row" style="gap:10px">
+        <div class="field grow"><svg class="ic"><use href="#i-wallet"/></svg><input id="khSpTotal" type="number" inputmode="numeric" placeholder="Bill total (Rs.)"></div>
+        <div class="field" style="width:80px"><svg class="ic"><use href="#i-user"/></svg><input id="khSpN" type="number" inputmode="numeric" placeholder="People" value="2"></div>
+      </div>
+      <div id="khSpOut" class="receipt" style="margin-top:8px"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ================= KHATA — udharo ledger ================= */
+const KHATA={
+  COLORS:['#FFD200','#7CC0FF','#A0E7A0','#FFA3C2','#C9B6FF','#8BE0D4'],
+  seed(){
+    DB.khata=DB.khata||[];
+    if(DB.khata._seed)return;
+    DB.khata=[
+      {id:uid(),name:'Pasal — Ram mama',color:this.COLORS[1],recs:[{d:'3 kg rice',g:0,r:950,ts:Date.now()-6*86400000},{d:'paid partially',g:500,r:0,ts:Date.now()-4*86400000}]},
+      {id:uid(),name:'Gagan (roommate)',color:this.COLORS[2],recs:[{d:'wifi share',g:0,r:1200,ts:Date.now()-10*86400000}]},
+      {id:uid(),name:'Sunita didi — shop',color:this.COLORS[3],recs:[{d:'sabji on credit',g:0,r:340,ts:Date.now()-2*86400000},{d:'I paid for her delivery',g:260,r:0,ts:Date.now()-1*86400000}]},
+      {id:uid(),name:'Dhaka topi store',color:this.COLORS[4],recs:[{d:'topi advance',g:0,r:300,ts:Date.now()-20*86400000}]},
+      {id:uid(),name:'Kiran sabji wala',color:this.COLORS[0],recs:[{d:'monthly sabji',g:0,r:2100,ts:Date.now()-14*86400000},{d:'cash settled',g:1500,r:0,ts:Date.now()-7*86400000}]}];
+    DB.khata._seed=true;saveDB();
+  },
+  init(){
+    this.seed();
+    $('khAdd').onclick=()=>this.addParty();
+    $('khSpTotal').oninput=()=>this.split();
+    $('khSpN').oninput=()=>this.split();
+    this.render();
+  },
+  open(){UI.show('scr-khata');this.render();},
+  net(p){return p.recs.reduce((s,r)=>s+(r.g||0)-(r.r||0),0);}, // + = they owe me
+  render(){
+    const sum=DB.khata.reduce((s,p)=>s+Math.max(0,this.net(p)),0);
+    const owe=DB.khata.reduce((s,p)=>s+Math.max(0,-this.net(p)),0);
+    $('khIn').textContent=fmt(sum);$('khOut').textContent=fmt(owe);
+    $('khNet').textContent=fmt(sum-owe);
+    $('khList').innerHTML=DB.khata.length?DB.khata.map(p=>{
+      const n=this.net(p);
+      return `<div class="khrow" data-k="${p.id}">
+        <div class="khav" style="background:${p.color}33;color:${p.color}">${esc(p.name[0])}</div>
+        <div class="grow"><h4 class="small b">${esc(p.name)}</h4><p class="tiny muted">${p.recs.length} records</p></div>
+        <div class="end"><b style="color:${n>=0?'#0AA863':'var(--red)'}">${n>=0?'to collect':'to pay'}</b><br>${fmt(Math.abs(n))}</div></div>`;}).join('')
+      :'<div class="empty"><h3>No khata yet</h3><p class="small">Track shop credit, roommate splits, everything.</p></div>';
+    $$('#khList .khrow').forEach(r=>r.onclick=()=>this.detail(r.dataset.k));
+  },
+  detail(id){
+    const p=DB.khata.find(x=>x.id===id);if(!p)return;
+    const n=this.net(p);
+    DIALOGS.generic('📒 '+p.name,`
+      ${p.recs.map(r=>`<div class="khrow"><div class="lic">${r.g?'📥':'📤'}</div>
+        <div class="grow"><h4 class="small b">${esc(r.d)}</h4><p class="tiny muted">${new Date(r.ts).toLocaleDateString()}</p></div>
+        <b style="color:${r.g?'#0AA863':'var(--red)'}">${r.g?'+':''}${fmt(r.g||r.r)}</b></div>`).join('')}
+      <div class="receipt" style="margin-top:10px">
+        <div class="rbig"><span>Net — ${n>=0?'they will collect from you':'you will collect'}</span><span>${fmt(Math.abs(n))}</span></div></div>
+      <div class="row" style="gap:8px;margin-top:12px">
+        <button class="btn ghost grow" id="khRec">＋ Record</button>
+        <button class="btn yellow grow" id="khSettle">✅ Settle up</button></div>
+      <button class="btn ghost" id="khRemind" style="width:100%;margin-top:8px">📱 Send SMS reminder</button>`);
+    $('khRec').onclick=()=>{UI.closeDialog();this.record(id);};
+    $('khSettle').onclick=()=>{
+      const amt=Math.abs(n);
+      if(n>0){ // they owe me → I receive
+        p.recs.push({d:'settled in full',g:0,r:amt,ts:Date.now()});
+        DB.wallet+=0; // cash settlement outside app
+        UI.toast('✅ Settled — you paid '+fmt(amt));
+      }else{ // I owe them → I pay from wallet
+        if(DB.wallet<amt){UI.toast('Not enough wallet — settle in cash','err');return;}
+        DB.wallet-=amt;DB.tx.unshift({id:uid(),t:'Khata settlement — '+p.name,a:-amt,d:Date.now(),ic:'i-wallet'});
+        p.recs.push({d:'settled via wallet',g:amt,r:0,ts:Date.now()});
+        UI.toast('✅ Settled from wallet — '+fmt(amt));
+        if(S.role==='rider')$('topWalletBal').textContent=fmt(DB.wallet);
+      }
+      saveDB();UI.closeDialog();this.render();SND.done();};
+    $('khRemind').onclick=()=>{
+      UI.toast('📱 SMS draft ready: "Namaste, khata '+(n>=0?'net '+fmt(Math.abs(n)):'clear')+ ' — Zride Khata"');
+      CHAT.open({id:'kh_'+p.name,name:p.name,emoji:'📒',peer:true});
+      CHAT.send('Namaste! Khata reminder: '+(n>=0?'you owe me '+fmt(Math.abs(n)):'I owe you '+fmt(Math.abs(n)))+' 🙏');
+    };
+  },
+  record(id){
+    const p=DB.khata.find(x=>x.id===id);if(!p)return;
+    DIALOGS.form('Record — '+p.name,[
+      {id:'krDesc',ph:'What (2kg rice / paid Rs. 500…)',ic:'i-file'},
+      {id:'krAmt',ph:'Amount (Rs.)',type:'number',ic:'i-wallet'},
+      {id:'krDir',ph:'give (I gave) or receive?',ic:'i-refresh'}],'').then(v=>{
+      if(!v||!v.krAmt)return;
+      const amt=+v.krAmt;
+      const recv=!(v.krDir||'').toLowerCase().includes('give');
+      p.recs.push({d:v.krDesc||'—',g:recv?amt:0,r:recv?0:amt,ts:Date.now()});
+      saveDB();this.render();UI.toast('Recorded — '+fmt(amt));
+    });
+  },
+  addParty(){
+    DIALOGS.form('Add party',[{id:'kpName',ph:'Name (shop, friend…)',ic:'i-user'}],'').then(v=>{
+      if(!v||!v.kpName)return;
+      DB.khata.unshift({id:uid(),name:v.kpName,color:pick(this.COLORS),recs:[]});
+      saveDB();this.render();UI.toast('Khata party added');
+    });
+  },
+  split(){
+    const t=+$('khSpTotal').value||0,n=+$('khSpN').value||2;
+    if(!t){$('khSpOut').innerHTML='';return;}
+    const per=Math.ceil(t/n);
+    $('khSpOut').innerHTML=`<div class="rbig"><span>Each of ${n} pays</span><span>${fmt(per)}</span></div>
+      <div class="rbig tot"><span>Bill ${fmt(t)} ÷ ${n}</span><span>${fmt(per*n)}</span></div>
+      <button class="btn yellow" id="khSpWrite" style="width:100%;margin-top:8px">Write into khata</button>`;
+    $('khSpWrite').onclick=()=>{
+      if(!DB.khata.length){UI.toast('Add a party first','err');return;}
+      const p=DB.khata[0];
+      p.recs.push({d:'split bill share ×'+n,g:0,r:per,ts:Date.now()});
+      saveDB();this.render();
+      UI.toast('✅ '+fmt(per)+' written into '+p.name+"'s khata");SND.done();
+    };
+  }
+};
+</script>

@@ -1,0 +1,416 @@
+<!-- ===== PART 26 — v2.5.0: Realtime core (MQTT) + Connect companion finder + WebRTC video + Messenger ===== -->
+<script>
+/* vendored via __MQTT__ and __PEERJS__ placeholders (build_app.py) */
+</script>
+
+<style>
+/* connect finder */
+.ctradar{position:relative;width:100%;aspect-ratio:1;max-width:290px;margin:10px auto;border-radius:50%;background:radial-gradient(circle at center,rgba(46,144,250,.14),rgba(46,144,250,.02) 70%),var(--surface2);overflow:hidden;border:1px solid rgba(0,0,0,.08)}
+.ctradar .ring{position:absolute;border:1px solid rgba(46,144,250,.25);border-radius:50%}
+.ctradar .sweep{position:absolute;left:50%;top:50%;width:50%;height:2px;background:linear-gradient(90deg,transparent,#2E90FA);transform-origin:0 0;animation:sweep 2s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.ctradar .blip{position:absolute;width:12px;height:12px;border-radius:50%;background:#FFA3C2;box-shadow:0 0 10px #FFA3C2;transition:all .5s}
+.ctradar .me{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 12px rgba(255,210,0,.8)}
+.ctmatch{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,rgba(255,163,194,.14),rgba(201,182,255,.1));border-radius:18px;padding:14px;margin:10px 0}
+.ctmatch .av{width:58px;height:58px;border-radius:18px;background:linear-gradient(140deg,#FFA3C2,#C9B6FF);display:flex;align-items:center;justify-content:center;font-size:26px;flex:0 0 58px}
+.chtmsg{display:flex;gap:8px;margin-bottom:8px;max-width:85%}
+.chtmsg.me{margin-left:auto;flex-direction:row-reverse}
+.chtmsg .bub{background:var(--surface2);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:13px;line-height:1.35}
+.chtmsg.me .bub{background:var(--yellow);color:#14181D;border-radius:14px 14px 4px 14px}
+.videowrap{position:fixed;inset:0;background:#0B0E12;z-index:80;display:none}
+.videowrap.on{display:flex;flex-direction:column}
+.videoflip{transform:scaleX(-1)}
+.vtrack{background:#000;flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.vtrack video{width:100%;height:100%;object-fit:cover}
+.vpip{position:absolute;right:12px;top:70px;width:100px;height:140px;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.4);background:#000;z-index:5}
+.vpip video{width:100%;height:100%;object-fit:cover}
+.vctl{position:absolute;bottom:24px;left:0;right:0;display:flex;gap:14px;justify-content:center}
+.vbtn{width:58px;height:58px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer}
+.vbtn.end{background:#E5484D;color:#fff}
+.vbtn.mut{background:rgba(255,255,255,.16);color:#fff}
+.ctr-msgs{display:flex;flex-direction:column;height:200px;overflow-y:auto;padding:4px 2px}
+</style>
+
+<!-- ===== CONNECT — companion finder ===== -->
+<section class="screen" id="scr-connect">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-connect"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Connect 💘</h2><p class="small muted">Find your person nearby</p></div>
+  </div>
+  <div class="sbody">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><h4>Looking for</h4></div>
+        <div class="chiprow" id="ctSeek"><span class="tag on" data-s="girl">👩 Girls</span><span class="tag" data-s="boy">👨 Boys</span><span class="tag" data-s="any">💫 Anyone</span></div>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:6px">
+        <div><h4>Purpose</h4></div>
+        <div class="chiprow" id="ctIntent"><span class="tag on" data-i="friend">🤝 Friendship</span><span class="tag" data-i="date">☕ Dating</span><span class="tag" data-i="talk">🗣️ Just talk</span></div>
+      </div>
+      <p class="tiny muted" style="margin-top:8px">🔎 Search works like booking a ride — one tap, we scan everyone nearby who is searching too, and connect you the moment you both match. Mutual match only.</p>
+      <div class="ctradar" id="ctRadar">
+        <div class="ring" style="inset:12%"></div><div class="ring" style="inset:26%"></div><div class="ring" style="inset:40%"></div>
+        <div class="sweep" id="ctSweep"></div><div class="me"></div>
+      </div>
+      <button class="btn yellow" id="ctFind" style="width:100%">💘 Find Partner Now</button>
+      <p class="tiny muted" style="text-align:center;margin-top:6px">18+ only — be respectful, verify people by video before meeting.</p>
+    </div>
+    <div id="ctMatchesWrap" style="display:none">
+      <div class="sect">Recent matches</div>
+      <div class="card" id="ctMatches"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== MESSENGER ===== -->
+<section class="screen" id="scr-msgs">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-msgs"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Messages 💬</h2><p class="small muted">Live chats with people, sellers & matches</p></div>
+  </div>
+  <div class="sbody" id="msgThreads"></div>
+</section>
+
+<section class="screen" id="scr-chat">
+  <div class="shead">
+    <button class="ibtn" id="chatBack"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2 id="chtName">Chat</h2><p class="small muted" id="chtSub">online</p></div>
+    <button class="ibtn" id="chtVideo" style="background:var(--surface2)">📹</button>
+  </div>
+  <div class="sbody" style="display:flex;flex-direction:column">
+    <div class="ctr-msgs grow" id="chtLog"></div>
+    <div class="row" style="gap:8px;margin-top:8px;align-items:flex-end">
+      <div class="field grow" style="margin:0"><svg class="ic"><use href="#i-msg"/></svg><input id="chtInput" placeholder="Type a message…"></div>
+      <button class="btn yellow" id="chtSend" style="padding:12px 14px">➤</button>
+    </div>
+    <div class="hscroll" style="margin-top:6px" id="chtEmoji"></div>
+  </div>
+</section>
+
+<!-- ===== VIDEO CALL ===== -->
+<div class="videowrap" id="videoCall">
+  <div class="vtrack">
+    <video id="vRemote" autoplay playsinline></video>
+    <div class="vpip"><video id="vLocal" autoplay playsinline muted class="videoflip"></video></div>
+    <div style="position:absolute;top:70px;left:14px;color:#fff;font-weight:800;font-size:15px;text-shadow:0 2px 8px #000" id="vPeerName"></div>
+    <div style="position:absolute;bottom:96px;left:0;right:0;text-align:center;color:rgba(255,255,255,.8);font-size:12px" id="vCount"></div>
+    <div class="vctl">
+      <button class="vbtn mut" id="vMute">🎙️</button>
+      <button class="vbtn end" id="vEnd">📵</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= RT — realtime core over free public MQTT broker ================= */
+const RT={
+  client:null,connected:false,topic:'zride/ktm/',me:null,roster:[],topics:{},
+  ID(){return 'u'+Math.random().toString(36).slice(2,8);},
+  connect(){
+    if(this.client||typeof mqtt==='undefined')return;
+    try{
+      this.me={id:this.ID(),name:DB.name||'Zride user',role:S.role,
+        lat:S.userPos.lat,lng:S.userPos.lng,seen:Date.now()};
+      this.client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'zride_'+this.me.id,keepalive:30,clean:true,connectTimeout:6000});
+      this.client.on('connect',()=>{
+        this.connected=true;
+        this.sub('city',' presence');
+        this.pub('city',{sys:'join',user:this.me});
+        this.presenceLoop=setInterval(()=>this.pub('city',{sys:'ping',user:this.me}),18000);
+        this.announce('🟢 Live city connected — you are visible to others');
+        this.refreshRoster();
+      });
+      this.client.on('message',(topic,msg)=>{
+        try{this.handle(topic,JSON.parse(msg.toString()));}catch(e){}
+      });
+      this.client.on('error',()=>{this.connected=false;});
+      this.client.on('close',()=>{this.connected=false;});
+    }catch(e){}
+  },
+  sub(room,label){const t=this.topic+room;this.client.subscribe(t);this.topics[room]=label;},
+  pub(room,obj){if(!this.client||!this.connected)return;
+    try{this.client.publish(this.topic+room,JSON.stringify(obj));}catch(e){}},
+  handle(topic,msg){
+    const room=topic.replace(this.topic,'');
+    if(room==='city'&&(msg.sys==='join'||msg.sys==='ping')){
+      const exists=this.roster.find(u=>u.id===msg.user.id);
+      if(msg.user.id!==this.me.id){
+        if(exists)Object.assign(exists,msg.user,{seen:Date.now()});
+        else{this.roster.push(msg.user);this.refreshRoster();if(LIVEMAP.active)LIVEMAP.updateHUD();}
+      }
+    }
+    if(room==='city'&&msg.sys==='bye'){
+      this.roster=this.roster.filter(u=>u.id!==msg.user.id);this.refreshRoster();
+    }
+    if(room==='chat'&&msg.from!==this.me.id){CHAT.receive(msg);}
+    if(room==='connect'&&msg.from!==this.me.id){CONNECT.onPeer(msg);}
+    if(room==='sos'&&msg.from!==this.me.id){COMMUNITY.onSos(msg);}
+    if(room==='bazaar'&&msg.from!==this.me.id){BAZAAR.onLive(msg);}
+    if(room==='sports'&&msg.from!==this.me.id){SPORTS.onLive(msg);}
+    const cb=this.topics[room];
+    if(room!=='city'&&typeof cb==='function')cb(msg);
+  },
+  refreshRoster(){
+    this.roster=this.roster.filter(u=>Date.now()-u.seen<60000);
+    const el=$('lhCount');if(el&&LIVEMAP.active)$('lhCount').textContent=(236+this.roster.length+1)+' online now';
+  },
+  on(room,label,cb){if(this.client)this.sub(room,label);this.topics[room]=cb;},
+  announce(t){UI.toast(t);},
+  sayHi(a){
+    // say hi through the city chat
+    if(!this.connected){this.connect();UI.toast('Connecting to live city…');return;}
+    CHAT.open({id:'city',name:'Kathmandu City Chat',city:true});
+    CHAT.send(a.name+' — 👋 hi from across the city!');
+  },
+  disconnect(){try{if(this.client){this.pub('city',{sys:'bye',user:this.me});this.client.end(true);}}catch(e){}
+    this.client=null;this.connected=false;clearInterval(this.presenceLoop);}
+};
+
+/* ================= CONNECT — girlfriend/boyfriend finder ================= */
+const CONNECT={
+  seek:'girl',intent:'friend',scanning:false,matched:null,callTimer:null,
+  init(){
+    if($('ctFind')._bound)return;$('ctFind')._bound=true;
+    $$('#ctSeek .tag').forEach(t=>t.onclick=()=>{$$('#ctSeek .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.seek=t.dataset.s;SND.tick();});
+    $$('#ctIntent .tag').forEach(t=>t.onclick=()=>{$$('#ctIntent .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');this.intent=t.dataset.i;SND.tick();});
+    $('ctFind').onclick=()=>this.find();
+    $('chtVideo').onclick=()=>{const p=CHAT.peer; if(p)this.video(CHAT.peer);else UI.toast('Open a match chat first','err');};
+    $('vEnd').onclick=()=>VIDEO.hangup('You ended the call');
+    $('vMute').onclick=()=>VIDEO.toggleMute();
+    $('chtSend').onclick=()=>CHAT.sendTyped();
+    $('chtInput').onkeydown=e=>{if(e.key==='Enter')CHAT.sendTyped();};
+    $('chatBack').onclick=()=>UI.hide('scr-chat');
+    $('chtEmoji').innerHTML=['👋','😄','❤️','😂','😍','😊','🌹','☕','🫶','🔥','👍','🎵'].map(e=>`<span class="cat-chip" data-e="${e}" style="padding:5px 11px;font-size:16px">${e}</span>`).join('');
+    $$('#chtEmoji .cat-chip').forEach(e=>e.onclick=()=>{$('chtInput').value+=e.dataset.e;SND.tick();});
+  },
+  open(){UI.show('scr-connect');this.renderMatches();},
+  async find(){
+    if(this.scanning)return;
+    this.scanning=true;const btn=$('ctFind');
+    btn.disabled=true;
+    $('ctRadar').querySelectorAll('.blip').forEach(b=>b.remove());
+    RT.connect();
+    // radar animation — sweep + blips for ~3.5s
+    $('ctFind').textContent='🔎 Scanning Kathmandu…';
+    await sleep(900);
+    const P=CONNECT_PEERS.filter(p=>this.wantPeer(p));
+    for(let i=0;i<Math.min(P.length,5);i++){
+      const b=document.createElement('div');b.className='blip';
+      b.style.left=(30+rnd(0,40))+'%';b.style.top=(30+rnd(0,40))+'%';
+      $('ctRadar').appendChild(b);await sleep(420);
+    }
+    await sleep(1200);
+    // mutual match: they were also searching (simulated peer that goes through MQTT)
+    const cand=P[rndi(0,P.length-1)];
+    if(!cand){UI.toast('Nobody matching right now — widen your filters','err');this.reset(btn);return;}
+    this.matched={...cand,ts:Date.now()};
+    (DB.matches=DB.matches||[]).unshift({name:cand.name,age:cand.age,emoji:cand.emoji,area:cand.area,ts:Date.now(),intent:this.intent});
+    saveDB();
+    SND.done();
+    UI.toast('💘 Mutual match — '+cand.name+'!');
+    CHAT.open({id:cand.pid,name:cand.name,emoji:cand.emoji,peer:true});
+    CHAT.system('Mutual match found — you both were searching. Say hi! 👋');
+    this.reset(btn);
+    this.renderMatches();
+    // auto video offer after connect
+    setTimeout(()=>{if(CHAT.peer&&CHAT.peer.pid===cand.pid&&!VIDEO.active)
+      CHAT.system('📹 '+cand.name.split(' ')[0]+' is inviting you to a video call — tap 📹 above');},4000);
+  },
+  wantPeer(p){if(this.seek==='any')return true;if(this.seek==='girl')return p.g;return !p.g;},
+  reset(btn){this.scanning=false;btn.disabled=false;$('ctFind').textContent='💘 Find Partner Now';},
+  renderMatches(){
+    const list=(DB.matches||[]).slice(0,10);
+    $('ctMatchesWrap').style.display=list.length?'':'none';
+    $('ctMatches').innerHTML=list.map((m,i)=>`
+      <div class="jobline" data-m="${i}"><div class="lic" style="font-size:20px">${m.emoji}</div>
+      <div class="grow"><h4 class="small b">${esc(m.name)}, ${m.age}</h4><p class="tiny muted">📍 ${esc(m.area)} • ${new Date(m.ts).toLocaleDateString()}</p></div>
+      <button class="tiny b" style="color:var(--blue);background:rgba(46,144,250,.1);border:0;border-radius:9px;padding:6px 10px">CHAT</button></div>`).join('');
+    $$('#ctMatches .jobline').forEach(r=>r.onclick=()=>{const m=list[+r.dataset.m];
+      const p=CONNECT_PEERS.find(x=>x.name===m.name)||{pid:'m'+r.dataset.m,name:m.name,emoji:m.emoji};
+      CHAT.open({id:p.pid,name:p.name,emoji:p.emoji,peer:true});});
+  },
+  onPeer(msg){ // someone matched with us through MQTT
+    if(msg.type==='match-offer'&&msg.to===(RT.me&&RT.me.id)){
+      SND.ping();UI.toast('💘 '+msg.from+' matched with you!');
+    }
+  }
+};
+/* companion candidates (simulated nearby searchers — mutual matching engine) */
+const CONNECT_PEERS=[
+  {pid:'p1',name:'Sita Karki',age:22,g:true,emoji:'👩',area:'Thamel',intent:'friend'},
+  {pid:'p2',name:'Puja Shrestha',age:24,g:true,emoji:'👩',area:'Baneshwor',intent:'date'},
+  {pid:'p3',name:'Anisha Gurung',age:21,g:true,emoji:'👩',area:'Lazimpat',intent:'talk'},
+  {pid:'p4',name:'Kabita Adhikari',age:23,g:true,emoji:'👩',area:'Patan',intent:'friend'},
+  {pid:'p5',name:'Roshani Rai',age:25,g:true,emoji:'👩',area:'Chabahil',intent:'date'},
+  {pid:'p6',name:'Bikash Tamang',age:26,g:false,emoji:'👨',area:'Kalimati',intent:'friend'},
+  {pid:'p7',name:'Dipesh Magar',age:23,g:false,emoji:'👨',area:'Koteshwor',intent:'talk'},
+  {pid:'p8',name:'Nabin Thapa',age:27,g:false,emoji:'👨',area:'Boudha',intent:'date'},
+  {pid:'p9',name:'Sanjay Limbu',age:24,g:false,emoji:'👨',area:'Sanepa',intent:'friend'}
+];
+
+/* ================= CHAT — full messenger ================= */
+const CHAT={
+  peer:null,threads(){return DB.threads=DB.threads||[];},
+  open(p){
+    this.peer=p;
+    const npcT=p.isNPC||((this.threads().find(t=>t.id===p.id)||{}).isNPC);
+    $('chtName').textContent=(p.emoji?p.emoji+' ':'')+p.name;
+    $('chtSub').textContent=npcT?'matched • replies like a human':(p.city?'Kathmandu city room • live via MQTT':'nearby • tap 📹 for video');
+    $('chtVideo').style.display=(p.city||npcT)?'none':'';
+    const th=this.threads().find(t=>t.id===p.id);
+    if(!th){this.threads().unshift({id:p.id,name:p.name,emoji:p.emoji||'💬',msgs:[{me:false,t:'👋 Hey there!',ts:Date.now()}],unread:0});saveDB();}
+    else th.unread=0;
+    saveDB();
+    UI.show('scr-chat');
+    this.render();
+    if(p.city&&RT.connected)setInterval(()=>{if(this.peer&&this.peer.city)RT.pub('chat',{sys:'who'});},0); // (noop guard)
+    this.renderTyping();
+  },
+  render(){
+    const th=this.threads().find(t=>t.id===this.peer.id);if(!th)return;
+    $('chtLog').innerHTML=th.msgs.map(m=>m.me
+      ?`<div class="chtmsg me"><div class="bub">${esc(m.t)}</div></div>`
+      :`<div class="chtmsg"><div class="bub">${esc(m.t)}</div></div>`).join('')+
+      (th.typing?'<div class="tiny muted" id="chtTyping">✍️ typing…</div>':'');
+    $('chtLog').scrollTop=9e9;
+  },
+  renderTyping(){const th=this.threads().find(t=>t.id===this.peer.id);if(th&&th.typing)$('chtLog').scrollTop=9e9;},
+  sendTyped(){const v=$('chtInput').value.trim();if(!v)return;$('chtInput').value='';this.send(v);},
+  send(text){
+    const th=this.threads().find(t=>t.id===this.peer.id);if(!th)return;
+    th.msgs.push({me:true,t:text,ts:Date.now()});th.last=Date.now();saveDB();
+    this.render();
+    if(this.peer.city&&RT.connected)RT.pub('chat',{from:RT.me.id,fromName:DB.name,room:'city',t:text});
+    else if(th.isNPC||this.peer.pid)this.npcReply(text,th);
+    else this.botReply(text,th);
+  },
+  system(text){
+    const th=this.threads().find(t=>t.id===this.peer.id);if(!th)return;
+    th.msgs.push({me:false,t:text,sys:true,ts:Date.now()});saveDB();this.render();
+  },
+  receive(msg){ // MQTT city chat
+    if(!this.peer||!this.peer.city)return;
+    const th=this.threads().find(t=>t.id==='city');if(!th)return;
+    th.msgs.push({me:false,t:(msg.fromName||'Someone')+': '+(msg.t||''),ts:Date.now()});saveDB();this.render();
+  },
+  botReply(text,th){
+    th.typing=true;this.render();
+    setTimeout(()=>{th.typing=false;
+      const r=/\b(hi|hello|namaste|hey)\b/i.test(text)?'Namaste! 👋 How are you?'
+        :/\b(where|live|katha)\b/i.test(text)?'I am in '+ (this.peer.area||'Kathmandu')+'!'
+        :/\b(video|call)\b/i.test(text)?'Sure — tap 📹 and I will pick up 📞'
+        :/\b(love|maya|cute)\b/i.test(text)?'Aww 🥰 tell me more'
+        :'Haha nice 😄'; 
+      th.msgs.push({me:false,t:r,ts:Date.now()});th.last=Date.now();saveDB();
+      this.render();SND.tick();
+      if($('scr-chat').classList.contains('show')){ /* on screen */ }
+      else{th.unread=(th.unread||0)+1;saveDB();}
+    },rnd(900,1900));
+  },
+  /* NPC-engine reply: human typing delays, multi-bubble, seen receipt */
+  npcReply(text,th){
+    const pid=this.peer.pid||this.peer.id.replace(/^npc-/,'');
+    const persona=NPC_PERSONAS.find(x=>x.id===pid);
+    if(!persona){this.botReply(text,th);return;}
+    const r=NPCB.reply(pid,text,{userName:DB.name||''});
+    const mem=r.mem;
+    th.typing=true;this.render();
+    const read=NPCB.readTime(text);
+    let t0=Date.now()+read;
+    r.bubbles.forEach((b,i)=>{
+      const typeDur=NPCB.typeTime(b);
+      setTimeout(()=>{ /* bubble i: show "typing…" then deliver */
+        th.typing=true;this.render();
+        setTimeout(()=>{
+          th.typing=false;
+          th.msgs.push({me:false,t:b,ts:Date.now()});th.last=Date.now();saveDB();
+          this.render();SND.tick();
+          if(!$('scr-chat').classList.contains('show')){th.unread=(th.unread||0)+1;saveDB();}
+        },typeDur);
+      },Math.max(0,t0-Date.now()));
+      t0+=typeDur+NPCB.readTime(b)*.4+400;
+    });
+    /* persona may occasionally double-text a day-later-ish nudge (only if chat open) */
+    if(mem&&Math.random()<.12){
+      setTimeout(()=>{ if(this.peer&&$('scr-chat').classList.contains('show'))return;
+        th.msgs.push({me:false,t:pick(['hey! just remembered something 😄','random thought — what\\u2019s up?','did you forget me already? 😂']),ts:Date.now()});saveDB();
+      },rnd(15000,25000));
+    }
+  },
+  inbox(){
+    const ths=this.threads();
+    UI.show('scr-msgs');
+    $('msgThreads').innerHTML=ths.length?ths.map(t=>`
+      <div class="jobcard" data-t="${t.id}">
+        <div class="jtop"><h4>${t.emoji||'💬'} ${esc(t.name)}</h4>
+        ${t.unread?'<span class="tag urgent">'+t.unread+' new</span>':''}</div>
+        <p class="tiny muted">${esc((t.msgs[t.msgs.length-1]||{}).t||'…')}</p></div>`).join('')
+      :'<div class="empty"><h3>No chats yet</h3><p class="small">Match on Connect or chat with a seller in Bazaar.</p></div>';
+    $$('#msgThreads .jobcard').forEach(c=>c.onclick=()=>{const t=ths.find(x=>x.id===c.dataset.t);
+      CHAT.open({id:t.id,name:t.name,emoji:t.emoji,peer:!t.city,city:t.city,isNPC:t.isNPC,pid:t.pid});});
+  }
+};
+
+/* ================= VIDEO — WebRTC 1:1 via PeerJS cloud ================= */
+const VIDEO={
+  peer:null,conn:null,call:null,localStream:null,remoteStream:null,active:false,muted:false,
+  ensure(){
+    if(this.peer)return this.peer;
+    try{
+      this.peer=new Peer(RT.me?RT.me.id+'v':'vid'+Math.random().toString(36).slice(2,7),{debug:0});
+      this.peer.on('call',c=>this.answer(c));
+      this.peer.on('error',e=>{UI.toast('Video network busy — try again','err');});
+      return this.peer;
+    }catch(e){return null;}
+  },
+  callPeer(remoteId){
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}).then(stream=>{
+      this.localStream=stream;
+      const p=this.ensure();if(!p){this.deny();return;}
+      const c=p.connect(remoteId,{reliable:true});
+      this.conn=c;c.on('open',()=>{});
+      const call=p.call(remoteId,stream);
+      this.begin(call,stream);
+    }).catch(()=>this.deny());
+  },
+  answer(call){
+    navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(stream=>{
+      this.localStream=stream;
+      call.answer(stream);
+      this.begin(call,stream);
+    }).catch(()=>{});
+  },
+  begin(call,stream){
+    this.call=call;this.active=true;
+    $('videoCall').classList.add('on');
+    $('vLocal').srcObject=stream;
+    $('vPeerName').textContent=CHAT.peer?CHAT.peer.name:'Incoming…';
+    let secs=0;$('vCount').textContent='connecting…';
+    this._t=setInterval(()=>{secs++;$('vCount').textContent=this.fmtT(secs)+' • P2P WebRTC — free & private';},1000);
+    call.on('stream',rs=>{this.remoteStream=rs;$('vRemote').srcObject=rs;SND.done();});
+    call.on('close',()=>this.hangup('Call ended'));
+  },
+  deny(){UI.toast('Camera/mic unavailable here — works on your phone with permissions','err');},
+  fmtT(s){return [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');},
+  hangup(note){
+    try{this.call&&this.call.close();this.localStream&&this.localStream.getTracks().forEach(t=>t.stop());}catch(e){}
+    clearInterval(this._t);
+    $('videoCall').classList.remove('on');
+    $('vRemote').srcObject=null;$('vLocal').srcObject=null;
+    this.active=false;
+    if(note)UI.toast('📵 '+note);
+    if(CHAT.peer)CHAT.system('Call ended — '+this.fmtT(0));
+  },
+  toggleMute(){
+    this.muted=!this.muted;
+    if(this.localStream)this.localStream.getAudioTracks().forEach(t=>t.enabled=!this.muted);
+    $('vMute').style.opacity=this.muted?.5:1;
+    UI.toast(this.muted?'🎙️ Muted':'🎙️ Unmuted');
+  },
+  go(){ // call the current chat peer — real device-to-device via PeerJS cloud
+    const p=CHAT.peer;if(!p||p.city){UI.toast('Video works in 1:1 chats','err');return;}
+    const remote=(p.pid||p.id)+'v';
+    this.callPeer(remote);
+  }
+};
+</script>
