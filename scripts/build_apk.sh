@@ -1,17 +1,20 @@
 #!/bin/bash
 # Build the signed, installable Zride APK without Gradle.
+# Paths are relative to this repo; the Android SDK lives outside the repo
+# (install it first with scripts/setup_sdk.sh, or set ANDROID_SDK_HOME).
 set -e
-SDK=/home/z/my-project/android-sdk
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+SDK=${ANDROID_SDK_HOME:-/home/z/my-project/android-sdk}
 BT=$SDK/build-tools/34.0.0
 PLAT=$SDK/platforms/android-34/android.jar
-PROJ=/home/z/my-project/app/android
-APP=/home/z/my-project/app
-OUT=/home/z/my-project/app/build
-KS=/home/z/my-project/scripts/zride.keystore
+PROJ=$REPO/app/android
+APP=$REPO/app
+OUT=$REPO/app/build
+KS=$REPO/scripts/zride.keystore
 
 echo "[1/9] Assembling app + icons..."
-python3 /home/z/my-project/scripts/build_app.py
-python3 /home/z/my-project/scripts/make_icons.py > /dev/null
+python3 $REPO/scripts/build_app.py
+python3 $REPO/scripts/make_icons.py > /dev/null
 mkdir -p $PROJ/assets
 cp $APP/index.html $PROJ/assets/index.html
 echo "      assets/index.html: $(du -h $PROJ/assets/index.html | cut -f1)"
@@ -37,7 +40,7 @@ $BT/aapt2 link -o $OUT/base.apk \
   $OUT/res.zip
 
 echo "[5/9] Compiling Java -> dex..."
-java -jar /home/z/my-project/tools/ecj.jar -source 8 -target 8 \
+java -jar $REPO/tools/ecj.jar -source 8 -target 8 \
   -classpath $PLAT -nowarn -d $OUT/javac \
   $PROJ/java/com/zride/app/MainActivity.java
 find $OUT/javac -name '*.class' > $OUT/classlist.txt
@@ -64,6 +67,7 @@ $BT/apksigner sign \
 echo "[9/9] Verifying..."
 $BT/apksigner verify --print-certs $OUT/Zride.apk | head -6
 $BT/aapt2 dump badging $OUT/Zride.apk | grep -E "package|application-label|sdkVersion|native-code" | head -5
-cp $OUT/Zride.apk /home/z/my-project/download/Zride.apk
+mkdir -p $REPO/download
+cp $OUT/Zride.apk $REPO/download/Zride.apk
 ls -lh $OUT/Zride.apk
 echo "APK BUILD COMPLETE: $OUT/Zride.apk"

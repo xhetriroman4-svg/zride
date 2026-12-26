@@ -965,7 +965,7 @@ input,textarea,select{font:inherit;color:inherit}
 .dlg .box{position:relative;background:var(--surface);border-radius:22px;width:calc(100% - 24px);max-width:440px;margin-bottom:12px;padding:20px;animation:up .28s cubic-bezier(.3,1,.35,1);max-height:82%;overflow-y:auto}
 @keyframes up{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
 .dlg h3{font-size:18px;margin-bottom:6px}
-.toasts{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:0;right:0;z-index:500;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toasts{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:0;right:0;z-index:500;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .toast{background:var(--ink);color:#fff;border-radius:14px;padding:11px 18px;font-size:14px;font-weight:600;box-shadow:var(--shadow);max-width:88%;display:flex;gap:9px;align-items:center;animation:up .3s}
 .toast.ok .ic{color:var(--green)}.toast.err .ic{color:var(--red)}
 .toast.out{opacity:0;transform:translateY(-14px);transition:all .4s}
@@ -1066,7 +1066,10 @@ input,textarea,select{font:inherit;color:inherit}
    Zride super app — Kathmandu edition (extra styles)
    ============================================================ */
 /* --- dashboard grid --- */
-.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
+.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;margin:10px 0 4px}
+/* loading skeletons (v4.5) — never leave a list looking dead while the network thinks */
+.skel{height:62px;border-radius:14px;background:linear-gradient(100deg,var(--surface2) 40%,var(--surface3) 50%,var(--surface2) 60%);background-size:200% 100%;animation:skelMove 1.2s linear infinite;margin-bottom:8px;border:1px solid var(--line)}
+@keyframes skelMove{to{background-position:-200% 0}}
 .dash-tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 9px;border-radius:14px;background:var(--surface2);border:1px solid rgba(0,0,0,.05);cursor:pointer;transition:transform .12s}
 .dash-tile:active{transform:scale(.94)}
 .dash-tile .dtic{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px}
@@ -1285,7 +1288,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div id="authStep1">
       <div class="field"><svg class="ic"><use href="#i-phone"/></svg><input id="authPhone" type="tel" inputmode="numeric" placeholder="Phone number" maxlength="12"></div>
       <button class="btn yellow" id="authSend">Continue</button>
-      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>We'll standard OTP verification.</p>
+      <p class="foot-note">By continuing you agree to the Terms of Service &amp; Privacy Policy.<br>We'll send you a standard OTP verification code.</p>
     </div>
     <div id="authStep2" style="display:none">
       <p class="center small muted" style="margin-bottom:10px">Code sent to <b id="authPhoneEcho"></b></p>
@@ -1312,6 +1315,12 @@ input,textarea,select{font:inherit;color:inherit}
       <button class="ibtn" id="themeBtn" style="background:var(--surface2)"><svg class="ic sm"><use href="#i-moon"/></svg></button>
     </div>
     <div class="area-chip" id="areaChip">📍 Kathmandu • all services active</div>
+    <div class="uni-search" id="hubSearch" role="button" tabindex="0">
+      <svg class="ic sm" style="color:var(--purple)"><use href="#i-search"/></svg>
+      <span class="grow">Search everything — rides, food, tools…</span>
+      <span class="uni-kbd">⌘K</span>
+    </div>
+    <div class="sec-label">All services</div>
     <div class="dash-grid" id="dashGrid"></div>
     <div class="row" style="justify-content:flex-end;margin-top:-2px"><button class="tiny link" id="dashEditBtn" style="color:var(--blue);background:none;border:0;font-weight:700">Customize tiles</button></div>
     <div id="dashNear"></div>
@@ -7440,9 +7449,9 @@ const SMART={
     DRAWER.render=function(){_dr();
       const nav=$('drawerNav');
       if(nav&&!$$("[data-nav=airport]",nav).length){nav.insertAdjacentHTML('beforeend',`
-        <div class="lrow" data-nav="airport"><div class="lic yellow">✈️</div><div class="grow"><h4>Airport pickup</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>
-        <div class="lrow" data-nav="rentals"><div class="lic">🔑</div><div class="grow"><h4>Rentals &amp; hourly car</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>
-        <div class="lrow" data-nav="fuel"><div class="lic">⛽</div><div class="grow"><h4>Fuel prices &amp; pumps</h4><p>new in v1.5.0</p></div>${UI.ic('i-chev','sm muted')}</div>`);}
+        <div class="lrow" data-nav="airport"><div class="lic yellow">✈️</div><div class="grow"><h4>Airport pickup</h4><p>TIA arrivals • hourly cars • fuel</p></div>${UI.ic('i-chev','sm muted')}</div>
+        <div class="lrow" data-nav="rentals"><div class="lic">🔑</div><div class="grow"><h4>Rentals &amp; hourly car</h4><p>hourly chauffeur • P2P owners</p></div>${UI.ic('i-chev','sm muted')}</div>
+        <div class="lrow" data-nav="fuel"><div class="lic">⛽</div><div class="grow"><h4>Fuel prices &amp; pumps</h4><p>valley prices • trip cost • pump finder</p></div>${UI.ic('i-chev','sm muted')}</div>`);}
       const go={airport:()=>AIRPORT.open(),rentals:()=>RENTALS.open(),fuel:()=>UI.openSheet('sh-fuel')};
       Object.keys(go).forEach(k=>{const el=$$(`#drawerNav [data-nav="${k}"]`)[0];if(el)el.onclick=()=>{UI.drawer(false);go[k]();};});
     };
@@ -7458,7 +7467,7 @@ const SMART={
     // services screen cards (static markup — inject once)
     const sv=$('scr-services')?.querySelector('.sbody');
     if(sv&&!$('ecAirport')){sv.insertAdjacentHTML('afterbegin',`
-      <div class="sect">New in v1.5.0</div>
+      <div class="sect">Travel &amp; city extras</div>
       <div class="card" id="ecAirport" style="cursor:pointer;border:1.5px solid rgba(46,144,250,.4);margin-bottom:8px">
         <h4 class="b">✈️ Airport Meet &amp; Greet </h4>
         <p class="tiny muted">Live arrivals board, flat TIA fares, 45 min free waiting</p></div>
@@ -8434,7 +8443,19 @@ const CHAT={
         ${t.unread?'<span class="tag urgent">'+t.unread+' new</span>':''}</div>
         <p class="tiny muted">${esc((t.msgs[t.msgs.length-1]||{}).t||'…')}</p>
         <p class="tiny muted" style="opacity:.75">${(t.msgs||[]).length} messages • ${ago(t.last||t.ts)}</p></div>`).join('')
-      :'<div class="empty"><h3>No chats yet</h3><p class="small">Match on Connect or chat with a seller in Bazaar.</p></div>';
+      :`<div class="empty" style="padding:34px 18px">
+        <div style="font-size:52px;line-height:1">💬</div>
+        <h3 style="margin:10px 0 4px">No chats yet</h3>
+        <p class="small muted" style="margin:0 0 16px">Your ride, food and marketplace conversations live here.</p>
+        <div style="display:grid;gap:8px;max-width:330px;margin:0 auto;text-align:left">
+          <div class="brorec" data-goto="aura"><div style="font-size:20px">🤖</div><div class="grow"><b>Start with AURA</b><p>your AI guide — Nepali or English</p></div></div>
+          <div class="brorec" data-goto="connect"><div style="font-size:20px">💘</div><div class="grow"><b>Meet someone on Connect</b><p>companion finder with live radar</p></div></div>
+          <div class="brorec" data-goto="bazaar"><div style="font-size:20px">🛍️</div><div class="grow"><b>Chat with a Bazaar seller</b><p>ask about any listing</p></div></div>
+        </div></div>`;
+    /* empty-state quick actions */
+    $$('#msgThreads [data-goto]').forEach(r=>r.onclick=()=>{
+      UI.hide('scr-msgs');
+      ({aura:()=>AURA.toggle(),connect:()=>CONNECT.open(),bazaar:()=>BAZAAR.open()})[r.dataset.goto]();});
     /* open a chat (delete button clicks never reach here) */
     $$('#msgThreads .jobcard').forEach(c=>c.onclick=e=>{
       if(e.target.closest('.thr-del'))return;
@@ -8954,6 +8975,19 @@ const GAMES={
 .brotools button{flex:1;border:0;background:var(--surface2);border-radius:10px;padding:9px 4px;font-size:16px;cursor:pointer}
 .brohist{position:absolute;inset:0;background:var(--bg);z-index:5;display:none;flex-direction:column}
 .brohist.on{display:flex}
+/* start page (v4.5) */
+.brostart{position:absolute;inset:0;overflow-y:auto;background:var(--bg);padding:26px 18px calc(24px + var(--safeB,0px))}
+.brostart h2{font-size:22px;margin-bottom:4px}
+.brostart .sub{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+.brogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.brotile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:transform .12s}
+.brotile:active{transform:scale(.93)}
+.brotile .be{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+.brotile b{font-size:10px;font-weight:700;color:var(--text);text-align:center;line-height:1.1}
+.brorec{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.brorec .grow{flex:1;min-width:0}
+.brorec b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brorec p{margin:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <!-- ===== BROWSER ===== -->
@@ -9011,9 +9045,9 @@ const BROWSER={
   },
   close(){$('browWrap').classList.remove('on');},
   newTab(url){
-    this.tabs.push({url:url||'',title:'New tab',hist:[]});
+    this.tabs.push({url:url||'',title:url?url.replace(/^https?:\/\//,'').split('/')[0]:'Start',hist:[]});
     this.cur=this.tabs.length-1;
-    if(url)this.load(url);
+    if(url)this.load(url);else this.renderStart();
     this.renderTabs();
   },
   go(){
@@ -9024,6 +9058,7 @@ const BROWSER={
     this.load(v);
   },
   load(url){
+    if(!url){this.renderStart();this.renderTabs();return;}
     const tab=this.tabs[this.cur];if(!tab)return;
     tab.url=url;tab.title=url.replace(/^https?:\/\//,'').split('/')[0];
     tab.hist.push({u:url,t:Date.now()});
@@ -9046,7 +9081,7 @@ const BROWSER={
   },
   renderTabs(){
     $('broTabs').innerHTML=this.tabs.map((t,i)=>`
-      <span class="brotab ${i===this.cur?'on':''}" data-t="${i}">${esc(t.title.slice(0,22))}<b data-x="${i}" style="padding:0 2px;opacity:.6">✕</b></span>`).join('')
+      <span class="brotab ${i===this.cur?'on':''}" data-t="${i}">${esc((t.title||'Start').slice(0,22))}<b data-x="${i}" style="padding:0 2px;opacity:.6">✕</b></span>`).join('')
       +'<span class="brotab" id="broAddTab">＋</span>';
     $$('#broTabs .brotab[data-t]').forEach(t=>t.onclick=e=>{
       if(e.target.dataset.x!==undefined)return;
@@ -9056,6 +9091,36 @@ const BROWSER={
       if(!this.tabs.length)this.close();
       this.cur=Math.min(this.cur,this.tabs.length-1);this.renderTabs();});
     const add=$('broAddTab');if(add)add.onclick=()=>this.newTab();
+  },
+  /* start page — what a new tab shows instead of a blank frame (v4.5) */
+  START:[['📰','News','https://nepalitimes.com','#FF9F6B'],['📖','Wikipedia','https://en.m.wikipedia.org/wiki/Kathmandu','#8FB8FF'],
+    ['🔍','Search','https://www.google.com/search?q=','#FFD66B'],['🗺️','Maps','https://www.openstreetmap.org/#map=13/27.7172/85.3240','#9BE8C9'],
+    ['🎬','Movies','https://archive.org/details/feature_films','#C9B6FF'],['🎧','FM Radio','radio','#FFA3C2'],
+    ['🛍️','Bazaar','bazaar','#FFB86B'],['📺','YouTube','https://m.youtube.com','#FF6B6B'],
+    ['☁️','Weather','weather','#7BC8FF'],['🏛️','Sarkar','gov','#B9C4FF'],
+    ['🎓','Academy','academy','#FFD9A0'],['💬','KTM Live','ktmlive','#9BE8C9']],
+  renderStart(){
+    const frame=$('broFrame');
+    const rec=(DB.broHist||[]).slice(0,3);
+    frame.innerHTML=`<div class="brostart">
+      <h2>Browse Kathmandu &amp; beyond</h2>
+      <p class="sub">Tap a shortcut, or type an address above. Some sites block embedding — those offer an “open outside” button.</p>
+      <div class="brogrid">${this.START.map(s=>`
+        <div class="brotile" data-s="${esc(s[2])}"><div class="be" style="background:${s[3]}">${s[0]}</div><b>${s[1]}</b></div>`).join('')}</div>
+      ${rec.length?`<div class="sect" style="margin:18px 0 8px">🕘 Recent</div>${rec.map(h=>`
+        <div class="brorec" data-u="${esc(h.u)}"><div style="font-size:20px">🌐</div><div class="grow">
+        <b>${esc(h.u.replace(/^https?:\/\//,'').split('/')[0])}</b><p>${esc(new Date(h.t).toLocaleString())}</p></div></div>`).join('')}`:''}
+    </div>`;
+    $$('#broFrame .brotile').forEach(t=>t.onclick=()=>{
+      const v=t.dataset.s;
+      if(v==='radio'){this.close();try{FUN.open('radio')}catch(e){FUN.open()}}
+      else if(v==='bazaar'){this.close();try{BAZAAR.open()}catch(e){}}
+      else if(v==='weather'){this.close();try{CITYLIFE.open()}catch(e){}}
+      else if(v==='gov'){this.close();try{GOV.open()}catch(e){}}
+      else if(v==='academy'){this.close();try{ACADEMY.open()}catch(e){}}
+      else if(v==='ktmlive'){this.close();try{KTM_LIVE.open()}catch(e){}}
+      else this.load(v);});
+    $$('#broFrame .brorec').forEach(r=>r.onclick=()=>this.load(r.dataset.u));
   },
   suggest(){
     const frame=$('broFrame');
@@ -21865,7 +21930,6 @@ const BAZAAR={
       <div class="row" style="gap:10px">
         <div class="lic" style="background:rgba(229,72,77,.15);font-size:22px">🚨</div>
         <div class="grow"><h4>Emergency blood SOS</h4><p class="tiny muted">Broadcast to every online Zride user right now</p></div>
-        ${'' /* bound in JS */}
       </div>
     </div>
     <div class="seg" id="cmSeg"><button class="on" data-s="donors">🩸 Blood donors</button><button data-s="feed">📷 Feed</button><button data-s="events">🎪 Events</button><button data-s="lost">🔎 Lost &amp; found</button></div>
@@ -22246,7 +22310,7 @@ const HEALTH={
   },
   async loadNear(){
     const t=this.TYPES.find(x=>x.id===this.htType);
-    $('htList').innerHTML='<p class="tiny muted">🔎 Searching OpenStreetMap…</p>';
+    $('htList').innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div><p class="tiny muted" style="text-align:center">🔎 Searching OpenStreetMap — saved lists load instantly offline…</p>';
     // reuse CITY Overpass machinery
     const parts=t.osm.split('|').map(x=>`nwr(around:5000,${S.userPos.lat.toFixed(5)},${S.userPos.lng.toFixed(5)})[${x}];`).join('');
     const q=`[out:json][timeout:20];(${parts});out center tags 25;`;
@@ -22755,7 +22819,7 @@ const STAY={
   open(){UI.show('scr-stay');this.load();},
   async load(){
     const [lat,lng,cityName]=this.CITYPOS[this.city];
-    $('stList').innerHTML=`<p class="tiny muted">🔎 Searching real ${cityName} ${this.cat}s…</p>`;
+    $('stList').innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div><p class="tiny muted" style="text-align:center">🔎 Searching '+cityName+' '+this.cat+'s — saved lists load offline…</p>';
     const parts=this.OSM[this.cat].split('|').map(x=>`nwr(around:8000,${lat},${lng})[${x}];`).join('');
     const q=`[out:json][timeout:20];(${parts});out center tags 40;`;
     let places=null;
@@ -26256,18 +26320,20 @@ const RESPONDER={
        watches what you do, spots when you're stuck, appears as a 3D anime guide and can drive the whole app ===== -->
 <style>
 /* ---------- 3D anime avatar ---------- */
-#auraAvatar{position:fixed;right:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:240;width:74px;height:88px;cursor:pointer;
-  transform-style:preserve-3d;perspective:500px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1)}
+#auraAvatar{position:fixed;right:14px;bottom:calc(var(--bsh,0px) + 78px);z-index:240;width:62px;height:74px;cursor:pointer;
+  touch-action:none;transform-style:preserve-3d;perspective:500px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1)}
 #auraAvatar.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+#auraAvatar svg{width:100%;height:100%}
+#auraAvatar.drag{transition:none!important}
 #auraAvatar.pop{animation:auraPop .7s cubic-bezier(.34,1.56,.64,1)}
 @keyframes auraPop{0%{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.18) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 #auraAvatar .bob{animation:auraBob 3.2s ease-in-out infinite;transform-style:preserve-3d}
 @keyframes auraBob{0%,100%{transform:translateY(0) rotateY(-7deg)}50%{transform:translateY(-6px) rotateY(7deg)}}
-#auraAvatar .aura-glow{position:absolute;left:50%;top:54%;width:96px;height:96px;transform:translate(-50%,-50%);border-radius:50%;
+#auraAvatar .aura-glow{position:absolute;left:50%;top:54%;width:80px;height:80px;transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(closest-side,rgba(123,92,255,.5),rgba(12,218,213,.28) 55%,transparent 72%);
   filter:blur(6px);animation:auraGlow 2.6s ease-in-out infinite}
 @keyframes auraGlow{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.75}50%{transform:translate(-50%,-50%) scale(1.22);opacity:1}}
-#auraAvatar .aura-ring{position:absolute;left:50%;top:60%;width:84px;height:26px;transform:translate(-50%,-50%) rotateX(72deg);border-radius:50%;
+#auraAvatar .aura-ring{position:absolute;left:50%;top:60%;width:72px;height:24px;transform:translate(-50%,-50%) rotateX(72deg);border-radius:50%;
   border:2px solid rgba(12,218,213,.55);box-shadow:0 0 12px rgba(12,218,213,.6),inset 0 0 10px rgba(123,92,255,.5);animation:auraRing 3.2s ease-in-out infinite}
 @keyframes auraRing{0%,100%{transform:translate(-50%,-50%) rotateX(72deg) scale(1)}50%{transform:translate(-50%,-50%) rotateX(72deg) scale(1.15)}}
 #auraAvatar.alert .aura-glow{background:radial-gradient(closest-side,rgba(255,193,75,.6),rgba(255,107,157,.3) 55%,transparent 72%);animation-duration:1.1s}
@@ -26279,9 +26345,26 @@ const RESPONDER={
 @keyframes auraTalk{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1.3)}}
 #auraAvatar .aura-badge{position:absolute;top:-4px;right:-6px;background:var(--grad-main);color:#fff;font-size:10px;font-weight:800;
   padding:3px 7px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.3);white-space:nowrap}
-#auraAvatar .aura-hint{position:absolute;right:80px;top:26px;background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 22px rgba(0,0,0,.22);
+#auraAvatar .aura-hint{position:absolute;right:0;top:-34px;background:var(--surface);border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 22px rgba(0,0,0,.22);
   border-radius:14px;padding:8px 12px;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;transform:translateX(8px);transition:.3s;pointer-events:none}
 #auraAvatar .aura-hint.on{opacity:1;transform:translateX(0)}
+/* compact mascot while any full screen / sheet / dialog is open — stays reachable,
+   never covers buttons or list rows (v4.5 sweep fix) */
+body.aura-compact #auraAvatar{width:44px;height:52px;right:10px;bottom:calc(var(--bsh,0px) + 12px)}
+body.aura-compact #auraAvatar svg{width:100%;height:100%}
+body.aura-compact #auraAvatar .aura-glow{width:54px;height:54px}
+body.aura-compact #auraAvatar .aura-ring{display:none}
+body.aura-compact #auraAvatar .aura-badge{font-size:8px;padding:2px 5px;top:-6px;right:-8px}
+body.aura-compact #auraAvatar .aura-hint{display:none}
+/* draggable edge-snap: user can park AURA on either side (v4.5) */
+body.aura-l #auraAvatar{left:10px;right:auto}
+body.aura-l #auraAvatar .aura-hint{right:auto;left:0;transform:translateX(-8px)}
+body.aura-l #auraAvatar .aura-hint.on{transform:translateX(0)}
+body.aura-compact.aura-l #auraAvatar{left:8px;right:auto;bottom:calc(var(--bsh,0px) + 12px)}
+/* Command Hub open → hide global overlays so nothing floats over the panel */
+body.hub-open #fxBtn,body.hub-open #auraAvatar{opacity:0!important;pointer-events:none!important}
+/* compact mode also calms the FX button so it never competes with content */
+body.aura-compact #fxBtn{opacity:.5;transform:scale(.8)}
 /* ---------- chat panel ---------- */
 #auraChat{position:fixed;right:8px;bottom:calc(var(--bsh,0px) + 10px);z-index:320;width:min(380px,calc(100vw - 16px));
   /* grow to 560px but always shrink to fit the space above an open bottom sheet —
@@ -26400,7 +26483,7 @@ const AURA={
   log:[], msgs:[], lastAct:Date.now(), stuckShownFor:null, errSeen:0, rec:null, vizStream:null,
   cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.5-flash';
     if(/^gemini-(1\.5|2\.0)/.test(d.model))d.model='gemini-2.5-flash'; /* old models retired → always latest */
-    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'auto';d.wake=d.wake??0;return d;},
+    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'';d.wake=d.wake??0;return d;},
 
   /* ---------- boot ---------- */
   init(){
@@ -26423,8 +26506,31 @@ const AURA={
     $('auraSnapBtn').onclick=()=>this.askView();
     $('auraStopViz').onclick=()=>this.stopViz();
     $('auraSetBack').onclick=()=>{$('auraSetWrap').classList.remove('on');};
-    av.onclick=()=>{this.chat(true);SND.tick();};
+    av.onclick=()=>{if(this._dragged){this._dragged=false;return;}this.chat(true);SND.tick();};
     av.oncontextmenu=e=>{e.preventDefault();this.settings();};
+    /* drag-to-move with edge snap — AURA is a companion, not an obstacle (v4.5) */
+    document.body.classList.toggle('aura-l',(this.cfg().avSide||'r')==='l');
+    av.addEventListener('pointerdown',e=>{
+      if(e.button)return;
+      const r=av.getBoundingClientRect();const sx=e.clientX,sy=e.clientY;
+      let moved=false;
+      const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
+        if(!moved&&Math.hypot(dx,dy)>7){moved=true;av.classList.add('drag');}
+        if(!moved)return;
+        av.style.left=Math.max(4,Math.min(innerWidth-r.width-4,r.left+dx))+'px';
+        av.style.right='auto';
+        av.style.top=Math.max(4,Math.min(innerHeight-r.height-4,r.top+dy))+'px';
+        av.style.bottom='auto';};
+      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+        if(!moved)return;
+        av.classList.remove('drag');this._dragged=true;
+        const cur=parseFloat(av.style.left||r.left);
+        const side=cur+r.width/2<innerWidth/2?'l':'r';
+        av.style.left='';av.style.top='';av.style.right='';av.style.bottom='';
+        document.body.classList.toggle('aura-l',side==='l');
+        const c=this.cfg();c.avSide=side;saveDB();SND.tick();};
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);
+    });
     /* watchers: every click feeds the brain */
     document.addEventListener('click',e=>{
       this.lastAct=Date.now();this.stuckShownFor=null;
@@ -26434,7 +26540,18 @@ const AURA={
     window.addEventListener('error',e=>{this.push('error',(e.message||'').slice(0,60));this.errSeen++;
       if(this.errSeen<=2)this.hint('something hiccuped — tap me to fix it 🛠️');});
     setInterval(()=>this.watch(),6000);
-    setTimeout(()=>{this.show();this.hint('hi! I’m AURA 👋 tap me anytime');},1400);
+    /* compact mascot whenever a sub-screen, sheet, dialog or the browser is open (checked at 900ms) */
+    setInterval(()=>{try{const busy=!!(document.querySelector('.screen.show:not(#scr-search)')||
+      [...document.querySelectorAll('.sheet.up')].some(s=>s.id!=='sh-home')||
+      document.querySelector('.dlg.open')||document.querySelector('.browrap.on')||
+      document.querySelector('#hubWrap.on'));
+      document.body.classList.toggle('aura-compact',busy);}catch(e){}},900);
+    setTimeout(()=>{this.show();
+      /* greet only when the user is actually on the home dashboard — never over a screen/sheet */
+      const busy=!!(document.querySelector('.screen.show:not(#scr-search)')||
+        [...document.querySelectorAll('.sheet.up')].some(s=>s.id!=='sh-home')||
+        document.querySelector('.dlg.open')||document.querySelector('.browrap.on'));
+      if(!busy)this.hint('hi! I’m AURA 👋 tap me anytime');},1400);
     this.paintMsgs();
   },
   show(){$('auraAvatar').classList.add('on','pop');setTimeout(()=>$('auraAvatar').classList.remove('pop'),800);},
@@ -26740,7 +26857,11 @@ const FX={
       if(t){t.classList.add('tile3dpress');const up=()=>{t.classList.remove('tile3dpress');removeEventListener('pointerup',up);};addEventListener('pointerup',up);}
       this.burst(e.clientX,e.clientY);
     },{passive:true});
-    const m=AURA.cfg().fx||'auto';this.mode(m==='auto'?null:m);
+    /* default FX: auto (seasonal) in dark theme, off in light theme / reduced-motion —
+       ambient particles look great on the dark showcase screens but clutter light lists */
+    const rm=(typeof matchMedia==='function')&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const want=AURA.cfg().fx||(rm?'off':(document.body.classList.contains('dark')?'auto':'off'));
+    this.mode(want==='auto'?null:want);
   },
   resize(){const d=devicePixelRatio||1;this.W=innerWidth;this.H=innerHeight;
     this.cv.width=this.W*d;this.cv.height=this.H*d;this.cx.setTransform(d,0,0,d,0,0);},
@@ -26901,7 +27022,7 @@ const ARCADE={
   /* ---------- 1. Whack-a-Momo ---------- */
   momo:{up:-1,t:0,score:0,left:30,raf:0},
   rMomo(b){
-    b.innerHTML=`${this.hud('momo','⏱ 30s')}${''}<div class="arc-grid" id="momoGrid"></div>
+    b.innerHTML=`${this.hud('momo','⏱ 30s','best '+this.best0('momo'))}<div class="arc-grid" id="momoGrid"></div>
       <button class="arc-start" id="momoGo">start</button><p class="arc-best">tap 🥟 when it pops — avoid 🌶️</p>`;
     const g=$('momoGrid');
     for(let i=0;i<9;i++){const c=document.createElement('div');c.className='arc-cell';c.dataset.i=i;g.appendChild(c);}
@@ -28327,4 +28448,448 @@ const ICONS3D={
   }
 };
 window.addEventListener('load',()=>{try{ICONS3D.init();ICONS3D.apply();}catch(e){}});
+</script>
+
+<!-- ===== PART 63 — v4.5.0: Command Hub — universal palette (search everything + run anything),
+       Workspaces (goals → plans with tasks/budget/links) and the unified Activity Timeline.
+       The shared action registry: AURA, the palette and object menus reuse the same verbs. ===== -->
+<style>
+/* ---------- home universal search bar ---------- */
+.uni-search{display:flex;align-items:center;gap:9px;margin-top:10px;padding:11px 12px;border-radius:14px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
+.uni-search:active{transform:scale(.985)}
+.uni-search .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uni-kbd{font-size:10px;font-weight:800;color:var(--text2);background:var(--surface3);border:1px solid var(--line);
+  border-radius:6px;padding:2px 6px;letter-spacing:.5px}
+.sec-label{font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;margin:14px 2px 0}
+/* ---------- hub overlay ---------- */
+#hubWrap{position:fixed;inset:0;z-index:220;display:none;background:rgba(9,11,16,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#hubWrap.on{display:block}
+.hub-panel{position:absolute;left:0;right:0;bottom:0;top:0;display:flex;flex-direction:column;background:var(--bg);
+  border-radius:24px 24px 0 0;animation:hubUp .3s cubic-bezier(.3,1,.35,1);max-width:520px;margin:0 auto}
+@media(min-width:560px){.hub-panel{top:4%;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow)}}
+@keyframes hubUp{from{transform:translateY(70px);opacity:0}to{transform:none;opacity:1}}
+.hub-head{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
+.hub-head h2{font-size:19px}
+.hub-logo{width:38px;height:38px;border-radius:12px;background:var(--grad-main);display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;box-shadow:0 6px 16px rgba(91,65,216,.35)}
+.hub-body{flex:1;overflow-y:auto;padding:4px 14px calc(20px + var(--safeB,0px))}
+.hub-hints{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.hub-hints span{font-size:10px;font-weight:700;color:var(--muted);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:3px 7px}
+.hub-field{flex:1;display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:4px 10px}
+.hub-field input{flex:1;border:0;outline:0;background:none;font-size:15px;font-weight:600;padding:9px 0;color:var(--text)}
+.hub-field input::placeholder{color:var(--muted)}
+.hrow{display:flex;align-items:center;gap:11px;padding:10px 10px;border-radius:14px;cursor:pointer}
+.hrow.sel,.hrow:hover{background:var(--surface)}
+.hrow .hic{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--surface2);border:1px solid var(--line)}
+.hrow .grow{flex:1;min-width:0}
+.hrow b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow p{margin:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .hstar{font-size:15px;color:var(--muted);padding:6px}
+.hrow .hstar.on{color:var(--amber)}
+.hgroup{font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:12px 4px 4px}
+/* workspaces */
+.ws-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;cursor:pointer}
+.ws-card:active{transform:scale(.985)}
+.ws-top{display:flex;align-items:center;gap:10px}
+.ws-emoji{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--surface2);border:1px solid var(--line)}
+.ws-prog{height:6px;border-radius:4px;background:var(--surface3);margin-top:11px;overflow:hidden}
+.ws-prog i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--green),#3DB4DA)}
+.ws-item{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line)}
+.ws-item:last-child{border-bottom:0}
+.ws-chk{width:22px;height:22px;flex:none;border-radius:8px;border:1.5px solid var(--line);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--green)}
+.ws-chk.done{background:rgba(18,183,106,.15);border-color:rgba(18,183,106,.4)}
+.ws-typ{font-size:9px;font-weight:800;letter-spacing:.8px;color:var(--text2);background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:2px 6px;text-transform:uppercase;flex:none}
+.ws-add{display:flex;gap:8px;margin-top:12px}
+.ws-add input{flex:1;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;color:var(--text);outline:0}
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tpl{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;cursor:pointer}
+.tpl b{display:block;font-size:13px;margin-top:6px}
+.tpl p{margin:2px 0 0;font-size:10.5px;color:var(--muted)}
+.tpl .e{font-size:24px}
+/* timeline */
+.tl-day{font-size:11px;font-weight:800;color:var(--text2);margin:14px 4px 6px;letter-spacing:.4px}
+.tl-row{display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
+.tl-row .tic{width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--surface2)}
+.tl-row .grow{flex:1;min-width:0}
+.tl-row b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-row p{margin:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-chips{display:flex;gap:7px;overflow-x:auto;padding:4px 2px 8px}
+.tl-chips button{flex:none;font-size:12px;font-weight:700;padding:7px 12px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--text2)}
+.tl-chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+body.dark .tl-chips button.on{background:var(--yellow);color:#14181D}
+</style>
+
+<div id="hubWrap">
+  <div class="hub-panel">
+    <div class="hub-head">
+      <button class="ibtn" id="hubBack" style="background:var(--surface2)"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow"><h2>Command Hub</h2><p class="tiny muted" style="margin:0">search everything • workspaces • timeline</p></div>
+      <span class="hub-logo">⚡</span>
+    </div>
+    <div class="seg" id="hubTabs">
+      <button class="on" data-t="palette">⌘ Search</button>
+      <button data-t="ws">🗂 Workspaces</button>
+      <button data-t="tl">🕘 Timeline</button>
+    </div>
+    <div class="hub-body" id="hubBody"></div>
+  </div>
+</div>
+
+<script>
+/* ================= SH — the Command Hub ================= */
+const SH={
+  tab:'palette', sel:0, rows:[], curWs:null, tlFilter:'all',
+  data(){DB.hub=DB.hub||{ws:[],recent:[],fav:[],evt:[]};return DB.hub;},
+
+  init(){
+    this.data();
+    $('hubBack').onclick=()=>this.close();
+    $('hubWrap').onclick=e=>{if(e.target.id==='hubWrap')this.close();};
+    $$('#hubTabs button').forEach(b=>b.onclick=()=>{this.tab=b.dataset.t;this.curWs=null;
+      $$('#hubTabs button').forEach(x=>x.classList.toggle('on',x===b));this.render();});
+    /* keyboard: Cmd/Ctrl+K toggles the palette, Esc closes */
+    document.addEventListener('keydown',e=>{
+      if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();this.chatOpenGuard()||this.open('palette');}
+      else if(e.key==='Escape'&&$('hubWrap').classList.contains('on')&&!this.curWs)this.close();
+    });
+    const hs=$('hubSearch');
+    if(hs)hs.onclick=()=>this.open('palette');
+    this.wire();
+  },
+  chatOpenGuard(){if($('hubWrap').classList.contains('on')){this.close();return true;}return false;},
+
+  /* ---------- open / close (NAVFIX-aware) ---------- */
+  open(tab){this.tab=tab||'palette';this.curWs=null;this.sel=0;
+    $$('#hubTabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===this.tab));
+    $('hubWrap').classList.add('on');document.body.classList.add('hub-open');this.render();SND.tick();
+    setTimeout(()=>{const i=$('hubInput');if(i&&this.tab==='palette')i.focus();},120);},
+  close(){this.curWs=null;$('hubWrap').classList.remove('on');document.body.classList.remove('hub-open');},
+
+  wire(){ /* NAVFIX android-back integration + drawer + dash tile + BRAIN verbs */
+    try{
+      const self=this;
+      const _o=this.open.bind(this),_c=this.close.bind(this);
+      this.open=function(t){const was=$('hubWrap').classList.contains('on');_o(t);
+        const is=$('hubWrap').classList.contains('on');if(!was&&is&&typeof NAVFIX!=='undefined')NAVFIX._push();};
+      this.close=function(){const was=$('hubWrap').classList.contains('on');_c();
+        const is=$('hubWrap').classList.contains('on');if(was&&!is&&typeof NAVFIX!=='undefined')NAVFIX._consume();};
+    }catch(e){}
+    try{ /* drawer row */
+      const _dr=DRAWER.render.bind(DRAWER);
+      DRAWER.render=function(){_dr();const nav=$('drawerNav');
+        if(nav&&!$$('[data-nav=hubrow]',nav).length){
+          nav.insertAdjacentHTML('afterbegin',`<div class="lrow" data-nav="hubrow"><div class="lic">⚡</div><div class="grow"><h4>Command Hub</h4><p>search everything • workspaces • timeline</p></div>${UI.ic('i-chev','sm muted')}</div>`);
+          $$('[data-nav=hubrow]',nav)[0].onclick=()=>{UI.drawer(false);SH.open('palette');};}};
+    }catch(e){}
+    try{ /* dashboard tile — first position */
+      const _t=DASH.tiles.bind(DASH);
+      DASH.tiles=function(){const base=_t();const d=DB.dash||{};
+        if(d.hub===0)return base;
+        return [{id:'hub',show:1,t:'Command Hub',ic:'⚡',bg:'#FFD66B',run:()=>SH.open('palette')},...base];};
+      if(typeof DASH!=='undefined'&&DASH.render)DASH.render();
+    }catch(e){}
+    try{ /* drawer About version */
+      const _vi=DRAWER.items.bind(DRAWER);
+      DRAWER.items=function(role){const arr=_vi(role);
+        arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.5.0 • command hub edition • Kathmandu';});return arr;};
+    }catch(e){}
+    try{ /* BRAIN verbs — unshift so they win over generic matches */
+      const _bi=BRAIN.intents.bind(BRAIN);
+      BRAIN.intents=function(){const a=_bi();
+        a.unshift(
+          {id:'hub_open',re:/(command hub|command palette|open hub|hub khol|superhub|palette khol)/,
+            say:['Command Hub kholdai chhu ⚡ — sabai app ekai thau bata!'],run:()=>SH.open('palette')},
+          {id:'hub_ws',re:/(workspace|workspaces|project plan|plan bana[uu])/,
+            say:['Workspaces kholidiye 🗂 — goal lai plan banaunla!'],run:()=>SH.open('ws')}
+        );return a;};
+    }catch(e){}
+    try{ /* role switch grants the role's tiles (fix: responder emergency tile was only
+           granted during onboarding, never on switchRole — v4.4 regression) */
+      const _sr=Boot.switchRole.bind(Boot);
+      Boot.switchRole=function(force){
+        try{const target=force||DRAWER.nextRole();
+          if(typeof ROLES!=='undefined'&&ROLES.grantTile)ROLES.grantTile(target);}catch(e){}
+        const r=_sr(force);
+        try{if(document.getElementById('dashGrid')&&typeof DASH!=='undefined'&&DASH.render)DASH.render();}catch(e){}
+        return r;};
+    }catch(e){}
+  },
+
+  /* ================= PALETTE ================= */
+  actions(){
+    const A=[];
+    const SYN={rides:'ride taxi gadi book fare drop',delivery:'courier package parcel',food:'khana momo order restaurant thali delivery',
+      jobs:'job kaam work gig post earn',errands:'errand courier shopping grocery',shops:'shop store buy product',
+      services:'plumber electrician cleaner provider hire',pool:'carpool share ride share',bus:'intercity bus ticket',
+      tours:'tour package day trip',citylife:'bill weather air BS date topup',livemap:'live city actors traffic',
+      nearby:'nearby places around me',connect:'date companion partner match',fun:'games fun radio movies',
+      browser:'web internet browse search',feed:'news city feed',bazaar:'bazaar sell buy marketplace used product',
+      community:'community blood donors events',khata:'khata ledger credit debit udhaaro',health:'hospital clinic pharmacy doctor',
+      tools:'tools qr calculator converter',stay:'hotel guesthouse homestay kotha room',academy:'academy course learn licence test',
+      sports:'sports cricket football predict',market:'market crypto gold forex',vault:'vault pin private notes',
+      gov:'sarkar government services hotline',msgs:'messages chat inbox',date:'date swipe dating',ktmlive:'ktm live public chat',
+      social:'social feed reels posts',aistudio:'ai studio image music text generate',sagex:'sagex showcase scroll',
+      aura:'aura ai assistant brain gemini',discover:'discover 3d showcase scroll',arcade:'arcade game khel momo whack pong snake',
+      apps:'apps notes calculator pomodoro torch converter',explore:'explore 3d map city',hub:'command hub palette search everything'};
+    try{(DASH.tiles()||[]).forEach(x=>A.push({k:x.t,s:(SYN[x.id]?SYN[x.id]+' • ':'')+'open module',ic:x.ic,bg:x.bg||'#EEF1F5',run:x.run}));}catch(e){}
+    A.push(
+      {k:'Top up wallet',s:'add balance • payment methods',ic:'💰',bg:'#FFE9B8',run:()=>{UI.show('scr-wallet');UI.dialog('dlg-topup');}},
+      {k:'Toggle dark mode',s:'light ↔ dark theme',ic:'🌙',bg:'#E3E8FF',run:()=>UI.theme(!DB.settings.dark)},
+      {k:'New note',s:'quick thought, saved offline',ic:'📝',bg:'#DFF5E7',run:()=>APPS.open('notes')},
+      {k:'Start focus timer',s:'pomodoro 25/5',ic:'⏱️',bg:'#FFE3E3',run:()=>APPS.open('pomo')},
+      {k:'New workspace',s:'turn a goal into a plan',ic:'🗂',bg:'#E0F2FF',stay:1,run:()=>{this.tab='ws';this.curWs=null;this.render();setTimeout(()=>{const i=$('wsName');i&&i.focus();},80);}},
+      {k:'Ask AURA',s:'your AI guide — voice, vision, app control',ic:'🤖',bg:'#E8E0FF',run:()=>AURA.toggle()},
+      {k:'Scan QR code',s:'studio + scanner',ic:'🔳',bg:'#F0F0F0',run:()=>TOOLS.open()}
+    );
+    try{(DB.customSaved||[]).forEach(p=>A.push({k:'📍 '+p.name,s:'saved place — show on map',ic:'📍',bg:'#E1F5E9',run:()=>{UI.show('scr-search');try{MAP.fly([p.lat,p.lng],15);}catch(e){}}}));}catch(e){}
+    try{if(typeof RESTAURANTS!=='undefined')RESTAURANTS.forEach(r=>A.push({k:r.name,s:'restaurant • '+r.cat+' • delivery '+fmt(r.fee),ic:r.emoji||'🍽️',bg:'#FFEFDD',run:()=>FOOD.openRest(r.id)}));}catch(e){}
+    try{if(typeof SHOPS_DEMO!=='undefined')SHOPS_DEMO.forEach(s=>A.push({k:s.name,s:'shop • '+s.cat,ic:s.emoji||'🏬',bg:'#E7EEFF',run:()=>SHOPS.open()}));}catch(e){}
+    try{(DB.jobs||[]).filter(j=>j.status==='open').slice(0,10).forEach(j=>A.push({k:j.t||j.title||'Job',s:'job • '+fmt(j.pay||j.budget||0)+(j.area?' • '+j.area:''),ic:'🛠️',bg:'#FFE9D6',run:()=>JOBS.open()}));}catch(e){}
+    try{(this.data().ws||[]).forEach(w=>A.push({k:w.emoji+' '+w.name,s:'workspace • '+(w.items||[]).length+' items',ic:w.emoji||'🗂',bg:'#EDE7FF',stay:1,run:()=>{this.tab='ws';this.curWs=w.id;this.render();}}));}catch(e){}
+    try{this.TPL.forEach((t,i)=>A.push({k:'Template — '+t.n,s:'new workspace from template • '+t.items.length+' starter items',ic:t.e,bg:'#EDE7FF',stay:1,run:()=>{
+      const D=this.data();
+      D.ws.unshift({id:'ws'+Date.now(),name:t.n,emoji:t.e,ts:Date.now(),
+        items:t.items.map(x=>({id:'it'+Date.now()+Math.random().toString(36).slice(2,6),type:x[0],label:x[1],meta:x[2]||'',done:false}))});
+      saveDB();this.tab='ws';this.curWs=D.ws[0].id;this.render();UI.toast(t.e+' template ready — make it yours');}}));}catch(e){}
+    return A;
+  },
+
+  norm(q){ /* light roman-Nepali + synonym normalization */
+    const m={'khana':'food','khaana':'food','momo':'food momo','gadi':'ride','taxi':'ride','cab':'ride','paisa':'wallet',
+      'paisa ':'wallet','note':'notes','khel':'arcade game','kotha':'stay room hotel','bas':'bus','ramro':'top','sasto':'cheap'};
+    return q.split(/\s+/).map(w=>m[w]||w).join(' ');
+  },
+  score(q,t){q=q.toLowerCase();t=t.toLowerCase();
+    if(q===t)return 120;
+    const i=t.indexOf(q);if(i===0)return 100;if(i>0)return 84-Math.min(i,20);
+    let ti=0,gap=0,miss=0;
+    for(const ch of q.replace(/\s+/g,'')){const f=t.indexOf(ch,ti);
+      if(f<0){if(++miss>2)return 0;}else{gap+=f-ti;ti=f+1;}}
+    return Math.max(8,58-gap-miss*10);},
+
+  render(){
+    if(this.tab==='palette')this.pal();
+    else if(this.tab==='ws')this.curWs?this.wsDetail():this.wss();
+    else this.tl();
+  },
+
+  pal(){
+    const b=$('hubBody');
+    b.innerHTML=`<div style="display:flex;gap:8px;align-items:center">
+        <div class="hub-field"><svg class="ic sm"><use href="#i-search"/></svg>
+          <input id="hubInput" placeholder="rides, momo, wallet, workspaces…" autocomplete="off">
+          <button class="ibtn" id="hubClr" style="display:none;background:var(--surface2)">✕</button></div>
+      </div>
+      <div class="hub-hints"><span>↑↓ move</span><span>↵ open</span><span>esc close</span><span>★ = favorite</span></div>
+      <div id="hubResults"></div>`;
+    const inp=$('hubInput');
+    inp.oninput=()=>{$('hubClr').style.display=inp.value?'':'none';this.palResults(inp.value);};
+    $('hubClr').onclick=()=>{inp.value='';$('hubClr').style.display='none';this.palResults('');inp.focus();};
+    inp.onkeydown=e=>{
+      if(e.key==='ArrowDown'){e.preventDefault();this.sel=Math.min(this.sel+1,this.rows.length-1);this.paintSel();}
+      else if(e.key==='ArrowUp'){e.preventDefault();this.sel=Math.max(this.sel-1,0);this.paintSel();}
+      else if(e.key==='Enter'){e.preventDefault();const r=this.rows[this.sel];if(r)this.run(r);}
+    };
+    this.palResults('');
+  },
+  palResults(q){
+    const box=$('hubResults');if(!box)return;
+    const D=this.data();this.sel=0;
+    if(!q){ /* favorites + recents + popular */
+      const all=this.actions();
+      const fav=all.filter(a=>D.fav.includes(a.k));
+      const rec=D.recent.map(t=>all.find(a=>a.k===t)).filter(Boolean).slice(0,4);
+      const pop=['Rides','Food','Wallet','Bazaar','Arcade','Ask AURA'].map(t=>all.find(a=>a.k&&a.k.indexOf(t)>-1)).filter(Boolean);
+      this.rows=[...fav,...rec,...pop.filter(p=>!fav.includes(p)&&!rec.includes(p))];
+      let h='';
+      if(fav.length)h+=`<div class="hgroup">★ Favorites</div>`;
+      if(rec.length)h+=`<div class="hgroup">Recent</div>`;
+      if(!fav.length&&!rec.length)h+=`<div class="hgroup">Popular right now</div>`;
+      h+=this.rowsHtml(this.rows);
+      box.innerHTML=h;this.bindRows();this.paintSel();return;
+    }
+    const nq=this.norm(q.toLowerCase());
+    const scored=this.actions().map(a=>{
+      let s=this.score(q,a.k.toLowerCase());
+      if(nq!==q.toLowerCase()){const s2=this.score(nq,a.k.toLowerCase());s=Math.max(s,s2);}
+      if(s<=0&&a.s&&this.score(q,a.s.toLowerCase())>0)s=40;
+      return {a,s};}).filter(x=>x.s>0).sort((x,y)=>y.s-x.s).slice(0,14).map(x=>x.a);
+    this.rows=scored;
+    if(!scored.length){
+      box.innerHTML=`<div class="hgroup">No direct match</div>
+        <div class="hrow" data-i="0"><div class="hic">🤖</div><div class="grow"><b>Ask AURA — "${esc(q)}"</b><p>the offline brain understands Nepali & English</p></div></div>`;
+      this.rows=[{k:'Ask AURA',s:'search by chat',ic:'🤖',run:()=>{AURA.toggle();const i=$('auraInput');if(i){i.value=q;i.focus();}}}];
+      this.bindRows();this.paintSel();return;
+    }
+    box.innerHTML=this.rowsHtml(scored);this.bindRows();this.paintSel();
+  },
+  rowsHtml(rows){return rows.map((r,i)=>`<div class="hrow" data-i="${i}">
+      <div class="hic" style="background:${r.bg||'var(--surface2)'}">${r.ic||'•'}</div>
+      <div class="grow"><b>${esc(r.k)}</b><p>${esc(r.s||'')}</p></div>
+      <button class="hstar ${this.data().fav.includes(r.k)?'on':''}" data-fav="${i}" title="favorite">★</button></div>`).join('');},
+  bindRows(){const box=$('hubResults');
+    $$('.hrow',box).forEach(el=>{el.onclick=e=>{
+      if(e.target.closest('.hstar'))return;
+      const r=this.rows[+el.dataset.i];if(r)this.run(r);};});
+    $$('.hstar',box).forEach(st=>{st.onclick=e=>{e.stopPropagation();
+      const r=this.rows[+st.dataset.fav];const D=this.data();
+      const i=D.fav.indexOf(r.k);
+      if(i>=0){D.fav.splice(i,1);st.classList.remove('on');}else{D.fav.unshift(r.k);st.classList.add('on');}
+      saveDB();SND.tick();};});},
+  paintSel(){$$('.hrow',$('hubResults')).forEach(el=>el.classList.toggle('sel',+el.dataset.i===this.sel));
+    const el=$('hubResults').querySelector('.hrow.sel');if(el)el.scrollIntoView({block:'nearest'});},
+  run(r){const D=this.data();
+    D.recent=[r.k,...D.recent.filter(x=>x!==r.k)].slice(0,8);
+    D.evt.unshift({ts:Date.now(),ic:r.ic||'⚡',t:'Opened — '+r.k,s:'Command Hub'});
+    if(D.evt.length>60)D.evt.length=60;
+    saveDB();
+    if(r.stay){try{r.run();}catch(e){this.render();}return;} /* in-hub navigation keeps the panel open */
+    this.close();try{r.run();}catch(e){UI.toast('could not open that','err');}},
+
+  /* ================= WORKSPACES ================= */
+  TPL:[
+    {n:'Gaming PC build',e:'🖥️',items:[['task','Set the budget (Rs. 100k–150k)',''],['product','GPU — RTX 4060 / RX 7600 class','~Rs. 55,000'],['product','Ryzen 5 / i5 CPU + board','~Rs. 45,000'],['product','16–32GB DDR5 RAM','~Rs. 18,000'],['task','Compare prices at KTM shops',''],['task','Buy, assemble, test','']]},
+    {n:'Kathmandu weekend',e:'🏔️',items:[['task','Book intercity bus',''],['place','Thamel cafe hop',''],['budget','Trip budget','Rs. 8,000'],['task','Pack charger + jacket',''],['note','Sunrise at Sarangkot','']]},
+    {n:'Laptop resale side-hustle',e:'💻',items:[['task','List 3 laptops in Bazaar',''],['budget','Restock budget','Rs. 60,000'],['task','Check battery health on every unit',''],['note','Margin target: 15–20%','']]},
+    {n:'College project',e:'🎓',items:[['task','Collect sources',''],['note','Outline v1',''],['task','Draft chapter 1',''],['link','Reference doc','']]}
+  ],
+  wss(){
+    const D=this.data();const b=$('hubBody');
+    const cards=(D.ws||[]).map(w=>{
+      const it=w.items||[];const done=it.filter(x=>x.done).length;
+      const pct=it.length?Math.round(done*100/it.length):0;
+      return `<div class="ws-card" data-ws="${w.id}">
+        <div class="ws-top"><div class="ws-emoji">${w.emoji||'🗂'}</div>
+          <div class="grow"><b>${esc(w.name)}</b><p class="tiny muted" style="margin:0">${it.length} items • ${done} done${w.budget?' • '+fmt(w.budget):''}</p></div>
+          <button class="hstar" data-wsdel="${w.id}">🗑</button></div>
+        <div class="ws-prog"><i style="width:${pct}%"></i></div></div>`;}).join('');
+    const tpl=`<div class="hgroup">Start from a template</div><div class="tpl-grid">
+      ${this.TPL.map((t,i)=>`<button class="tpl" data-tpl="${i}"><span class="e">${t.e}</span><b>${t.n}</b><p>${t.items.length} starter items</p></button>`).join('')}</div>`;
+    b.innerHTML=`
+      <div class="ws-add" style="margin:4px 0 12px"><input id="wsName" placeholder="New workspace — e.g. “Second-hand laptop business”">
+        <button class="btn yellow" id="wsAdd" style="padding:10px 16px">Create</button></div>
+      ${D.ws&&D.ws.length?`<div class="hgroup">Your workspaces</div>${cards}`:''}
+      ${tpl}`;
+    $('wsAdd').onclick=()=>{
+      const name=($('wsName').value||'').trim();
+      if(!name){UI.toast('Give your workspace a name','err');$('wsName').focus();return;}
+      const D2=this.data();
+      const w={id:'ws'+Date.now(),name,emoji:'🗂',items:[],ts:Date.now()};
+      D2.ws.unshift(w);saveDB();this.curWs=w.id;this.render();UI.toast('Workspace created ⚡');SND.done();};
+    $$('.ws-card',b).forEach(c=>c.onclick=e=>{
+      if(e.target.closest('[data-wsdel]'))return;
+      this.curWs=c.dataset.ws;this.render();});
+    $$('[data-wsdel]',b).forEach(bt=>bt.onclick=e=>{e.stopPropagation();
+      const D3=this.data();const i=D3.ws.findIndex(w=>w.id===bt.dataset.wsdel);
+      if(i<0)return;const w=D3.ws[i];
+      UI.dialog&&DIALOGS.generic('Delete workspace?',`<p class="small muted">“${esc(w.name)}” and its ${ (w.items||[]).length } items will be removed from this device.</p>
+        <button class="btn red" id="wsDelYes" style="width:100%;margin-top:10px">Delete</button>`);
+      const y=$('wsDelYes');if(y)y.onclick=()=>{D3.ws.splice(i,1);saveDB();UI.closeDialog();this.render();UI.toast('Workspace deleted');};});
+    $$('[data-tpl]',b).forEach(bt=>bt.onclick=()=>{
+      const t=this.TPL[+bt.dataset.tpl];const D4=this.data();
+      const w={id:'ws'+Date.now(),name:t.n,emoji:t.e,ts:Date.now(),
+        items:t.items.map(x=>({id:'it'+Date.now()+Math.random().toString(36).slice(2,6),type:x[0],label:x[1],meta:x[2]||'',done:false}))};
+      D4.ws.unshift(w);saveDB();this.curWs=w.id;this.render();UI.toast(t.e+' template ready — make it yours');SND.done();});
+  },
+  wsDetail(){
+    const D=this.data();const w=(D.ws||[]).find(x=>x.id===this.curWs);
+    if(!w){this.curWs=null;this.render();return;}
+    const b=$('hubBody');const it=w.items||[];
+    const done=it.filter(x=>x.done).length;
+    const pct=it.length?Math.round(done*100/it.length):0;
+    const budget=it.filter(x=>x.type==='budget').reduce((s,x)=>s+(parseFloat(String(x.meta||'0').replace(/[^\d.]/g,''))||0),0);
+    b.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;margin:6px 0 4px">
+        <button class="ibtn" id="wsBack" style="background:var(--surface2)">←</button>
+        <div class="ws-emoji">${w.emoji||'🗂'}</div>
+        <div class="grow"><input id="wsTitle" value="${esc(w.name)}" style="border:0;outline:0;background:none;font-size:17px;font-weight:800;color:var(--text);width:100%">
+          <p class="tiny muted" style="margin:0">${done}/${it.length} done${budget?' • budget '+fmt(budget):''}</p></div>
+        <button class="ibtn" id="wsExport" style="background:var(--surface2)" title="export JSON">⇩</button>
+      </div>
+      <div class="ws-prog"><i style="width:${pct}%"></i></div>
+      <div id="wsItems">${it.map((x,i)=>`<div class="ws-item" data-i="${i}">
+          <button class="ws-chk ${x.done?'done':''}" data-chk="${i}">${x.done?'✓':''}</button>
+          <span class="ws-typ">${x.type}</span>
+          <div class="grow"><b style="font-size:13.5px;${x.done?'opacity:.55;text-decoration:line-through':''}">${esc(x.label)}</b>
+            ${x.meta?`<p class="tiny muted" style="margin:0">${esc(x.meta)}</p>`:''}</div>
+          <button class="hstar" data-itdel="${i}">✕</button></div>`).join('')||'<p class="small muted" style="text-align:center;padding:24px 0">Empty workspace — add the first item below.</p>'}</div>
+      <div class="ws-add"><input id="wsIt" placeholder="Add item — task, note, link, product…">
+        <select id="wsType" style="background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px;font-weight:700;color:var(--text);outline:0">
+          <option value="task">task</option><option value="note">note</option><option value="link">link</option>
+          <option value="product">product</option><option value="budget">budget</option><option value="place">place</option></select>
+        <button class="btn yellow" id="wsItAdd" style="padding:10px 14px">+</button></div>`;
+    $('wsBack').onclick=()=>{this.curWs=null;this.render();};
+    $('wsTitle').onchange=e=>{const v=(e.target.value||'').trim();if(v){w.name=v;saveDB();}};
+    $('wsExport').onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(w,null,2)],{type:'application/json'}));
+      a.download=(w.name||'workspace').replace(/\s+/g,'-').toLowerCase()+'.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);UI.toast('Workspace exported ⇩');};
+    $$('[data-chk]',b).forEach(ch=>ch.onclick=()=>{
+      const x=it[+ch.dataset.chk];x.done=!x.done;saveDB();SND.tick();this.wsDetail();});
+    $$('[data-itdel]',b).forEach(dl=>dl.onclick=()=>{it.splice(+dl.dataset.itdel,1);saveDB();this.wsDetail();});
+    const add=()=>{const v=($('wsIt').value||'').trim();
+      if(!v){UI.toast('Type the item first','err');return;}
+      it.push({id:'it'+Date.now(),type:$('wsType').value,label:v,meta:'',done:false});
+      w.items=it;saveDB();SND.tick();this.wsDetail();};
+    $('wsItAdd').onclick=add;
+    $('wsIt').onkeydown=e=>{if(e.key==='Enter')add();};
+  },
+
+  /* ================= TIMELINE ================= */
+  TLDEF:[['all','All'],['rides','Rides'],['orders','Food & shops'],['work','Jobs & services'],['money','Money'],['hub','Hub']],
+  tl(){
+    const b=$('hubBody');
+    const E=this.buildTl();
+    const list=this.tlFilter==='all'?E:E.filter(e=>e.k===this.tlFilter);
+    const days={};list.forEach(e=>{(days[e.day]=days[e.day]||[]).push(e);});
+    b.innerHTML=`<div class="tl-chips">${this.TLDEF.map(f=>`<button class="${this.tlFilter===f[0]?'on':''}" data-tlf="${f[0]}">${f[1]}</button>`).join('')}</div>
+      ${Object.keys(days).length?Object.keys(days).map(d=>`<div class="tl-day">${d}</div>
+        ${days[d].map((e,i)=>`<div class="tl-row" data-run="${e.idx}">
+          <div class="tic" style="background:${e.bg||'var(--surface2)'}">${e.ic}</div>
+          <div class="grow"><b>${esc(e.t)}</b><p>${esc(e.s||'')}</p></div>
+          <span class="tiny muted">${e.time}</span></div>`).join('')}`).join('')
+      :'<p class="small muted" style="text-align:center;padding:36px 16px">Nothing here yet — book a ride, order food or run a command and it will show up in your timeline.</p>'}`;
+    $$('[data-tlf]',b).forEach(bt=>bt.onclick=()=>{this.tlFilter=bt.dataset.tlf;this.tl();});
+    this._tl=E;
+    $$('[data-run]',b).forEach(r=>r.onclick=()=>{const e=this._tl[+r.dataset.run];if(e&&e.run)try{e.run();}catch(err){}});
+  },
+  buildTl(){
+    const E=[];const now=Date.now();
+    const dayLbl=ts=>{const d=new Date(ts);const t=new Date(now);
+      const same=d.toDateString()===t.toDateString();
+      const y=new Date(now-864e5);const yest=d.toDateString()===y.toDateString();
+      return same?'Today':yest?'Yesterday':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});};
+    const timeLbl=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    const add=(ts,ic,t,s,k,run,bg)=>{if(!ts||ts>now+6e5)return;
+      E.push({ts,ic,t,s,k,run,bg,day:dayLbl(ts),time:timeLbl(ts)});};
+    try{(DB.rides||[]).forEach(r=>add(r.date||r.ts,'🚗',(r.from||'pickup')+' → '+(r.to||'drop'),
+      (r.cls||'ride')+' • '+fmt(r.total||r.fare||0),'rides',()=>UI.show('scr-hist'),'#FFE9D6'));}catch(e){}
+    try{(DB.orders||[]).forEach(o=>add(o.ts||o.date||o.at,'🛍️',o.bizName||'Order',
+      o.type+' • '+fmt(o.total||0)+' • '+(o.status||''),'orders',()=>FOOD.open(),'#E7EEFF'));}catch(e){}
+    try{(DB.bookings||[]).forEach(bk=>add(bk.ts,'🧰',bk.proName||'Service',
+      (bk.trade||'')+' • '+(bk.status||''),'work',()=>UI.show('scr-activity'),'#DFF5E7'));}catch(e){}
+    try{(DB.jobs||[]).filter(j=>j.mine).forEach(j=>add(j.ts||j.at,'🛠️',j.t||j.title||'Job posted',
+      fmt(j.pay||j.budget||0)+(j.area?' • '+j.area:''),'work',()=>JOBS.open(),'#FFE9D6'));}catch(e){}
+    try{(DB.tx||[]).forEach(x=>add(x.d,x.a<0?'💸':'🟢',x.t||'Transaction',
+      (x.a<0?'-':'+')+fmt(Math.abs(x.a)),'money',()=>UI.show('scr-wallet'),x.a<0?'#FFE3E3':'#E1F5E9'));}catch(e){}
+    try{(DB.busTickets||[]).forEach(bt=>add(bt.bookedTs,'🚌',bt.op+' → '+bt.to,
+      fmt(bt.total)+' • '+(bt.status||''),'rides',()=>BUS.open(),'#E1F5E9'));}catch(e){}
+    try{(DB.tours||[]).forEach(tt=>add(tt.ts||tt.when,'🗺️',tt.name||'Tour',
+      fmt(tt.price||0),'rides',()=>TOURS.open(),'#EDE7FF'));}catch(e){}
+    try{(this.data().evt||[]).forEach(ev=>add(ev.ts,ev.ic||'⚡',ev.t||'Action',ev.s||'','hub',()=>{},'#F0F0F0'));}catch(e){}
+    E.sort((a,b)=>b.ts-a.ts);
+    E.forEach((e,i)=>e.idx=i);
+    return E.slice(0,120);
+  }
+};
+</script>
+
+<script>
+/* boot hook — outermost wrap: run the whole previous chain first, then wire the Hub */
+const _boot6=Boot.init;
+Boot.init=async function(){
+  await _boot6();
+  try{SH.init();}catch(e){console.warn('SH init:',e&&e.message);}
+};
 </script>

@@ -128,3 +128,15 @@ FEATURE_RESEARCH, INNOVATION_LAB, LOCAL_DATA_ARCHITECTURE, BACKEND_INTEGRATION_P
 AI_TOOL_REGISTRY, WORKFLOW_ENGINE, IMPLEMENTATION_STATUS (+ FEATURES/AI_README/README/
 CONTINUE_PROMPT updated). Limitation: AI reference-image generation (ref_v45_*.png) hit
 API rate limits all session; APK rebuild needs the Android SDK (manifest prepared at 15/4.5.0).
+
+## 7. v4.5.1 — publish checkpoint (2026-12-27, later session)
+
+Restored the Android SDK (`scripts/setup_sdk.sh`, ~458 MB, lives outside the repo), rebuilt
+and re-signed `Zride.apk` — **versionCode 15 / versionName 4.5.0**, apksigner-verified — and
+refreshed `download/`: new APK, `Zride-v4.5-source.zip` (replaces the v4.4 zip), rebuilt
+single-file `index.html`. Made `scripts/build_apk.sh` repo-relative so it works from any
+clone location (set `ANDROID_SDK_HOME` or default to /home/z/my-project/android-sdk).
+Browser boot check on the rebuilt bundle: Leaflet map + auth screen render, zero console
+errors. Everything pushed to `origin/main` on GitHub (normal fast-forward, no force). The
+GitHub token is NOT stored in this public repo — the user supplies it in the chat prompt;
+`docs/CONTINUE_PROMPT.md` updated to the v4.5.0 checkpoint with that rule.

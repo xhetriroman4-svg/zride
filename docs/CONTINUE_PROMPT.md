@@ -11,8 +11,8 @@ cd /home/z/my-project && rm -rf app scripts tools docs *.md .env && \
 git clone https://github.com/xhetriroman4-svg/zride.git . && git log --oneline -3
 ```
 (If the clone complains the directory isn't empty: `git clone https://github.com/xhetriroman4-svg/zride.git /tmp/zride && cp -r /tmp/zride/. .`)
-Everything lives in `app/parts/` (61 part files). One `python3 scripts/build_app.py` rebuilds the
-single-file `app/index.html` (~1.8 MB, all 125 key ids).
+Everything lives in `app/parts/` (63 part files). One `python3 scripts/build_app.py` rebuilds the
+single-file `app/index.html` (~1.9 MB, all 129 key ids).
 
 **2. Know the project instantly — read these three, in order:**
 1. `AI_README.md` — full handoff: vision, conventions, every version's feature list, gotchas
@@ -27,7 +27,7 @@ Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.5.0 (versionCode 1
 
 **3. Verify the checkpoint before touching anything:**
 ```
-cd /home/z/my-project && python3 scripts/build_app.py     # → "OK index.html …, all 125 key ids present"
+cd /home/z/my-project && python3 scripts/build_app.py     # → "OK index.html …, all 129 key ids present"
 bash scripts/test_v45.sh 2>&1 | grep -E '^==|✗|SUITE'      # → 18 Command Hub checks green
 # then test_v44.sh, test_v43.sh (39), test_v4.sh (44), test_v42.sh (33), test_v35.sh (31) — all must stay green
 ```
@@ -52,10 +52,11 @@ bash scripts/test_v45.sh 2>&1 | grep -E '^==|✗|SUITE'      # → 18 Command Hu
   keep ALL suites green with zero console errors (standing user rule).
 - Never add demo/simulation wording to user-visible text; keep everything offline-capable.
 
-**6. Publishing to GitHub** — ask me for my personal access token (GitHub → Settings →
-Developer settings → Personal access tokens) and push with:
-`git push --force https://<TOKEN>@github.com/xhetriroman4-svg/zride.git main`
-(The repo history starts from my local restore commits; force-push is expected.)
+**6. Publishing to GitHub** — I will paste my personal access token (fine-grained PAT,
+owner `xhetriroman4-svg`) in the chat prompt. Use it ONLY for clone/push/API calls; the repo
+is PUBLIC, so NEVER write the token into any file that gets committed. Push with:
+`git push https://<TOKEN>@github.com/xhetriroman4-svg/zride.git main`
+(If you need to rewrite history, ask me first — no silent force-pushes.)
 
 **7. Pending roadmap** (`PROJECT_STATUS.md` §4): real Kathmandu POI data on the map (OSM
 scrape: shops/jobs with call & WhatsApp buttons) → more BRAIN command verbs (edit listings,
@@ -64,5 +65,6 @@ post jobs, khata entries, schedule rides) → AURA proactive role coaching.
 ---
 
 ## How to use this prompt
-Paste the block above into a fresh chat. It clones the public repo (no token needed), reads
-the docs, runs the 60-second verify, and continues exactly from the v4.4.0 checkpoint.
+Paste the block above into a fresh chat (add your GitHub token to it — see point 6). It
+clones the public repo, reads the docs, runs the 60-second verify, and continues exactly
+from the v4.5.0 checkpoint.
