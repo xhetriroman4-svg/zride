@@ -4,7 +4,7 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v4.8.0 "Aurora FX edition"** (versionCode 18) · **70 parts** · up to 42
+**Current version: v4.9.0 "everything edition"** (versionCode 19) · **71 parts** · up to 42
 dashboard tiles · **8 account types** (Customer / Driver / Worker / Business / Emergency /
 Entertainment / AI Tools / **Master**) — every account gets its own role-scoped dashboard
 

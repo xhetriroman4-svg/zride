@@ -1,6 +1,6 @@
-<!-- ===== PART 55 — v4.8.0: AURORA FX ENGINE — 17 living weather & celebration scenes
+<!-- ===== PART 55 — v4.9.0: AURORA FX ENGINE — 18 living weather & celebration scenes
        (snow / rain / storm / lightning / thunder / fire / embers / fireworks / explosion /
-        meteor / magic / aurora / fireflies / stars / petals / bubbles / confetti).
+        screen-crack / meteor / magic / aurora / fireflies / stars / petals / bubbles / confetti).
        Auto-rotates every 5s with crossfade · optional WebAudio soundscapes (no assets) ·
        FX Studio (long-press FAB) · animated gradient / fire / neon text effects. ===== -->
 <style>
@@ -69,13 +69,13 @@ body.fx-shake{animation:fxshake .55s cubic-bezier(.36,.07,.19,.97)}
 
 <script>
 /* ================= AURORA FX — the living-weather engine =================
-   17 scenes on one canvas. Rotation: every 5s the next scene crossfades in
+   18 scenes on one canvas. Rotation: every 5s the next scene crossfades in
    (snow → fire → lightning → thunder → rain → magic → meteor → explosion →
-    fireworks → aurora → storm → fireflies → stars → petals → bubbles →
-    embers → confetti → loop). FAB tap skips ahead, long-press opens the
+    screen-crack → fireworks → aurora → storm → fireflies → stars → petals →
+    bubbles → embers → confetti → loop). FAB tap skips ahead, long-press opens the
     FX Studio. Optional synthesized soundscapes — zero audio files, zero APIs. */
 const FX={
-  ORDER:['snow','fire','lightning','thunder','rain','magic','meteor','explosion','fireworks','aurora','storm','fireflies','stars','petals','bubbles','embers','confetti'],
+  ORDER:['snow','fire','lightning','thunder','rain','magic','meteor','explosion','crack','fireworks','aurora','storm','fireflies','stars','petals','bubbles','embers','confetti'],
   E:{}, mode_:null, auto_:true, raf:0, ri:0, parts:[], cv:null, cx:null, W:0, H:0, tick:0, wind:0, intensity:1,
   R:Math.random,
 
@@ -124,6 +124,7 @@ const FX={
     this.cv.style.opacity=0;
     setTimeout(()=>{if(this.mode_!==m)return;this.parts=[];this.bolts=[];this.rockets=[];this.sparks=[];this.rings=[];this.smoke=[];this.shoot=[];
       this.nextStrike=0;this.xNext=0;this.fNext=0;this.mNext=0;this.sNext=0;
+      this.cracks=[];this.cRings=[];this.dents=[];this.cNext=0;
       this.spawn();this.cv.style.opacity=1;},360);
     this.resume();
     FXSND.setMode(m);
@@ -173,7 +174,7 @@ const FX={
     cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
   },
 
-  /* ================= THE 17 SCENES ================= */
+  /* ================= THE 18 SCENES ================= */
   buildE(){
     const R=this.R,W=()=>this.W,H=()=>this.H;
     /* ---------- 1 SNOWFALL — three depth layers, wind drift, glinting flakes ---------- */
@@ -331,6 +332,86 @@ const FX={
           cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill();}
         cx.globalCompositeOperation='lighter';}};
 
+    /* ---------- 8B SCREEN CRACK — glass shatter across your display ---------- */
+    this.E.crack={name:'Screen Crack',emoji:'📱',n:0,comp:'lighter',
+      mk:pre=>({k:'none'}),
+      step:(cx,p)=>{ /* glinting glass shards drifting off the fracture web */
+        if(p.k!=='shard')return;
+        p.x+=p.vx+this.wind*.3;p.y+=p.vy;p.vy+=.02;p.rot+=p.rv;p.life-=p.decay;
+        if(p.life<=0)return'dead';
+        cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);
+        const gl=.4+.6*Math.abs(Math.sin(this.tick*.25+p.rot*5));
+        cx.globalAlpha=Math.max(p.life,0)*gl;
+        cx.fillStyle=`hsl(${p.hue},65%,84%)`;
+        cx.beginPath();cx.moveTo(-p.r,p.r*.55);cx.lineTo(p.r*.15,-p.r);cx.lineTo(p.r,p.r*.5);cx.closePath();cx.fill();
+        cx.strokeStyle='rgba(255,255,255,.65)';cx.lineWidth=.6;cx.stroke();
+        cx.restore();},
+      scene:cx=>{
+        if(!this.cracks){this.cracks=[];this.cRings=[];this.dents=[];}
+        if(!this.cNext)this.cNext=8;
+        if(this.tick>=this.cNext&&this.dents.length<2){
+          this.cNext=this.tick+160+this.R()*120;
+          this.E.crack.shatter(W()*(.2+this.R()*.6),H()*(.15+this.R()*.62));
+          FXSND.event('tink',1);
+          if(navigator.vibrate)try{navigator.vibrate([12,26,10])}catch(e){}
+          const f=$('fxFlash');f.classList.remove('zap');f.style.background='rgba(220,235,255,.28)';
+          void f.offsetWidth;f.classList.add('zap');
+          setTimeout(()=>f.style.background='',520);}
+        const t=this.tick;
+        /* impact dent + crushed-glass star at the strike point */
+        cx.globalCompositeOperation='source-over';
+        this.dents.forEach(d=>{
+          const g=cx.createRadialGradient(d.x,d.y,0,d.x,d.y,d.r);
+          g.addColorStop(0,'rgba(8,10,16,.45)');g.addColorStop(.6,'rgba(26,32,48,.2)');g.addColorStop(1,'rgba(26,32,48,0)');
+          cx.globalAlpha=d.a;cx.fillStyle=g;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.fill();
+          cx.globalAlpha=Math.min(1,d.a*1.5);cx.fillStyle='#eef6ff';
+          for(let s=0;s<7;s++){const a=s*Math.PI*2/7+d.rot,l=(s%2?d.r*.16:d.r*.34);
+            cx.beginPath();cx.moveTo(d.x+Math.cos(a)*l,d.y+Math.sin(a)*l);
+            cx.lineTo(d.x+Math.cos(a+1.1)*d.r*.12,d.y+Math.sin(a+1.1)*d.r*.12);
+            cx.lineTo(d.x+Math.cos(a-1.1)*d.r*.12,d.y+Math.sin(a-1.1)*d.r*.12);cx.closePath();cx.fill();}
+          cx.globalAlpha=d.a*.9;cx.fillStyle='#fff';
+          cx.beginPath();cx.arc(d.x,d.y,2.2,0,7);cx.fill();});
+        /* prismatic crack web — white core, dark shadow edge, rainbow refraction halo */
+        cx.globalCompositeOperation='lighter';
+        this.cracks.forEach(c=>{
+          const sh=.45+.55*Math.abs(Math.sin(t*.055+c.ph));
+          const path=()=>{cx.beginPath();c.pts.forEach((q,j)=>j?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));};
+          cx.lineCap='round';cx.lineJoin='round';
+          cx.lineWidth=c.w*2.6;cx.strokeStyle=`hsla(195,95%,72%,${.10+.10*sh})`;path();cx.stroke();
+          cx.lineWidth=c.w*1.7;cx.strokeStyle=`hsla(295,90%,76%,${.08+.09*sh})`;path();cx.stroke();
+          cx.globalCompositeOperation='source-over';
+          cx.lineWidth=c.w;cx.strokeStyle='rgba(16,20,30,.32)';path();cx.stroke();
+          cx.lineWidth=c.w*.5;cx.strokeStyle=`rgba(242,250,255,${.5+.4*sh})`;path();cx.stroke();
+          cx.globalCompositeOperation='lighter';});
+        /* concentric fracture rings around each impact */
+        this.cRings.forEach(rg=>{
+          const sh=.4+.6*Math.abs(Math.sin(t*.05+rg.ph));
+          cx.lineWidth=1;cx.strokeStyle=`hsla(200,85%,86%,${.22*sh})`;
+          cx.beginPath();cx.arc(rg.x,rg.y,rg.r,rg.a0,rg.a0+rg.span);cx.stroke();
+          cx.strokeStyle=`hsla(48,95%,82%,${.15*sh})`;
+          cx.beginPath();cx.arc(rg.x,rg.y,rg.r+3.5,rg.a0+1.4,rg.a0+1.4+rg.span*.72);cx.stroke();});
+        cx.globalCompositeOperation='source-over';},
+      shatter(x,y){ /* build a fresh fracture web: radial mains + branches + rings + shards */
+        this.dents.push({x,y,r:34+this.R()*30,rot:this.R()*7,a:.95});
+        const mains=5+(this.R()*4|0);
+        for(let i=0;i<mains;i++){
+          const a=(i/mains)*Math.PI*2+this.R()*.6;
+          const pts=[[x,y]];let px=x,py=y,step=8+this.R()*14,guard=0;
+          while(px>6&&px<W()-6&&py>6&&py<H()-6&&guard++<300){
+            const ja=a+(this.R()-.5)*.55;px+=Math.cos(ja)*step;py+=Math.sin(ja)*step;pts.push([px,py]);
+            if(this.R()<.24){const br=[[px,py]];let bx=px,by=py;
+              const ba=ja+(this.R()<.5?1:-1)*(.4+this.R()*.7);
+              for(let j=0;j<3+this.R()*5;j++){bx+=Math.cos(ba+(this.R()-.5)*.45)*(6+this.R()*10);by+=Math.sin(ba+(this.R()-.5)*.45)*(6+this.R()*10);br.push([bx,by]);}
+              this.cracks.push({pts:br,w:.8,ph:this.R()*7});}
+            step=10+this.R()*16;}
+          this.cracks.push({pts,w:1.5+this.R()*.9,ph:this.R()*7});}
+        const nr=2+(this.R()*2|0);
+        for(let i=0;i<nr;i++)this.cRings.push({x,y,r:26+i*(20+this.R()*18),a0:this.R()*7,span:1.6+this.R()*2.6,ph:this.R()*7});
+        for(let i=0;i<16;i++){const an=this.R()*Math.PI*2,s=.8+this.R()*2.4;
+          this.parts.push({k:'shard',x:x+(this.R()-.5)*34,y:y+(this.R()-.5)*34,vx:Math.cos(an)*s*.55,vy:Math.sin(an)*s*.55-.4,
+            rot:this.R()*7,rv:(this.R()-.5)*.14,r:1.6+this.R()*2.6,life:.85,decay:.006+this.R()*.008,hue:[190,205,300,45][this.R()*4|0]});}}
+    };
+
     /* ---------- 9 FIREWORKS — rockets, chrysanthemum bursts, crackle ---------- */
     this.E.fireworks={name:'Fireworks',emoji:'🎆',n:0,comp:'lighter',
       mk:pre=>({k:'none'}),step:()=>{},
@@ -482,7 +563,7 @@ const FX={
       return `<button class="fxchip ${k===cur?'on':''}" data-fxk="${k}"><b>${e.emoji}</b>${e.name}</button>`;}).join('');
     DIALOGS.generic('✨ Effects',`
       <h3 class="fx-studio-title tx-fire">Ambient FX Studio</h3>
-      <p class="small muted">17 living scenes — they rotate on their own every 5s.
+      <p class="small muted">18 living scenes — they rotate on their own every 5s.
       Tap the ✨ button to skip ahead any time.</p>
       <div class="fxgrid">${chips}</div>
       <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
@@ -539,9 +620,11 @@ const FXSND={
     else if(m==='storm'){noise(1.5,500,7000,.55);this.ivs.push(setInterval(()=>{if(Math.random()<.14)this.rumble(.8);},4200));}
     else if(m==='fire'){noise(2,60,900,.4);
       this.ivs.push(setInterval(()=>{if(Math.random()<.55)this.pop(1400+Math.random()*900,.03);},140));}
+    else if(m==='crack'){noise(2,900,8000,.1);
+      this.ivs.push(setInterval(()=>{if(Math.random()<.14)this.tink(.35);},2200));}
   },
   event(t,p){if(!this.allowed()||!this.ac)return;
-    if(t==='rumble')this.rumble(p);else if(t==='boom')this.boom(p);},
+    if(t==='rumble')this.rumble(p);else if(t==='boom')this.boom(p);else if(t==='tink')this.tink(p);},
   rumble(p){if(!this.ac)return;const s=this.ac.createBufferSource();s.buffer=this.buf;s.loop=true;
     const lp=this.ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(300,this.ac.currentTime);
     lp.frequency.exponentialRampToValueAtTime(60,this.ac.currentTime+2.2);
@@ -559,7 +642,13 @@ const FXSND={
     const bp=this.ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=2;
     const g=this.ac.createGain();g.gain.setValueAtTime(v*3,this.ac.currentTime);
     g.gain.exponentialRampToValueAtTime(.001,this.ac.currentTime+.06);
-    s.connect(bp);bp.connect(g);g.connect(this.master);s.start();s.stop(this.ac.currentTime+.08);}
+    s.connect(bp);bp.connect(g);g.connect(this.master);s.start();s.stop(this.ac.currentTime+.08);},
+  tink(p){ /* glass ping for the screen-crack scene */
+    if(!this.ac)return;const s=this.ac.createBufferSource();s.buffer=this.buf;
+    const bp=this.ac.createBiquadFilter();bp.type='bandpass';bp.frequency.setValueAtTime(2400+Math.random()*1600,this.ac.currentTime);bp.Q.value=7;
+    const g=this.ac.createGain();g.gain.setValueAtTime(.7*(p||1),this.ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,this.ac.currentTime+.16);
+    s.connect(bp);bp.connect(g);g.connect(this.master);s.start();s.stop(this.ac.currentTime+.18);}
 };
 /* expose for AURA/testing/debug */
 window.FX=FX;window.FXSND=FXSND;

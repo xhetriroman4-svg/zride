@@ -1,15 +1,17 @@
-# PROJECT STATUS — Zride v4.8.0 (Aurora FX edition)
+# PROJECT STATUS — Zride v4.9.0 (everything edition)
 
 > **LIVE: https://zride.pages.dev** — Cloudflare Pages, direct upload of the single-file app
 > (redeploy: `CF_API_TOKEN=<token> bash scripts/deploy_cloudflare.sh`)
 
-> Latest: **v4.8.0** (2026-12-27) — Aurora FX engine (17 auto-rotating scenes, 5s crossfade
-> rotation, synthesized soundscapes, FX Studio), dark mode as default (one-time `darkSet`
-> migration), animated gradient/fire/neon text FX, WORLD platform core (schema v1, envelope
-> repository, offline drafts + sync pill, activity bus, ⚙ Platform tab in Command Hub),
-> `docs/AUDIT.md` capability matrix, `scripts/test_v48.sh` (41 checks green) + all legacy
-> suites green. APK versionCode 18 / versionName 4.8.0.
-> Previous: v4.7.0 soul engine (28 personas, 51 intents, KTM Live v2, Soul Calls), v4.6.0
+> Latest: **v4.9.0** (2026-12-27) — 18th FX scene **Screen Crack** (prismatic glass-shatter
+> web, fracture rings, glinting shards, glass-tink soundscape) joining the 5s auto-rotation,
+> plus the **Everything Hub**: tapping the brand chip (header or drawer — now with
+> lightning-bolt + fire-glow FX) opens an icons homepage of every module ever shipped
+> (dash registry + curated extras, 10 categories, live search, hero text FX).
+> `scripts/test_v49.sh` (41 checks green) + all legacy suites green. APK versionCode 19 /
+> versionName 4.9.0.
+> Previous: v4.8.0 Aurora FX engine (17 scenes, FX Studio, dark default, WORLD platform),
+> v4.7.0 soul engine (28 personas, 51 intents, KTM Live v2, Soul Calls), v4.6.0
 > Account Galaxy onboarding, v4.5.0 Command Hub.
 
 # PROJECT STATUS — Zride v4.4.0 (3D icon edition) — historical recovery notes

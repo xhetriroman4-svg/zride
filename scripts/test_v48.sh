@@ -12,7 +12,7 @@ ck "index rebuilt" "test -s $I"
 
 echo "[2] Aurora FX engine"
 ck "fx canvas present"      "rg -q 'id=\"fxCanvas\"' $P/p55_fx.html"
-ck "17 scenes registered"   "[ \$(rg -o 'this.E\\.[a-z]+=\\{name' $P/p55_fx.html | wc -l) -eq 17 ]"
+ck "18 scenes registered"   "[ \$(rg -o 'this.E\\.[a-z]+=\\{name' $P/p55_fx.html | wc -l) -eq 18 ]"
 ck "rotation every 5s"      "rg -q 'setInterval\\(\\{?\\{?if\\(!document.hidden&&this.auto_.*5000' $P/p55_fx.html || rg -q '},5000\\);' $P/p55_fx.html"
 ck "crossfade on switch"    "rg -q 'cv.style.opacity=0' $P/p55_fx.html"
 ck "forked lightning"       "rg -q 'boltScene' $P/p55_fx.html"
@@ -43,7 +43,7 @@ ck "sync pill"              "rg -q 'id=\"syncPill\"' $P/p68_platform.html"
 ck "state helpers"          "rg -q 'UI.empty=' $P/p68_platform.html"
 
 echo "[6] versions"
-ck "manifest 18/4.8.0"      "rg -q 'versionCode=\"18\"' app/android/AndroidManifest.xml && rg -q '4.8.0' app/android/AndroidManifest.xml"
+ck "manifest 19/4.9.0"      "rg -q 'versionCode=\"19\"' app/android/AndroidManifest.xml && rg -q '4.9.0' app/android/AndroidManifest.xml"
 ck "about v4.8.0"           "rg -q 'v4.8.0 • aurora fx edition' $P/p64_onboard.html"
 
 echo "[7] key ids still present"

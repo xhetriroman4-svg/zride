@@ -36,7 +36,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
         # v4.7.0 — Soul engine v2, KTM Live v2, NPC voice/video/screen-share calls
         'p66_calls.html','p67_soul.html',
         # v4.8.0 — Aurora FX engine + WORLD platform core
-        'p68_platform.html']
+        'p68_platform.html',
+        # v4.9.0 — Everything Hub (all-modules icons homepage, brand-chip FX)
+        'p69_everything.html']
 
 def vendor(name):
     return (V/name).read_text()
@@ -106,7 +108,9 @@ checks=['scr-auth','sh-home','sh-plan','sh-trip','sh-rate','sh-receipt','sh-dhom
         # v4.6.0
         'authStep0','authRoles','galaxyDetail','scr-infinity','infTabs','infBody','infCount','wNext','wSkip',
         # v4.7.0
-        'npcCall','ncEnd','ncMute','ncShareBtn','authWelcomeBack']
+        'npcCall','ncEnd','ncMute','ncShareBtn','authWelcomeBack',
+        # v4.9.0
+        'evWrap','evBody','evSearch','evClose']
 missing=[c for c in checks if f'id="{c}"' not in html]
 if missing: sys.exit('MISSING IDS: '+', '.join(missing))
 print(f'OK index.html {len(html)/1024:.0f} KB, all {len(checks)} key ids present')
