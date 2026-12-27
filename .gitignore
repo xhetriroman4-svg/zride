@@ -16,3 +16,4 @@ chat_extract.txt
 # local screenshot sweeps (test artifacts)
 shots/
 shots_*/
+.deploy/

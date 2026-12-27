@@ -1,5 +1,8 @@
 # PROJECT STATUS — Zride v4.8.0 (Aurora FX edition)
 
+> **LIVE: https://zride.pages.dev** — Cloudflare Pages, direct upload of the single-file app
+> (redeploy: `CF_API_TOKEN=<token> bash scripts/deploy_cloudflare.sh`)
+
 > Latest: **v4.8.0** (2026-12-27) — Aurora FX engine (17 auto-rotating scenes, 5s crossfade
 > rotation, synthesized soundscapes, FX Studio), dark mode as default (one-time `darkSet`
 > migration), animated gradient/fire/neon text FX, WORLD platform core (schema v1, envelope

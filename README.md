@@ -4,9 +4,12 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v4.6.0 "Account Galaxy edition"** (versionCode 16) · **65 parts** · up to 42
+**Current version: v4.8.0 "Aurora FX edition"** (versionCode 18) · **70 parts** · up to 42
 dashboard tiles · **8 account types** (Customer / Driver / Worker / Business / Emergency /
 Entertainment / AI Tools / **Master**) — every account gets its own role-scoped dashboard
+
+**LIVE: https://zride.pages.dev** — deployed on Cloudflare Pages (redeploy:
+`CF_API_TOKEN=<token> bash scripts/deploy_cloudflare.sh`)
 
 Free stack throughout: Leaflet/OSM maps, MQTT/PeerJS realtime, Web Speech, and AI via the
 user's own free-tier keys (Gemini etc.) — no backend required.
