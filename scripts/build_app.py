@@ -34,7 +34,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
          # v4.6.0 — Account Galaxy (8 account types, scoped dashboards) + Infinity Lab
          'p64_onboard.html','p65_infinity.html',
         # v4.7.0 — Soul engine v2, KTM Live v2, NPC voice/video/screen-share calls
-        'p66_calls.html','p67_soul.html']
+        'p66_calls.html','p67_soul.html',
+        # v4.8.0 — Aurora FX engine + WORLD platform core
+        'p68_platform.html']
 
 def vendor(name):
     return (V/name).read_text()

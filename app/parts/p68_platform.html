@@ -1,0 +1,169 @@
+<!-- ===== PART 68 — v4.8.0: WORLD PLATFORM CORE — the shared platform foundation.
+       One small API every module can build on:
+       • WORLD.repo-style put/get/list/remove with sync envelopes (synced/draft/pending)
+       • schema version + migration hook (bump WORLD.VER, add a step — honest, no fake backend)
+       • offline drafts: go offline → saves flag as drafts → one-tap flush (simulated sync, labeled demo)
+       • activity bus → feeds the Command Hub timeline
+       • ⚙ Platform tab in the Command Hub: schema, collections, drafts, reset, limitations
+       • shared empty/error state helpers (UI.empty / UI.err) + a global sync pill -->
+<style>
+.sync-pill{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:150;padding:7px 16px;
+  border-radius:999px;background:linear-gradient(135deg,#1b1030,#2a1650);color:#e6d9ff;font-size:12px;font-weight:800;
+  border:1px solid rgba(180,140,255,.45);box-shadow:0 8px 22px rgba(120,60,255,.35);cursor:pointer;display:none;align-items:center;gap:6px}
+.sync-pill:active{transform:translateX(-50%) scale(.94)}
+.wstate{text-align:center;padding:34px 18px}
+.wstate .ws-ic{font-size:40px;margin-bottom:10px;filter:drop-shadow(0 6px 16px rgba(124,77,255,.35))}
+.wstate b{display:block;font-size:15px}
+.wstate p{margin:6px 0 0}
+.plat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.plat-cell{background:var(--surface2,#f4f5f7);border-radius:12px;padding:10px 8px;text-align:center}
+.plat-cell b{display:block;font-size:17px}
+.plat-cell span{font-size:10px;color:var(--muted,#777);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.dark .plat-cell{background:rgba(255,255,255,.06)}
+.plat-card{border:1px solid rgba(0,0,0,.07);border-radius:14px;padding:14px;margin-top:12px}
+.dark .plat-card{border-color:rgba(255,255,255,.09)}
+.plat-row{display:flex;align-items:center;gap:10px;padding:7px 0}
+.plat-row .grow b{font-size:13px}.plat-row .grow p{margin:1px 0 0;font-size:11px}
+.tagchip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800}
+.tag-draft{background:#FFF1D6;color:#8a5b00}.tag-pending{background:#E3E8FF;color:#2b3a8f}.tag-synced{background:#DFF5E7;color:#0a6b3d}
+</style>
+<button class="sync-pill" id="syncPill" style="display:none"></button>
+
+<script>
+/* ================= WORLD — platform core ================= */
+const WORLD={
+  VER:1, online:true,
+  /* typed entities the platform coordinates across modules */
+  COLLECTIONS:[['rides','Rides'],['orders','Orders'],['bookings','Bookings'],['jobs','Jobs'],['tx','Transactions'],['busTickets','Bus tickets'],['tours','Tours'],['customSaved','Saved places'],['hub','Hub events']],
+
+  init(){
+    DB.world=DB.world||{ver:this.VER,created:Date.now()};
+    this.online=navigator.onLine;
+    addEventListener('online',()=>{this.online=true;this.activity('🌐','Back online',this.draftCount()+' drafts ready');this.renderPill();
+      if(this.draftCount())UI.toast('🌐 back online — tap the sync pill to flush drafts');});
+    addEventListener('offline',()=>{this.online=false;this.activity('📴','Offline mode','new saves become drafts');this.renderPill();
+      UI.toast('📴 offline — changes will save as drafts');});
+    this.migrate();this.renderPill();
+  },
+
+  /* schema migrations: bump WORLD.VER and add a numbered step when entities change */
+  migrate(){
+    const M={}; /* example — 2:()=>{...} */
+    let v=(DB.world&&DB.world.ver)||1;
+    while(v<this.VER){v++;try{M[v]&&M[v]();}catch(e){console.warn('WORLD migrate',v,e);}}
+    DB.world.ver=this.VER;saveDB();
+  },
+
+  /* ---------- repository: envelope CRUD over the local demo DB ---------- */
+  put(col,obj){obj.id=obj.id||('w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    obj.ts=obj.ts||Date.now();obj.sync=this.online?'synced':'draft';
+    (DB[col]=DB[col]||[]).unshift(obj);saveDB();
+    this.activity('💾',(obj.t||obj.name||col),'saved'+(obj.sync==='draft'?' as offline draft':''));
+    this.renderPill();return obj;},
+  get(col,id){return (DB[col]||[]).find(x=>x.id===id);},
+  list(col){return DB[col]||[];},
+  remove(col,id){DB[col]=(DB[col]||[]).filter(x=>x.id!==id);saveDB();this.renderPill();},
+
+  /* ---------- offline drafts + honest simulated sync ---------- */
+  draftCount(){let n=0;['rides','orders','bookings','jobs','tx'].forEach(c=>(DB[c]||[]).forEach(x=>{if(x.sync==='draft')n++;}));return n;},
+  flush(){
+    let n=0;
+    ['rides','orders','bookings','jobs','tx'].forEach(c=>(DB[c]||[]).forEach(x=>{if(x.sync==='draft'){x.sync='pending';n++;}}));
+    saveDB();this.renderPill();
+    if(!n){UI.toast('No drafts waiting — everything is synced');return 0;}
+    this.activity('☁️','Sync started',n+' item'+(n>1?'s':'')+' queued (demo)');
+    setTimeout(()=>{['rides','orders','bookings','jobs','tx'].forEach(c=>(DB[c]||[]).forEach(x=>{if(x.sync==='pending')x.sync='synced';}));
+      saveDB();this.activity('☁️','Sync complete',n+' item'+(n>1?'s':'')+' synced');
+      UI.toast('☁️ '+n+' draft'+(n>1?'s':'')+' synced (demo sync — no real backend yet)');
+      this.renderPill();
+      if(typeof SH!=='undefined'&&SH.tab==='platform')SH.render();},1400);
+    if(typeof SH!=='undefined'&&SH.tab==='platform')SH.render();
+    return n;},
+  discard(){let n=0;['rides','orders','bookings','jobs','tx'].forEach(c=>{const a=(DB[c]||[]).filter(x=>x.sync==='synced');n+=(DB[c]||[]).length-a.length;DB[c]=a;});
+    saveDB();this.renderPill();UI.toast(n+' draft'+(n===1?'':'s')+' discarded');this.activity('🗑','Drafts discarded',n+' item'+(n===1?'':'s'));},
+
+  /* ---------- activity bus → Command Hub timeline ---------- */
+  activity(ic,t,s){try{if(typeof SH==='undefined')return;const D=SH.data();
+    D.evt.unshift({ts:Date.now(),ic,t,s});if(D.evt.length>200)D.evt.length=200;saveDB();}catch(e){}},
+
+  status(){const o={ver:this.VER,drafts:this.draftCount(),online:this.online,
+    sync:this.online?'demo-sync ready':'offline — drafting',collections:{}};
+    this.COLLECTIONS.forEach(c=>{const v=DB[c[0]];
+      o.collections[c[0]]=Array.isArray(v)?v.length:(v&&v.evt?v.evt.length:0);});return o;},
+
+  makeDraft(){ /* demo helper: stage one offline draft so the flush flow is testable */
+    const r=this.put('rides',{t:'Demo draft — Lagancha to Thamel',from:'Lagancha',to:'Thamel',cls:'economy',
+      total:180,status:'draft-demo',at:Date.now()});
+    r.sync='draft';saveDB();this.renderPill();
+    UI.toast('📝 demo draft staged — flush it from the ⚙ Platform tab or the pill');
+    if(typeof SH!=='undefined'&&SH.tab==='platform')SH.render();},
+
+  reset(){DIALOGS.generic('Reset platform data?','<p class="small muted">Clears every local collection, drafts and settings on this device (demo data only).</p><div class="row" style="gap:10px;margin-top:12px"><button class="btn ghost" data-dlg-close>Cancel</button><button class="btn danger" id="wResetGo">Reset</button></div>');
+    $('wResetGo').onclick=()=>{localStorage.removeItem(CFG.STORE);location.reload();};},
+
+  renderPill(){const p=$('syncPill');if(!p)return;const n=this.draftCount();
+    if(!this.online){p.style.display='flex';p.textContent='📴 offline — saves become drafts';p.onclick=()=>{if(typeof SH!=='undefined')SH.open('platform');};}
+    else if(n>0){p.style.display='flex';p.textContent='☁️ '+n+' draft'+(n>1?'s':'')+' — tap to sync';p.onclick=()=>this.flush();}
+    else p.style.display='none';}
+};
+window.WORLD=WORLD;
+
+/* ---------- shared empty / error state helpers (used across modules) ---------- */
+try{
+  UI.empty=(ic,t,s)=>'<div class="wstate"><div class="ws-ic">'+ic+'</div><b>'+esc(t)+'</b><p class="small muted">'+esc(s||'Nothing here yet — it fills up as you use Zride.')+'</p></div>';
+  UI.err=(t,s)=>'<div class="wstate"><div class="ws-ic">⚠️</div><b>'+esc(t||'Something went wrong')+'</b><p class="small muted">'+esc(s||'Try again — your data is safe on this device.')+'</p></div>';
+}catch(e){}
+
+/* ---------- Command Hub: ⚙ Platform tab ---------- */
+try{
+  (function(){
+    const seg=$('hubTabs');
+    if(seg&&!seg.querySelector('[data-t=platform]')){
+      const b=document.createElement('button');b.dataset.t='platform';b.textContent='⚙ Platform';seg.appendChild(b);}
+    const _render=SH.render.bind(SH);
+    SH.render=function(){
+      if(this.tab==='platform'){this.plat();
+        $$('#hubTabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===this.tab));return;}
+      return _render();};
+    SH.plat=function(){
+      const st=WORLD.status();const b=$('hubBody');
+      const cells=WORLD.COLLECTIONS.map(c=>'<div class="plat-cell"><b>'+st.collections[c[0]]+'</b><span>'+c[1]+'</span></div>').join('');
+      const evts=(SH.data().evt||[]).slice(0,6).map(e=>'<div class="plat-row"><span>'+ (e.ic||'⚡') +'</span><div class="grow"><b>'+esc(e.t||'')+'</b><p>'+esc(e.s||'')+'</p></div><span class="tiny muted">'+new Date(e.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</span></div>').join('');
+      const drafts=(()=>{const out=[];['rides','orders','bookings','jobs','tx'].forEach(c=>(DB[c]||[]).forEach(x=>{if(x.sync&&x.sync!=='synced')out.push({c,x});}));return out;})();
+      const draftRows=drafts.length?drafts.map(d=>'<div class="plat-row"><span>'+(d.c==='rides'?'🚗':d.c==='orders'?'🛍️':'🧰')+'</span><div class="grow"><b>'+esc(d.x.t||d.x.bizName||d.c)+'</b><p>'+esc(d.c)+' • '+new Date(d.x.ts||Date.now()).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</p></div><span class="tagchip tag-'+d.x.sync+'">'+d.x.sync+'</span></div>').join('')
+        :'<p class="small muted" style="padding:8px 0">No drafts — save something while offline (or stage a demo draft) to see the sync flow.</p>';
+      b.innerHTML=`<p class="tiny muted" style="margin:2px 0 0">platform core • schema v${st.ver} • ${st.online?'🟢 online':'📴 offline'} • ${st.sync}</p>
+        <div class="plat-grid">${cells}</div>
+        <div class="plat-card"><b style="font-size:13px">📝 Offline drafts</b>
+          <p class="tiny muted" style="margin:2px 0 8px">go offline → saves flag as <span class="tagchip tag-draft">draft</span> → flush when back (simulated, clearly labeled)</p>
+          ${draftRows}
+          <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button class="btn sm primary" id="wFlush">☁️ Flush drafts</button>
+            <button class="btn sm ghost" id="wStage">📝 Stage demo draft</button>
+            <button class="btn sm ghost" id="wDiscard">🗑 Discard</button>
+          </div></div>
+        <div class="plat-card"><b style="font-size:13px">⚡ Activity bus</b><p class="tiny muted" style="margin:2px 0 6px">every module reports here — it feeds your Timeline</p>${evts||'<p class="small muted">No activity yet.</p>'}</div>
+        <div class="plat-card"><b style="font-size:13px">⚠️ Honest limitations</b>
+          <p class="small muted" style="margin-top:6px">All persistence is local demo storage (localStorage) — there is no real backend, account server or payment rail yet. "Sync" above is a simulation so the UX is testable. When the backend lands, only WORLD.flush / WORLD.put change — modules keep the same calls.</p>
+          <div class="row" style="gap:8px;margin-top:10px">
+            <button class="btn sm danger" id="wReset">Reset demo data</button>
+          </div></div>`;
+      $('wFlush').onclick=()=>WORLD.flush();
+      $('wStage').onclick=()=>WORLD.makeDraft();
+      $('wDiscard').onclick=()=>WORLD.discard();
+      $('wReset').onclick=()=>WORLD.reset();
+    };
+  })();
+}catch(e){console.warn('WORLD hub patch:',e&&e.message);}
+
+/* ---------- palette entries: 'FX Studio' & 'Platform status' live in p63's A.push (see there) ---------- */
+</script>
+
+<script>
+/* boot hook — run the whole previous chain first, then bring the platform online */
+const _boot8=Boot.init;
+Boot.init=async function(){
+  await _boot8();
+  try{WORLD.init();}catch(e){console.warn('WORLD init:',e&&e.message);}
+};
+</script>

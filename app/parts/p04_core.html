@@ -144,7 +144,7 @@ function dbDefault(){return{
   wallet:500,walletPending:0,tx:[],cards:[{num:'**** **** **** 4242',exp:'12/29',brand:'VISA',default:false}],pm:'cash',
   promos:['WELCOME150'],rides:[],recents:[],scheduled:[],trust:[{name:'Sita Sharma',phone:'+977 980-1234567'}],
   saved:{home:null,work:null},customSaved:[],
-  settings:{dark:false,sim:true,notif1:true,notif2:false,share:false,audio:false,dev:true,women:false,festival:false},
+  settings:{dark:true,fxSound:false,fxI:1,sim:true,notif1:true,notif2:false,share:false,audio:false,dev:true,women:false,festival:false},
   driver:{online:false,earnings:0,gross:0,trips:0,rate:4.93,accept:97,car:'Toyota Corolla 2019',plate:'BA 2 CHA 4821',week:[1200,1850,940,2100,1650,2400,1100],earnLog:[]},
   stats:{trips:0,spent:0,km:0},
   // --- super app state ---
@@ -159,7 +159,12 @@ function dbDefault(){return{
   challengesSeen:{}
 };}
 function loadDB(){try{DB=JSON.parse(localStorage.getItem(CFG.STORE))||dbDefault();}catch(e){DB=dbDefault();}
-  const d=dbDefault();for(const k in d)if(DB[k]===undefined)DB[k]=d[k];}
+  const d=dbDefault();for(const k in d)if(DB[k]===undefined)DB[k]=d[k];
+  DB.settings=DB.settings||{};
+  for(const k in d.settings)if(DB.settings[k]===undefined)DB.settings[k]=d.settings[k];
+  /* v4.8.0 — dark mode is now the default theme; flip existing installs once
+     (darkSet keeps it a one-time migration so users can still pick light) */
+  if(!DB.darkSet){DB.settings.dark=true;DB.darkSet=true;}}
 function saveDB(){try{localStorage.setItem(CFG.STORE,JSON.stringify(DB));}catch(e){}}
 function resetDB(){localStorage.removeItem(CFG.STORE);loadDB();}
 

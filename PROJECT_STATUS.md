@@ -1,4 +1,15 @@
-# PROJECT STATUS — Zride v4.4.0 (3D icon edition)
+# PROJECT STATUS — Zride v4.8.0 (Aurora FX edition)
+
+> Latest: **v4.8.0** (2026-12-27) — Aurora FX engine (17 auto-rotating scenes, 5s crossfade
+> rotation, synthesized soundscapes, FX Studio), dark mode as default (one-time `darkSet`
+> migration), animated gradient/fire/neon text FX, WORLD platform core (schema v1, envelope
+> repository, offline drafts + sync pill, activity bus, ⚙ Platform tab in Command Hub),
+> `docs/AUDIT.md` capability matrix, `scripts/test_v48.sh` (41 checks green) + all legacy
+> suites green. APK versionCode 18 / versionName 4.8.0.
+> Previous: v4.7.0 soul engine (28 personas, 51 intents, KTM Live v2, Soul Calls), v4.6.0
+> Account Galaxy onboarding, v4.5.0 Command Hub.
+
+# PROJECT STATUS — Zride v4.4.0 (3D icon edition) — historical recovery notes
 
 > Written 2026-12-26. §1 records how this tree was originally recovered after the sandbox
 > recycle; §2–§3 were extended the same day with v4.2 (p54–p59) and v4.3 (p60–p61). Read

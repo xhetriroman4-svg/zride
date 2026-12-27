@@ -78,6 +78,7 @@ body.dark .tl-chips button.on{background:var(--yellow);color:#14181D}
       <button class="on" data-t="palette">⌘ Search</button>
       <button data-t="ws">🗂 Workspaces</button>
       <button data-t="tl">🕘 Timeline</button>
+      <button data-t="platform">⚙ Platform</button>
     </div>
     <div class="hub-body" id="hubBody"></div>
   </div>
@@ -187,7 +188,9 @@ const SH={
       {k:'Start focus timer',s:'pomodoro 25/5',ic:'⏱️',bg:'#FFE3E3',run:()=>APPS.open('pomo')},
       {k:'New workspace',s:'turn a goal into a plan',ic:'🗂',bg:'#E0F2FF',stay:1,run:()=>{this.tab='ws';this.curWs=null;this.render();setTimeout(()=>{const i=$('wsName');i&&i.focus();},80);}},
       {k:'Ask AURA',s:'your AI guide — voice, vision, app control',ic:'🤖',bg:'#E8E0FF',run:()=>AURA.toggle()},
-      {k:'Scan QR code',s:'studio + scanner',ic:'🔳',bg:'#F0F0F0',run:()=>TOOLS.open()}
+      {k:'Scan QR code',s:'studio + scanner',ic:'🔳',bg:'#F0F0F0',run:()=>TOOLS.open()},
+      {k:'FX Studio',s:'17 ambient scenes — rotation, soundscapes, intensity',ic:'✨',bg:'#F3E8FF',run:()=>{if(typeof FX!=='undefined')FX.studio();}},
+      {k:'Platform status',s:'schema • drafts • sync • activity bus',ic:'⚙️',bg:'#E7EEFF',run:()=>{this.tab='platform';this.render();}}
     );
     try{(DB.customSaved||[]).forEach(p=>A.push({k:'📍 '+p.name,s:'saved place — show on map',ic:'📍',bg:'#E1F5E9',run:()=>{UI.show('scr-search');try{MAP.fly([p.lat,p.lng],15);}catch(e){}}}));}catch(e){}
     try{if(typeof RESTAURANTS!=='undefined')RESTAURANTS.forEach(r=>A.push({k:r.name,s:'restaurant • '+r.cat+' • delivery '+fmt(r.fee),ic:r.emoji||'🍽️',bg:'#FFEFDD',run:()=>FOOD.openRest(r.id)}));}catch(e){}
