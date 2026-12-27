@@ -69,7 +69,12 @@ const CFG={
     {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',sub:'abc',
      attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}
   ],
-  STORE:'zride_np_v3'
+  STORE:'zride_np_v3',
+  // Onboarding version: bumping this re-runs the welcome→phone→account-galaxy
+  // flow exactly once after an app update. Legacy installs (v4.5 and older)
+  // never stored onbVer, so they meet the new flow automatically — this is
+  // what fixes "APK opens straight to home, register/login hidden".
+  ONB_VER:'4.7'
 };
 const CLASSES=[
   {id:'economy',name:'Economy',icon:'i-car',desc:'Affordable everyday rides',seats:4,base:60,perKm:45,perMin:2,min:120,eta:1,w:55,best:false},

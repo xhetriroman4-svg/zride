@@ -23,7 +23,7 @@ single-file `app/index.html` (~1.9 MB, all 138 key ids).
 It's "Zride" — a Kathmandu super-app (rides, food, jobs, dating, live city map, social, AI
 studio, games, tools, offline AI brain) built as a parts pipeline into ONE self-contained
 index.html, wrapped in an Android WebView APK. Pure JS modules (`const MOD={init,open,close}`),
-Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.6.0 (versionCode 16)** — Account Galaxy (8 account types, role-scoped dashboards, Master) in p64 + Infinity Lab in p65; Command Hub in p63.
+Leaflet/OSM, MQTT/PeerJS, zero paid APIs. Current state: **v4.7.0 (versionCode 17)** — Soul Engine v2 (28 personas, name capture, Nepali+Devanagari QCurrent state: **v4.6.0 (versionCode 16)** — Account Galaxy (8 account types, role-scoped dashboards, Master) in p64 + Infinity Lab in p65; Command Hub in p63.A), KTM Live v2 (mood radar, bot chains), Soul Calls (voice/video/screen-share), Soul Systems (Life XP, Soul Threads, Twin AI), version-stamped onboarding (APK bug fix); Account Galaxy in p64 + Infinity Lab in p65; Command Hub in p63.
 
 **3. Verify the checkpoint before touching anything:**
 ```
@@ -67,4 +67,4 @@ post jobs, khata entries, schedule rides) → AURA proactive role coaching.
 ## How to use this prompt
 Paste the block above into a fresh chat (add your GitHub token to it — see point 6). It
 clones the public repo, reads the docs, runs the 60-second verify, and continues exactly
-from the v4.6.0 checkpoint.
+from the v4.7.0 checkpoint.

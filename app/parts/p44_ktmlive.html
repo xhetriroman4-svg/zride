@@ -21,6 +21,11 @@
 .klhead .klmembers{margin-left:auto;text-align:right}
 .klhead .klmembers b{font-size:13px}
 .klhead .klmembers p{font-size:10.5px;color:var(--muted)}
+/* mood radar chip (v4.7) */
+.klmood{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:#fff;
+  background:linear-gradient(90deg,rgba(123,92,255,.85),rgba(255,107,157,.85));padding:3px 9px;border-radius:99px;margin-top:3px;
+  box-shadow:0 4px 12px -4px rgba(123,92,255,.5);animation:klPulse 3s ease-in-out infinite}
+@keyframes klPulse{0%,100%{opacity:.92}50%{opacity:.65}}
 </style>
 
 <!-- ===== KATHMANDU LIVE — group chat ===== -->
@@ -28,7 +33,8 @@
   <div class="klhead">
     <button class="ibtn" id="klBack"><svg class="ic"><use href="#i-back"/></svg></button>
     <div class="kav">🏔️<span class="dot"></span></div>
-    <div><h3 style="font-size:16px">Kathmandu Live</h3><p class="tiny muted" id="klSub">public room • locals online</p></div>
+    <div><h3 style="font-size:16px">Kathmandu Live</h3><p class="tiny muted" id="klSub">public room • locals online</p>
+      <span class="klmood" id="klMood">🫧 warming up</span></div>
     <div class="klmembers"><b id="klCount">21</b><p>online</p></div>
   </div>
   <div class="kllog" id="klLog"></div>
@@ -41,9 +47,10 @@
 
 <script>
 /* ============================================================
-   KTM LIVE — 20 AI locals banter with each other on KTM topics;
-   every human message gets human-like replies from 1-3 of them.
-   Runs fully on-device (NPC engine + persona-flavoured group lines).
+   KTM LIVE v4.7 — 20+ AI locals banter like real humans:
+   16 topic threads (romanized Nepali + Devanagari), reply-to
+   chains, per-burst reply diversity, mention @replies, mood
+   radar, auto-reactions, member count breathing. Zero API.
    ============================================================ */
 const KTM_LIVE={
   online:[],log:[],started:false,timer:null,lastHuman:0,quiet:0,
@@ -59,41 +66,117 @@ const KTM_LIVE={
     {id:'om',name:'Om',avatar:'🧑‍🔧',hue:60,work:'bike mechanic',area:'Baneshwor'}
   ],
   roster(){return [...NPC_PERSONAS.map(p=>({id:p.id,name:p.name,avatar:p.avatar,hue:p.hue})),...this.locals];},
-  /* --- topic threads the bots discuss among themselves --- */
+  /* --- 16 topic threads the bots discuss among themselves --- */
   topics:[
     {tag:'traffic',lines:[
-      'ring road is a parking lot again today 🚗🚗🚗','kalanki jam 45 min. chairo station ma basda thik',
+      'ring road is a parking lot again today 🚗🚗🚗','kalanki jam 45 min. chai station ma basda thik',
       'took micro from Chabahil, aged 3 years','who designed Tinkune intersection honestly 😂',
-      'traffic sirf Dashain ma khali hunchha yaad chha?'],
-     replies:['true 😂 valve jam is a lifestyle','I walked from Maitighar today. faster than bus','evening 5-6 bhanne dushmani hours']},
+      'साइकल हरुको युग फेरि आउनुपर्छ 🚲 जाम सबै भाग्छ','Koteshwor ma bus pakdaina, 25 min ubhiye'],
+     replies:['true 😂 valve jam is a lifestyle','I walked from Maitighar today. faster than bus','evening 5-6 bhanne dushmani hours','metro banaideu na koi 🚇 sapana matra']},
     {tag:'monsoon',lines:[
       'it\'s raining sideways again ☔','jhari le chappal chaldai cha ahile',
       'my umbrella died a hero today ⚰️😂','Bhaktapur ma roads nai sailaab',
-      'sunlight lasted 20 minutes today, cherish it'],
-     replies:['same, my socks gave up','rain + momo combo is elite though','ghar ma basera coffee, best plan']},
+      'sunlight lasted 20 minutes today, cherish it','वर्षा मा momo खाने बानी 😄 भएको?'],
+     replies:['same, my socks gave up','rain + momo combo is elite though','ghar ma basera coffee, best plan','gham dekhda ramro lagchha, rare 🌤️']},
     {tag:'momo',lines:[
       'kothey momo supremacy, sorry','jhol momo in this rain = personality change',
       'Thamel momo price went up 20 rs 😤','tried buff momo at Boudha… life changed',
-      'momo bhandarama line 40 minutes laagdai chha'],
-     replies:['kothey gang 💯','aalu momo underrate chha honestly','I could eat momo daily and be happy']},
+      'ममो भन्दा मस्त के छ र? 🥟 कोही छैन','momo bhandarama line 40 minutes laagdai chha'],
+     replies:['kothey gang 💯','aalu momo underrate chha honestly','I could eat momo daily and be happy','chicken sekuwa > momo (fight me 😄)']},
     {tag:'festival',lines:[
       'Dashain ko yo haau... kite season starts soon yaar 🪁','Tihar lights make the whole city golden ✨',
       'deusi bhailo planning already? 😂','sel roti smell = instant childhood',
-      'Indra Jatra chariot was WILD this year'],
-     replies:['kite season is the real new year 🪁','Tihar is the best, no debate','sel roti + dudh, chef kiss']},
+      'Indra Jatra chariot was WILD this year','तीज को लहर आयो हाई 😄 दिदीबहिनी हरू'],
+     replies:['kite season is the real new year 🪁','Tihar is the best, no debate','sel roti + dudh, chef kiss','dashain ma ghar jane plan k cha sabai ko?']},
     {tag:'football',lines:[
       'Nepal vs anyone = whole city becomes one stadium ⚽','ANFA please 😭 we deserve a win yaar',
       'club football at Dashrath stadium is so underrated','did anyone watch that UCL match last night?',
-      'street football in Chyasal hit different'],
-     replies:['Nepal match ma sadak nai khali hunchha 😂','UCL ka fan hun, ek goal le bhayena pugena','ANFA need investment']}
-    ],
+      'street football in Chyasal hit different','मेस्सी फ्यान हरू यता आऊ 👀'],
+     replies:['Nepal match ma sadak nai khali hunchha 😂','UCL ka fan hun, ek goal le bhayena pugena','ANFA need investment','ronaldo forever, kura sakincha ⚽']},
+    {tag:'loadshedding',lines:[
+      'bijuli gayo feri 😂 classic','load shedding ko din samjhe timi le? purano nostalgia',
+      'inverter ko battery alikati thik chha aaja','bijuli gayesi wifi nai marna suru hunchha 💀',
+      'बिजुली गएसी मोबाइल नै साथी 😂','generator chalu bhayo pasal ma, dhoom dhoom'],
+     replies:['those 18-hour days made us strong 😂','bijuli aayo!! celebration 🎉','solar panel lagau na bhai','purano kadamda ko din yaad aayo']},
+    {tag:'petrol',lines:[
+      'petrol price feri badhyo 😤 fuel pump ma line','scooter halka matra bharyo, pura nahunne gare',
+      'petrol Rs. ko lagi taxi wala le meter chalaudaina','bike reserve ma rakhne din aayo',
+      'पेट्रोल को दाम बढ्यो फेरि 😤','Yamaha ko mileage ramro chha re, kinne sochdai'],
+     replies:['ev le bikri badlaune parchha yaar ⚡','fuel subsidy khojnu parchha','cycle kineune mann chha 😂🚲','taxi le meter chalaune niyat kina chhaina hola']},
+    {tag:'exam',lines:[
+      'SEE ko result aaayo? sab le sochdai chha','IOE entrance ma pass bhayeko sathi lai badhai 🎉',
+      'final exam ma fail hune bhanda notes sanga nachea ramro','assignment deadline aago jasto chha 🔥',
+      'परीक्षा मा पढे को पनि फेल, नपढेको पनि 😂','library ma seat paudaina aajkal, sab busy'],
+     replies:['pass garda momo party 🥟','notes share garnu parchha yaar 🙏','exam bhanda pani WiFi slow hunu darr lagchha','graduation ko din kati ramro hune ho hera']},
+    {tag:'jobs',lines:[
+      'IT ma fresher ko salary 😂 bhaada pugdaina','office ma "like family" bhanchan, overtime dinchhan',
+      'freelancing suru gare, client kata paune?','Pokhara ma pani remote jobs aauna thale',
+      'काम खोज्दै छु, कसै लाई थाहा छ? 🙏','interview ma "hajur" 100 patak bhane pugchha 😄'],
+     replies:['LinkedIn ma profile update garnu na','portfolio nai sab ho bhai 💪','remote job = Kathmandu traffic zero 😄','salary negotiation garnai parchha, defend yourself!']},
+    {tag:'market',lines:[
+      'Bhrikuti mandal ma laptop ramro price ma paye','Asan ko pasal ma sabau old stock, naya kina na 😤',
+      'Sajha sait ma bike dekhdai chhu, chai khane saithi chha re','sale bhanda pani taag badi huni ho mall ma 😂',
+      'सस्तो सामान खोज्दा खोज्दै महँगो किन्ने भए 😂','online order garne bani bhayo, COD matra'],
+     replies:['mohiney 11 ma discount huni ho wait garau','original ra nakli chinchha, dhyan garnu 💀','khudko discount bhaneko natra 😄','COD ma guarantee chhaina hola, khopcha huni ho']},
+    {tag:'music',lines:[
+      'naya Nepali album aaayo, sunnu parchha 🎧','Mukti & Revival live hunu beile saunndai chha',
+      'concert ma ticket mahango, kina? 😤','purano Nepali geet haru kahile puranai hudaina',
+      'लोफी बिना पढ्नै सक्दिन 🎧','saanjh ko bela lofi + chiya = therapy ☕'],
+     replies:['playlist share garnu na 🎵','live ma jaane plan banaam!','Nepali indie scene is thriving 🔥','headphone lagaeko manchhe haru kati chhan bus ma 😂']},
+    {tag:'cricket',lines:[
+      'Nepal vs UAE ma le k garyo haiz 😭','paras khadka ko coaching ma aasa chha',
+      'gully cricket ko champion ma nai hu 🏏','TU ground ma match herne bani puryo',
+      'क्रिकेट मा नेपाल लाई साथ दिनुहोस् 🏏','T20 le nepal ma fan badaudai chha'],
+     replies:['Sandeep Lamichhane fan club yaha 😄','stadium ma jaane bani banaam','keta haru le gully ma khelne bela nagali 😂','same, cricket ma Nepal le jitnu parchha!']},
+    {tag:'foodstreet',lines:[
+      'chatpat at Basantapur hits different 🥙','Newari khaja set = mero weakness 😍',
+      'sadheko bhuja ra sukuti — perfect combo','pau roti ma buff curry, adha raato 😄',
+      'चटपटे खाइस् आज? बासन्तपुर मा 😄','thukpa ra momo combo winter ma best'],
+     replies:['khaja ko pasal kata ramro? sikaunu na','sukuti spicy le jiro gayo 😂','chatpat ma aalu badi garnu parchha 💯','aaja hunu parchha khana plan banaam!']},
+    {tag:'weekend',lines:[
+      'Godavari hike saturday ma janne? 🌄','Chobar ma pani khane plan chha kasaiko?',
+      'weekend ma soine bhaneko galti hunchha 😂','Shivapuri sunrise hike — ramro ta? 🌅',
+      'शनिबार मा के गर्ने? 🤔','saturday ma bazaar, sunday ma sutne 😂'],
+     replies:['hike ma jaam! count ma hitaunu 🥾','Chobar bridge ko view best chha 🌉','sutne bani bhayesi kaam gardaina 😂','plan banaam, group banaune? 😄']},
+    {tag:'balenmetro',lines:[
+      'metro ko drawing dekhda ra punchline 😂','Balen le garden banaeko Ramakant 🌳',
+      'Kathmandu ma saaf hawa? din sapana ho','road ma plant ropane le hawa suddha hunchha re',
+      'महानगर को काम हेर्दा खुसी लाग्छ 🌳','Tundikhel ma maatra saans linchhu aaja'],
+     replies:['metro aaye jam saaf hunchha 🚇 hope','trees = future, banaune kaam 💚','pollution mask compulsory chha aajkal 😷','sarkar le kaam garne ki khojne, herum 😄']},
+    {tag:'dating',lines:[
+      'connect ma match bhayo, kta le momo khwaun bhannu bhayo 😂','dating app ma bio le sab bhanne ho yaar',
+      'first date ma kata jane? momo pasal best 😄','koi ko crush chha re group ma 👀',
+      'मित्रता मा सुरु, माया मा अन्त्य 😄','profile ma momo bhaneko manchhe lai man parchha'],
+     replies:['momo date is the best date 🥟','bio ramro banaunu parchha 💯','first date ma chiya thik chha ☕','love ma momo khada matra sacho maya dekhinchha 😂']}
+  ],
   topicIdx:0,tick:0,
+
+  /* ---------- mood radar: emoji + label of the room's vibe ---------- */
+  mood(){
+    const recent=this.log.filter(m=>!m.sys).slice(-12);
+    if(!recent.length)return{ic:'🫧',t:'warming up',hue:210};
+    const s=recent.map(m=>m.t||'').join(' ').toLowerCase();
+    const happy=/😄|😂|😍|🎉|ramro|khushi|masto|💯|🔥|nice|best/.test(s)?2:(/🙂|😊|hehe/.test(s)?1:0);
+    const angry=/😤|😡|bakwas|nonsense|jam|mahango|🤬/.test(s)?-2:0;
+    const calm=/😌|chiya|☕|shanti|sukoon|🌿/.test(s)?1:0;
+    const score=happy+angry+calm;
+    if(score>=2)return{ic:'🔥',t:'hype — city is buzzing',hue:15};
+    if(score===1)return{ic:'😊',t:'good vibes only',hue:140};
+    if(score===0)return{ic:'🫶',t:'friendly banter',hue:210};
+    if(score===-1)return{ic:'😅',t:'complaint mode — classic KTM',hue:45};
+    return{ic:'🌧️',t:'grouchy — send chiya',hue:260};
+  },
+  paintMood(){
+    const m=this.mood(),el=$('klMood');
+    if(el)el.innerHTML=`<span style="filter:hue-rotate(${m.hue}deg)">${m.ic}</span> ${m.t}`;
+  },
 
   open(){
     $('klWrap').classList.add('on');
     if(!this.started)this.start();
     $('klSub').textContent=`public room • ${this.online.length} locals online`;
     $('klCount').textContent=this.online.length;
+    this.paintMood();
     this.scroll();
   },
   close(){$('klWrap').classList.remove('on');},
@@ -106,25 +189,37 @@ const KTM_LIVE={
     $('klCount').textContent=this.online.length;
     this.sys(`Kathmandu Live — public room. ${this.online.length} locals here. Be respectful, 18+.`);
     /* welcome banter burst */
-    setTimeout(()=>this.botSay(pick(this.online),pick(['k chha sabai ko? 😄','gham dekhiyo ahile! rare','evening plans k ho everyone?','newaru ekdam ramro chha yaar'])),900);
+    setTimeout(()=>this.botSay(pick(this.online),pick(['k chha sabai ko? 😄','gham dekhiyo ahile! rare','evening plans k ho everyone?','नमस्ते सबै लाई 🙏','sabai lai namaste! k chha hal?'])),900);
     /* ambient loop: bots talk to each other every 7–16s */
     this.timer=setInterval(()=>this.tickAmbient(),rnd(7000,16000));
+    /* member count breathes */
+    setInterval(()=>{if($('klWrap').classList.contains('on')){const n=clamp(this.online.length+rnd(-2,2),18,34);
+      $('klCount').textContent=n;}},20000);
   },
   tickAmbient(){
     if(!$('klWrap').classList.contains('on')&&Math.random()<.6)return; // chat closed → bots chat less
-    /* pick a thread: 55% topic line, 45% reply to last bot */
     const last=this.log.filter(m=>!m.me&&!m.sys&&m.whoId).slice(-1)[0];
-    if(last&&Math.random()<.45){
+    if(last&&Math.random()<.5){
+      /* reply-to chain: a different bot answers the last bot */
       const others=this.online.filter(p=>p.id!==last.whoId);
       const bot=pick(others);
       const tp=this.topics[this.topicIdx];
       this.botTyping(bot,pick(tp.replies));
+      /* 25%: the replied-to bot fires back → 3-message chain feels real */
+      if(Math.random()<.25){
+        const orig=this.online.find(p=>p.id===last.whoId);
+        if(orig)setTimeout(()=>{if($('klWrap').classList.contains('on'))
+          this.botTyping(orig,pick(this.topics[this.topicIdx].replies.concat(['sacho bhannu bhayo 😄','thik bhannubhayo!','haha ekdum 💯','यो त सही 😄'])));},rnd(3500,6000));
+      }
     }else{
-      if(this.tick%4===0)this.topicIdx=(this.topicIdx+1)%this.topics.length;
+      if(this.tick%3===0)this.topicIdx=(this.topicIdx+1)%this.topics.length;
       this.tick++;
       const tp=this.topics[this.topicIdx];
       this.botSay(pick(this.online),pick(tp.lines));
     }
+    this.paintMood();
+    /* bots react to the last message sometimes (👍/😂 counter ticks up) */
+    if(Math.random()<.3){const r=pick([...document.querySelectorAll('#klLog .klmsg:last-of-type .kreact')]);if(r)r.textContent=r.dataset.r+' '+rndi(1,7);}
   },
   scroll(){const l=$('klLog');if(l)l.scrollTop=9e9;},
   sys(t){this.log.push({sys:true,t});this.paint(t,null,'sys');this.scroll();},
@@ -141,15 +236,17 @@ const KTM_LIVE={
     l.querySelectorAll('.kreact:not([data-bound])').forEach(r=>{r.dataset.bound=1;
       r.onclick=()=>{const n=(+r.textContent.split(' ')[1]||0)+1;r.textContent=r.dataset.r+' '+n;SND.tick();};});
   },
-  botSay(who,txt){this.log.push({whoId:who.id,t:txt});this.paint(txt,who,'bot');this.scroll();SND.tick();},
+  botSay(who,txt){this.log.push({whoId:who.id,t:txt});this.paint(txt,who,'bot');this.scroll();SND.tick();this.paintMood();},
   botTyping(who,txt){
     const t=$('klTyping');if(t)t.textContent=`${who.name} is typing…`;
     setTimeout(()=>{if(t)t.textContent='';this.botSay(who,txt);},NPCB.typeTime(txt)*.7);
   },
-  /* ---------- human message → 1-3 locals reply with human delays ---------- */
+  /* ---------- human message → 1-3 locals reply with human delays & DIVERSE replies ---------- */
   human(txt){
     this.paint(txt,{avatar:'🙂',name:(DB.name||'You'),hue:200},'me');
     this.log.push({me:true,t:txt});
+    const used=[]; /* per-burst dedupe: no two bots say the same line */
+    const fresh=arr=>{for(let i=0;i<6;i++){const c=pick(arr);if(!used.includes(c)){used.push(c);return c;}}return pick(arr);};
     /* pick repliers: mention match first, else random 1-3 */
     let repliers=[];
     const mentioned=this.online.find(p=>new RegExp('\\b'+p.name+'\\b','i').test(txt));
@@ -161,23 +258,25 @@ const KTM_LIVE={
     repliers.forEach((who,i)=>{
       const r=NPCB.reply(who.id,txt,{userName:DB.name||''});
       /* fall back to group-flavoured replies for non-persona locals */
-      let bubbles=r.bubbles.length?r.bubbles:[pick(['haha sacho 💯',' samma suneko 👀','yo! interesting 🤔'])];
+      let bubbles=r.bubbles.length?r.bubbles:[fresh(['haha sacho 💯','samma suneko 👀','yo! interesting 🤔','sahi kura 😄','तेस्तै त 😄'])];
       if(!NPC_PERSONAS.find(p=>p.id===who.id)){
         const intent=NPCB.classify(txt);
         const pool={
-          greet:['namaste sathi! 👋','k chha khabar? 😄','aiyo welcome to the room!'],
+          greet:['namaste sathi! 👋','k chha khabar? 😄','aiyo welcome to the room!','नमस्ते 🙏 स्वागत छ'],
           momo:['momo talk my favourite 🥟','kothey ya jhol? pick a side','momo + chiyakothi, done deal'],
           traffic:['ring road is eternal suffering 🚗','walk garne ho ki? 😂','traffic ko kura nagara nai, tension aunchha'],
           weather:['weather here is bipolar yaar 😂','jhari again ☔','gham dekhera ananda bhayo ahile'],
           football:['football!! ⚽ k club?','ANFA needs funds yaar','street football > everything'],
           sad:['hey, hope you\'re okay 🤍','chai pi na, feel better sathi','we\'re here for you yaar'],
           abuse:['easy yaar, keep it cool 🙏','not like that sathi','chill, respect first 🙏'],
-          generic:['haha sacho 💯','samma suneko 👀','interesting 🤔 tell more','accha accha, then?']};
-        bubbles=[pick(pool[intent]||pool.generic)];
+          generic:['haha sacho 💯','samma suneko 👀','interesting 🤔 tell more','accha accha, then?','यो त राम्रो कुरा 😄']};
+        bubbles=[fresh(pool[intent]||pool.generic)];
       }
       const read=NPCB.readTime(txt)+i*700;
       setTimeout(()=>{
-        const t=$('klTyping');if(t)t.textContent=`${who.name} is typing…`;
+        const t=$('klTyping');
+        const othersTyp=repliers.slice(i+1,i+3).map(x=>x.name);
+        if(t)t.textContent=othersTyp.length?`${who.name} +${othersTyp.length} are typing…`:`${who.name} is typing…`;
         setTimeout(()=>{if(t)t.textContent='';
           bubbles.slice(0,2).forEach(b=>this.botSay(who,b));
         },NPCB.typeTime(bubbles[0]));
@@ -187,8 +286,9 @@ const KTM_LIVE={
     /* ambient bots may react with a quick emoji-only message */
     if(Math.random()<.25){
       const fan=pick(this.online);
-      setTimeout(()=>this.botSay(fan,pick(['😂','💯','👀','🥟','🇳🇵'])),rnd(4000,8000));
+      setTimeout(()=>this.botSay(fan,fresh(['😂','💯','👀','🥟','🇳🇵','🔥'])),rnd(4000,8000));
     }
+    this.paintMood();
   },
   bind(){
     $('klBack').onclick=()=>this.close();

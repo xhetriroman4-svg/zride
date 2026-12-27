@@ -171,3 +171,72 @@ now real. Still open from the spec: design canvas, document/presentation studio,
 planner, community knowledge pages, creator studio, learning simulations, dream journal,
 worldbuilding, personal digital twin, shared semantic action language (partial: BRAIN verbs
 + palette reuse one registry), backend adapters beyond docs. See docs/SUPER_APP_PLAN.md.
+
+## 9. v4.7.0 — Soul Engine edition (this session, 2026-12-27)
+
+**The user-reported APK bug, reproduced and fixed.** Symptom: workspace browser showed the
+intro/login/register flow, but the installed APK jumped straight to the icon homepage
+("codes are available but stopped"). Root cause: `Boot.init` gated on
+`DB.onboarded && DB.role` — the WebView localStorage of an upgrading device (same package
+`com.zride.app`) still carries `onboarded:true` from the v4.4/v4.5 install, so the v4.6
+onboarding OS was silently skipped. Reproduced by injecting that exact state in the browser.
+Fix: **version-stamped onboarding** — `CFG.ONB_VER='4.7'` in p04; boot gate now requires
+`DB.onbVer===CFG.ONB_VER` (p09); `ROLES.select` stamps `DB.onbVer`. Legacy installs meet the
+full welcome→phone→galaxy flow exactly once after update; future version bumps re-introduce
+the flow once. Bonus: `AUTH.resume()` prefills the remembered number with a "welcome back"
+chip so returning users log in in two taps (p02/p05). Master welcome dialog shows once ever
+(`DB._welc_*`), not on every boot.
+
+**Chat surfaces audited live, composer bug fixed.** The "no box to type / can't send"
+report was real: `.btn{width:100%}` (stacked-button design) let `#chtSend` swallow the DM
+chat row and crush the input to 0 px (measured: field 30 px, input 0, button 320). Same
+broken pattern in the city feed composer (fdSend) and KTM Live (klSend). Global fix in
+p01b_css (compact send + growing field + focus glow) verified at 232 px input / 54 px send.
+Trip chat (dlg-chat) and AURA were already fine; AI Studio has no live chat by design;
+Social/community use feed comments.
+
+**Soul Engine v2 (p42_npc.html rewritten).** 28 personas (14 girls / 14 boys, Kathmandu
+flavor: Puja, Simran, Anjali, Ritu, Binita, Elina, Manisha, Karma, Nirmala, Aashish,
+Sandeep, Bikash, Sujan, Dipesh, Prashant, Rohit, Sagar + the original 12), 51 intents,
+250+ ready-made answers mixing English, romanized Nepali and Devanagari. Name capture now
+understands Nepali texting ("hey m riman from nepal" → persona intro arc: "Riman! ramro
+naam 👀 ma Puja — Kathmandu girl 😄 timro din kasto gyo?"). "did u eat dinner?" → real food
+answer (dinner was previously stolen by the meet intent). Repeat-guard, affection arc,
+per-burst reply diversity, language flavor only on fallback intents (topical answers are
+never replaced).
+
+**KTM Live v2 (p44).** 16 topic threads (traffic, monsoon, momo, festival, football,
+load-shedding, petrol, exams, jobs, market, music, cricket, food street, weekend,
+metro/Balen, dating) with romanized-Nepali + Devanagari lines; bot-to-bot reply chains
+(25% chance the replied-to bot fires back); per-burst dedupe (no two bots repeat one line);
+"X +2 are typing…" indicator; **Mood Radar** chip (emoji + label computed from the last 12
+messages); breathing member count; auto-reactions (fixed float counter bug `rnd`→`rndi`).
+
+**Soul Calls (p66_calls.html, new part).** Voice call, video call and screen share for NPC
+chats, zero API: WebAudio ring/connect tones, animated waveform, "speaking" subtitles from
+persona banks, ringing → pickup (1.6–3.4 s) → timer → hangup logged into the thread
+("📞 Call ended — 02:14"); video mode shows the animated "camera" stage (persona avatar,
+face-tracking box, LIVE badge, Natural/Warm/B&W/Party filters, flip-camera illusion);
+screen share streams a fake Zride feed the persona comments on. Chat header now has 📞
+(voice) next to 📹 (video); 📹 is visible for NPC threads (simulated) while human city
+users still use real WebRTC (VIDEO/PeerJS). Real WebRTC path untouched.
+
+**Soul Systems (p67_soul.html, new part).** (1) **Life XP** — every message/ride/order/match
+earns XP, 6 titles from Newbie 🌱 to Zride Star 💫, level-up pop + vibrate, chip on the home
+sheet with a breakdown dialog. (2) **Soul Threads** — matched NPCs text YOU first a few
+minutes after open (openers per gender), toast + inbox unread + floating "texted you"
+banner that opens the chat. (3) **Twin AI** — ✨ smart-reply strip above the DM composer:
+3 tappable suggestions generated from the last incoming message (question/food/dating/
+laugh/night banks). (4) Magical intro splash — aurora blobs, orbiting sparks, shimmering
+wordmark, glowing progress bar, city-skyline silhouette.
+
+**Wiring hardening.** `CHAT.open` persists `pid/isNPC/city` on new threads (call logging and
+inbox flows were relying on them). Build script: p66/p67 added to the order, 143 key ids
+checked (added npcCall/ncEnd/ncMute/ncShareBtn/authWelcomeBack).
+
+**Tests.** New `scripts/test_v47.sh` (12 sections): legacy-state onboarding gate, onbVer
+stamp, resume-without-re-onboarding, name capture + intro arc, dinner intent, composer
+widths, Twin AI strip, XP chip, 28-persona deck, KTM Live mood+topics+dedupe, voice-call
+ring→connect→hangup→thread log, video+share, dating deck. All green. All six legacy suites
+(test_v4/v35/v42/v43/v44/v45/v46) re-run green on the v4.7 build. versionCode 17 /
+versionName 4.7.0; APK rebuilt + signed.

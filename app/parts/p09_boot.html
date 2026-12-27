@@ -111,8 +111,10 @@ const Boot={
     DASH.render();
     setTimeout(()=>{
       $('splash').classList.add('hide');
-      if(DB.onboarded&&DB.role)this.start(DB.role);
-      else{UI.show('scr-auth');}
+      /* onboarding gate is version-stamped: legacy/updated installs (missing or
+         stale onbVer) always meet the full welcome → phone → account flow */
+      if(DB.onboarded&&DB.role&&DB.onbVer===CFG.ONB_VER)this.start(DB.role);
+      else{UI.show('scr-auth');AUTH.resume&&AUTH.resume();}
     },1700);
   }
 };

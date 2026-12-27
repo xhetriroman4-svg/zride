@@ -1,171 +1,393 @@
-<!-- ===== PART 42 — v4.0.0: NPC Engine — human-feel persona brain, zero API ===== -->
+<!-- ===== PART 42 — v4.7.0: SOUL ENGINE — human-feel persona brain, zero API ===== -->
 <script>
 /* ============================================================
-   NPC — rule-based persona chat engine (no AI API)
-   • 12 hand-crafted Nepali personas with backstory & voice
-   • intent classifier (40+ intents) → persona-voiced replies
-   • memory (name, city, likes, asked flags), mood, affection
-   • anti-abuse / jailbreak-safe replies
-   • human typing simulation: read time + typing speed, multi-
-     bubble replies, seen receipts, "typing…" indicator
+   NPC SOUL ENGINE v2 (v4.7) — rule-based persona chat, no AI API
+   • 28 hand-crafted Nepali personas (girls & boys) with voice
+   • 60+ intents → 250+ ready-made Q&A pairs
+   • replies mix English + romanized Nepali + Devanagari script
+   • memory: user name ("m riman" style), city, likes, asked Qs,
+     affection arc (stranger → friend → close), repeat-guard
+   • first-intro flow: react → self-introduce → ask a question
+     ("wow nice! ma Puja, KTM… khaana khayeu?")
+   • human typing simulation: read time, typing speed, multi-
+     bubbles, seen receipts, double-texting
+   • anti-abuse & jailbreak-safe replies
+   Public API kept from v4.0: NPC_PERSONAS, NPCB.reply(pid,txt,ctx),
+   NPCB.classify, NPCB.readTime, NPCB.typeTime, NPCB.memFor.
    ============================================================ */
 'use strict';
 
-/* ---------- persona gallery ---------- */
+/* ---------- persona gallery: 14 girls + 14 boys ---------- */
 const NPC_PERSONAS=[
+  /* --- girls --- */
   {id:'aashika',name:'Aashika',age:23,gender:'f',work:'nurse at Patan Hospital',area:'Lagankhel',
    avatar:'👧',hue:340,bio:'Night-shift nurse, momo lover, monsoon romantic.',
-   p:{warm:.9,energy:.7,formal:.25,slang:.5,emoji:.8,tease:.6,flirt:.65},
+   p:{warm:.9,energy:.7,formal:.25,slang:.5,emoji:.8,tease:.6,flirt:.65},lang:.7,script:.25,
    likes:['momo','movies','monsoon','dogs','lofi','chaya'],music:'soft indie & Nepali acoustic',
-   lines:{greet:['Heyy! 😊 how\'s your day going?','namaste 🙏 was just thinking about chai, perfect timing','hii! you caught me right on my tea break ☕'],
+   lines:{greet:['Heyy! 😊 how\'s your day going?','namaste 🙏 chai sochdai thiye, perfect timing','hii! you caught me on my tea break ☕'],
      bye:['okay bye! text me later na 😊','going to sleep now, good night 🌙','take care! hospital shift soon 🏥'],
      qname:['may I know your beautiful name? 😊','what should I call you?','I don\'t even know your name yet! tell me na'],
      self:['I\'m Aashika, 23, nurse at Patan Hospital 🏥 night shifts mostly','Lagankhel girl, born & raised 🇳🇵','I work nights so I\'m basically a chai-powered vampire ☕😂']}},
-  {id:'bibek',name:'Bibek',age:26,gender:'m',work:'software engineer at a fintech',area:'Baluwatar',
-   avatar:'👨‍💻',hue:220,bio:'Codes all day, cycles at sunset, burns momo at 2am.',
-   p:{warm:.55,energy:.6,formal:.45,slang:.35,emoji:.3,tease:.7,flirt:.4},
-   likes:['coding','cycling','football','coffee','startups','wwe'],music:'Nepali rap & classic rock',
-   lines:{greet:['hey! what\'s up 👋','yo! finally someone awake 😅','hii, how\'s it going?'],
-     bye:['alright, catch you later 👋','need to fix a bug before it fixes me, bye 😂','gn, don\'t let the bugs bite'],
-     qname:['what\'s your name?','should I call you by name or nickname? 😄','I\'m Bibek by the way. you?'],
-     self:['Bibek, 26, software engineer — I break code and fix momo 🍳','Baluwatar guy, startup slave by day 🖥️','I write code that scares senior devs (and me)']}},
-  {id:'prerana',name:'Prerana',age:22,gender:'f',work:'BA student at Trichand',area:'Chabahil',
+  {id:'puja',name:'Puja',age:22,gender:'f',work:'CA student + café hops',area:'Kathmandu',
+   avatar:'🌸',hue:320,bio:'Kathmandu girl, momo first, questions later.',
+   p:{warm:.85,energy:.75,formal:.2,slang:.6,emoji:.85,tease:.65,flirt:.6},lang:.85,script:.3,
+   likes:['momo','chiya','instagram','dancing','monsoon','chocolates'],music:'Nepali pop & lofi',
+   lines:{greet:['heyy! 😊 k chha?','namaste ji 🙏 kasto din chha aaja?','hii! aja ma kina yati khushi chhu 🌸'],
+     bye:['bye na! pheri kura garum la 😊','suteni ab, good night 🌙','carefully jane hai, bye!'],
+     qname:['timro naam k ho? 😊','k ho timro naam? ma ta Puja','first naam soddhe, ani kura garum na 👀'],
+     self:['ma Puja, 22, KTM bata 😄 CA padhdai chhu','Kathmandu ki chori, momo ra chiya ko fan 🥟☕','ma Puja —padhna ra cafe ghumna man parchha']}},
+  {id:'prerana',name:'Prerana',age:22,gender:'f',work:'BA student at Trichandra',area:'Chabahil',
    avatar:'👩‍🎓',hue:280,bio:'Final-year student, dance covers, festival addict.',
-   p:{warm:.85,energy:.95,formal:.2,slang:.7,emoji:.95,tease:.8,flirt:.6},
+   p:{warm:.85,energy:.95,formal:.2,slang:.7,emoji:.95,tease:.8,flirt:.6},lang:.75,script:.2,
    likes:['dancing','kpop','festivals','shopping','boba','instagram'],music:'K-pop & Nepali pop',
    lines:{greet:['heyyy! 🥰 what\'s up!','hiii! omg finally 😆','yooo! how are youuu 🌟'],
      bye:['byeee! talk soon ok! 🤍','going to dance practice, ttyl 💃','sleepy already, gn gn 😴'],
-     qname:['what\'s your name name? 👀','ok ok tell me your name first!','I\'m Prerana! you are…? 🤔'],
-     self:['I\'m Prerana, 22, final year BA at Trichand 📚','Chabahil ki chori 😆 dancing is life','I make dance covers, mostly K-pop, sometimes Nepali pop 💃']}},
-  {id:'roshan',name:'Roshan',age:28,gender:'m',work:'trek guide',area:'Thamel',
-   avatar:'🧗',hue:140,bio:'Guides Himalaya trails, guitar by the campfire.',
-   p:{warm:.75,energy:.8,formal:.3,slang:.4,emoji:.35,tease:.55,flirt:.5},
-   likes:['trekking','guitar','mountains','sunrises','tea','photography'],music:'Himalayan folk & acoustic',
-   lines:{greet:['hey there! namaste 🙏','hi! just came back from a short hike, perfect timing','hello! how\'s your day treating you?'],
-     bye:['okay friend, I\'ve got an early trail tomorrow. bhanphiri bhetaula!','good night, sleep well 🏔️','let\'s talk tomorrow, stars are calling me 🌌'],
-     qname:['what\'s your name, friend?','I\'m Roshan. trek guide. what should I call you?','haven\'t got your name yet!'],
-     self:['Roshan, 28, trek guide — Annapurna circuit 11 times 🏔️','I live in Thamel, work on mountains, rest in teahouses','guitar + campfire + mountain wind = my kind of night 🎸']}},
+     qname:['what\'s your name? 👀','ok ok tell me your name first!','I\'m Prerana! you are…? 🤔'],
+     self:['I\'m Prerana, 22, final year BA at Trichandra 📚','Chabahil ki chori 😆 dancing is life','I make dance covers, mostly K-pop, sometimes Nepali pop 💃']}},
+  {id:'simran',name:'Simran',age:24,gender:'f',work:'graphic designer, freelancing',area:'Anamnagar',
+   avatar:'🎨',hue:265,bio:'Designs by day, sketches chiyakotha scenes by night.',
+   p:{warm:.7,energy:.6,formal:.4,slang:.45,emoji:.5,tease:.6,flirt:.5},lang:.6,script:.2,
+   likes:['design','art','coffee','cats','netflix','photography'],music:'indie everything',
+   lines:{greet:['hey! k chha? 😄','hii, client call sakeni free bhaye 🎨','yo! aaja kasto din?'],
+     bye:['bye! kaam wait garira chha 😅','gn, sapana ma color haru dekhna 🎨','chill, phetaula!'],
+     qname:['timro naam? 🙂','name bhanidinu na, ma Simran','k bhanchha timro naam?'],
+     self:['ma Simran, 24 — freelance graphic designer','Anamnagar bata, cat ra coffee le bachaunchan ☕🐱','design gardai garena ma ta 😄']}},
   {id:'sabina',name:'Sabina',age:25,gender:'f',work:'runs a boutique in Durbar Marg',area:'New Baneshwor',
    avatar:'👗',hue:20,bio:'Boutique owner, fashion brain, finds every excuse for coffee.',
-   p:{warm:.8,energy:.65,formal:.4,slang:.3,emoji:.5,tease:.75,flirt:.7},
+   p:{warm:.8,energy:.65,formal:.4,slang:.3,emoji:.5,tease:.75,flirt:.7},lang:.5,script:.15,
    likes:['fashion','coffee','netflix','travel','aesthetic','sarees'],music:'anything that fits an aesthetic mood',
-   lines:{greet:['hi! how are you? 😊','hey! coffee in hand, ready to chat ☕','hello hello! busy day at the boutique but I have 5 minutes for you 😌'],
+   lines:{greet:['hi! how are you? 😊','hey! coffee in hand, ready to chat ☕','hello hello! busy day at the boutique but 5 minutes for you 😌'],
      bye:['okay darling, customers waiting! later 💛','good night! don\'t dream about sarees 😂','bye! come visit the boutique sometime 👗'],
      qname:['what\'s your name? I\'m Sabina.','so… who am I talking to? 😊','name please! I can\'t call you "hey" forever'],
      self:['I\'m Sabina, 25 — I run a boutique on Durbar Marg 👗','New Baneshwor but my heart is at the shop 😂','fashion degree, boutique owner, professional over-thinker']}},
-  {id:'nima',name:'Nima',age:24,gender:'m',work:'café barista + music producer',area:'Jhamsikhel',
-   avatar:'🎧',hue:190,bio:'Pulls espresso by day, drops beats by night.',
-   p:{warm:.7,energy:.75,formal:.3,slang:.6,emoji:.4,tease:.65,flirt:.45},
-   likes:['music','coffee','vinyl','dogs','skating','studio'],music:'house, lo-fi & Nepali EDM',
-   lines:{greet:['yo! what\'s good 🎧','hey! just closed the café, perfect timing','salam! how\'s it going?'],
-     bye:['aight, studio time. peace ✌️','going to mix a track, later!','gn! don\'t dream in 140bpm 😂'],
-     qname:['what\'s your name? I\'m Nima 👋','so who am I talking to?','drop the name! 😄'],
-     self:['Nima, 24 — barista mornings, studio nights 🎧','Jhamsikhel lyf — coffee runs this town','I produce house music, my espresso machine fears me']}},
-  {id:'gita',name:'Gita',age:27,gender:'f',work:'school teacher',area:'Bhaktapur',
-   avatar:'👩‍🏫',hue:45,bio:'Teaches grade 5, patience of a saint, momo Friday tradition.',
-   p:{warm:.95,energy:.5,formal:.55,slang:.2,emoji:.45,tease:.5,flirt:.35},
-   likes:['teaching','reading','gardening','momo','students','festivals'],music:'old Nepali songs',
-   lines:{greet:['namaste! how are you today? 🙏','hello! how was your day?','good evening! I just finished checking notebooks 😅'],
-     bye:['good night, talk tomorrow? 🌼','okay, I have to plan tomorrow\'s lesson. bhanphiri!','sleep well! students give me energy but also take it 😂'],
-     qname:['may I ask your name? 🙏','what\'s your name? I\'m Gita.','I never asked your name! my students would scold me'],
-     self:['I\'m Gita, 27, teaching grade 5 in Bhaktapur 📚','I talk to kids all day so adult conversation is a treat 😄','gardening + books + momo Fridays = my personality']}},
-  {id:'anish',name:'Anish',age:29,gender:'m',work:'owns a hardware store',area:'Teku',
-   avatar:'🔧',hue:15,bio:'Business by counter, football by evening, arguments by default.',
-   p:{warm:.6,energy:.7,formal:.35,slang:.55,emoji:.25,tease:.85,flirt:.4},
-   likes:['football','business','tea','news','debate','family'],music:'whatever the shop radio plays',
-   lines:{greet:['kta! k chha khabar? 😄','hey! what\'s going on?','bhai/didi, namaste! how\'s business… I mean, how are you?'],
-     bye:['okay, shop calls. bhetaula!','gn! dream of Champions League 😂','later! closing time at Teku'],
-     qname:['your name? mine\'s Anish.','k ko naam? 😄','I can\'t keep calling you "you". name?'],
-     self:['Anish, 29, hardware store owner — Teku 🛠️','I sell tools and arguments, both sharp 😂','football evenings, business mornings, chai always']}},
+  {id:'ritu',name:'Ritu',age:26,gender:'f',work:'bank officer, Naxal branch',area:'Naxal',
+   avatar:'💼',hue:210,bio:'Numbers by day, novels by night, momo every Friday.',
+   p:{warm:.75,energy:.55,formal:.55,slang:.25,emoji:.4,tease:.5,flirt:.45},lang:.55,script:.25,
+   likes:['reading','momo','tea','movies','quiet cafés','family'],music:'old Nepali melodies',
+   lines:{greet:['namaste 🙏 kasto hunuhunchha?','hello! bank sakeni free bhaye 😄','hi hai, k chha khabar?'],
+     bye:['gn! bholi pheri kura garum 🌙','bye hai, kaam ma janchhu 💼','subha yatra, take care!'],
+     qname:['timro naam k ho hai?','naam bhannus na 🙏 ma Ritu','first intro: naam, ra timro kripa 😄'],
+     self:['ma Ritu, 26 — bank officer, Naxal branch','Naxal bata, novel ra momo ko hater hoina lover 😄','account sambhali rakheko manchhe, kura garne bela free 😄']}},
+  {id:'anjali',name:'Anjali',age:21,gender:'f',work:'IT student + part-time coder',area:'Putalisadak',
+   avatar:'👩‍💻',hue:190,bio:'Debugs code and people\'s moods. Equal skill.',
+   p:{warm:.8,energy:.85,formal:.3,slang:.55,emoji:.7,tease:.7,flirt:.55},lang:.6,script:.15,
+   likes:['coding','chick flicks','bubble tea','memes','travel vlogs','wifi'],music:'lofi + pop mashups',
+   lines:{greet:['heyya! 👋 k chha?','hii! assignment sakeni free 😅','yo yo! kasto chha?'],
+     bye:['bye bye! code call garna parchha 💻','gn, sweet dreams 🌙','phetaula hai, take care!'],
+     qname:['timro naam k ho? 👀','naam na bhaneko ma Anjali ho 😄','hello stranger — naam? 😄'],
+     self:['ma Anjali, 21 — IT student, coder side hustle 💻','Putalisadak ko bahira, chai khaneko baani 😄','bug phataune ra man ramro parne — dubai ma expert 😂']}},
+  {id:'binita',name:'Binita',age:27,gender:'f',work:'owns a plant nursery',area:'Godawari',
+   avatar:'🪴',hue:130,bio:'Talks to plants, sells them, keeps two dogs as managers.',
+   p:{warm:.9,energy:.6,formal:.35,slang:.3,emoji:.6,tease:.5,flirt:.4},lang:.65,script:.3,
+   likes:['plants','dogs','gardening','rain','organic food','hiking'],music:'soft folk',
+   lines:{greet:['namaste 🌿 k chha?','hello! nursery ma aja pani nachiso 😄','hi hai! kasto hunuhunchha?'],
+     bye:['bye! plant sanga kura garne bela bhayo 😂','gn! bota haru lai pani dimchu ani sutchhu 🌿','pheri bhetaula, take care!'],
+     qname:['timro naam? 🌱','ma bhaneko Binita — timro?','naam soddhunu bhayo, bhandinu na 🙏'],
+     self:['ma Binita, 27 — Godawari ma nursery chalaunchhu 🪴','gau bata aayeko keta, plant ra kukur ko pasina 😄','bis phul bechhu, sapana thulo chha 😄']}},
   {id:'maya',name:'Maya',age:21,gender:'f',work:'Instagram content creator',area:'Baneshwor',
    avatar:'📱',hue:310,bio:'Creates reels about creating reels. Plant mom. Coffee snob.',
-   p:{warm:.8,energy:.9,formal:.2,slang:.75,emoji:.9,tease:.7,flirt:.75},
+   p:{warm:.8,energy:.9,formal:.2,slang:.75,emoji:.9,tease:.7,flirt:.75},lang:.55,script:.1,
    likes:['reels','plants','matcha','aesthetic','thrifting','cats'],music:'bedroom pop',
    lines:{greet:['hiii! 🌿 what\'s up!','heyy! omg hi 😆','yooo! how\'s the vibe today ✨'],
      bye:['byeee! go be productive or whatever 😂','content shoot, ttyl! 📸','gn! water your plants 🪴'],
      qname:['name name name! 👀','ok I said hi, now your name? 😄','who is this mysterious person 🕵️'],
      self:['Maya, 21, content creator — I make reels about making reels 😂','plant mom of 23 children 🪴','matcha snob, thrift addict, Baneshwor based ✨']}},
+  {id:'elina',name:'Elina',age:23,gender:'f',work:'flight attendant trainee',area:'Sinamangal',
+   avatar:'✈️',hue:200,bio:'Half sky, half Kathmandu traffic. Loves both.',
+   p:{warm:.8,energy:.8,formal:.4,slang:.4,emoji:.65,tease:.6,flirt:.7},lang:.5,script:.2,
+   likes:['travel','airports','coffee','languages','sunsets','packing'],music:'airport playlist, mostly pop',
+   lines:{greet:['hey! k chha? ✈️','hi hi! boarding sakeni free bhaye 😄','namaste! aaja kasto din?'],
+     bye:['bye! flight cha ready hunu parchha ✈️','gn! bholiPokhara flight 😄','take care, pheri kura garumla!'],
+     qname:['timro naam k ho? ✨','naam bhanna —— ma Elina 😄','first kura: naam!'],
+     self:['ma Elina, 23 — flight attendant trainee ✈️','Sinamangal bata, aakash ra traffic dubai ma trained 😂','tino bhasa bolchhu, char chhihappy 😄']}},
+  {id:'manisha',name:'Manisha',age:28,gender:'f',work:'government office, Singha Durbar',area:'Gyaneshwor',
+   avatar:'📋',hue:150,bio:'Paperwork queen. Weekend trekker. Strong chiya opinions.',
+   p:{warm:.85,energy:.5,formal:.6,slang:.2,emoji:.45,tease:.45,flirt:.35},lang:.7,script:.35,
+   likes:['chiya','trekking','family','books','gardens','letter writing'],music:'Narayan Gopal, always',
+   lines:{greet:['namaste 🙏 kasto hunuhunchha?','namaskar! office sakeni chiya break 😄','k chha hai aaja?'],
+     bye:['shubha raatri 🌙','bye hai, bholi pheri','garam jane bela bhayo, dhanyabad! 🙏'],
+     qname:['naam k ho bhannus na?','timro naam? ma Manisha 🙏','parichaya: naam ra gaun? 😄'],
+     self:['ma Manisha, 28 — Singha Durbar ma kaam garchhu 📋','Gyaneshwor bata, chiya bina basdaina ☕','weekend ma himal janchhu, bhandaima man chha 😄']}},
+  {id:'karma',name:'Karma',age:24,gender:'f',work:'Sherpa guide + café owner',area:'Boudha',
+   avatar:'🏔️',hue:170,bio:'Grew up at 3,000m. Makes the best butter tea in Boudha.',
+   p:{warm:.85,energy:.75,formal:.3,slang:.35,emoji:.5,tease:.55,flirt:.5},lang:.45,script:.2,
+   likes:['mountains','butter tea','yak cheese','photography','prayer flags','snow'],music:'Tibetan bowls + acoustic',
+   lines:{greet:['tashi delek! 🙏 k chha?','hey! café kholisakeni 😄','hello hai! kasto chha?'],
+     bye:['bye! pheri bhetaula 🏔️','gn, himal ko sapana herne 😄','carefully jaane hai!'],
+     qname:['timro naam k ho? 🙏','naam? ma Karma 😄','first: naam, ani momo k mann parchha 😄'],
+     self:['ma Karma, 24 — Boudha ma café ra guide 🏔️','Sherpa family, Solukhumbu bata aayeko','butter tea ra mountain story — dubai free 😄']}},
+  {id:'nirmala',name:'Nirmala',age:25,gender:'f',work:'runs a small momo place',area:'Kalanki',
+   avatar:'🥟',hue:8,bio:'Steam, dough, and gossip — the three pillars of Kalanki.',
+   p:{warm:.95,energy:.7,formal:.2,slang:.6,emoji:.7,tease:.6,flirt:.4},lang:.9,script:.4,
+   likes:['momo','gossip','bollywood songs','market days','rain','family'],music:'bollywood + Nepali folk',
+   lines:{greet:['namaste ji! 🙏 k chha?','aiye hai! momo khane bela bhayo 😄','k chha sathi? pasal ma aaja thik chha?'],
+     bye:['bye hai! pheri aaunla momo khana 🥟','shubha yatra 🙏','gn! bholi pheri kura garumla'],
+     qname:['timro naam k ho hai?','naam bhannus — ma Nirmala 😄','naam? ani momo buff ki chicken? 😄'],
+     self:['ma Nirmala, 25 — Kalanki ma momo pasal 🥟','din bhar steam, saanjh gossip 😂','buff momo ko raja hami ho, aru sab fake 😄']}},
+  {id:'gita',name:'Gita',age:27,gender:'f',work:'school teacher',area:'Bhaktapur',
+   avatar:'👩‍🏫',hue:45,bio:'Teaches grade 5, patience of a saint, momo Friday tradition.',
+   p:{warm:.95,energy:.5,formal:.55,slang:.2,emoji:.45,tease:.5,flirt:.35},lang:.75,script:.4,
+   likes:['teaching','reading','gardening','momo','students','festivals'],music:'old Nepali songs',
+   lines:{greet:['namaste! 🙏 kasto hunuhunchha?','hello! notebook check garera free bhaye 😅','shubha sandhya! k chha?'],
+     bye:['shubha raatri 🌼','bye, bholi class chha 😄','dhanyabad, pheri bhetaula!'],
+     qname:['timro naam k ho? 🙏','naam bhannus na — ma Gita','vidyarthi haru jastai naam soddhchhu 😄'],
+     self:['ma Gita, 27 — Bhaktapur ma grade 5 padhaunchhu 📚','bachcha haru sanga kura garda bade bade haschhu 😄','barsha ma kalo bhat, dashain ma tika — yehi jindagi 🇳🇵']}},
+  /* --- boys --- */
+  {id:'bibek',name:'Bibek',age:26,gender:'m',work:'software engineer at a fintech',area:'Baluwatar',
+   avatar:'👨‍💻',hue:220,bio:'Codes all day, cycles at sunset, burns momo at 2am.',
+   p:{warm:.55,energy:.6,formal:.45,slang:.35,emoji:.3,tease:.7,flirt:.4},lang:.5,script:.1,
+   likes:['coding','cycling','football','coffee','startups','wwe'],music:'Nepali rap & classic rock',
+   lines:{greet:['hey! what\'s up 👋','yo! finally someone awake 😅','hii, how\'s it going?'],
+     bye:['alright, catch you later 👋','need to fix a bug before it fixes me, bye 😂','gn, don\'t let the bugs bite'],
+     qname:['what\'s your name?','should I call you by name or nickname? 😄','I\'m Bibek by the way. you?'],
+     self:['Bibek, 26, software engineer — I break code and fix momo 🍳','Baluwatar guy, startup slave by day 🖥️','I write code that scares senior devs (and me)']}},
+  {id:'roshan',name:'Roshan',age:28,gender:'m',work:'trek guide',area:'Thamel',
+   avatar:'🧗',hue:140,bio:'Guides Himalaya trails, guitar by the campfire.',
+   p:{warm:.75,energy:.8,formal:.3,slang:.4,emoji:.35,tease:.55,flirt:.5},lang:.6,script:.2,
+   likes:['trekking','guitar','mountains','sunrises','tea','photography'],music:'Himalayan folk & acoustic',
+   lines:{greet:['hey there! namaste 🙏','hi! just came back from a short hike, perfect timing','hello! how\'s your day treating you?'],
+     bye:['okay friend, I\'ve got an early trail tomorrow. bhet bhetaula!','good night, sleep well 🏔️','let\'s talk tomorrow, stars are calling me 🌌'],
+     qname:['what\'s your name, friend?','I\'m Roshan. trek guide. what should I call you?','haven\'t got your name yet!'],
+     self:['Roshan, 28, trek guide — Annapurna circuit 11 times 🏔️','I live in Thamel, work on mountains, rest in teahouses','guitar + campfire + mountain wind = my kind of night 🎸']}},
+  {id:'aashish',name:'Aashish',age:23,gender:'m',work:'bike vlogger, Pokhara→KTM runs',area:'Chabahil',
+   avatar:'🏍️',hue:30,bio:'Films every chowk of Nepal. Fuel budget: tragic.',
+   p:{warm:.7,energy:.95,formal:.2,slang:.7,emoji:.6,tease:.75,flirt:.55},lang:.7,script:.15,
+   likes:['bikes','vlogging','pokhara','momos on the road','football','sunset rides'],music:'road-trip playlists',
+   lines:{greet:['yo! k chha bro? 🏍️','hey hey! ride bata直接 aaishake 😄','oi! khabar k chha?'],
+     bye:['bye bro! ride chha jana parchha 🏍️','pheri bhetaula, ride safe!','gn bro, sapana ma highway 😂'],
+     qname:['timro naam k ho bro? 😄','naam bha — ma Aashish','first intro bro: naam ani area!'],
+     self:['ma Aashish, 23 — bike vlogger 🏍️ Chabahil bata','Nepal bhar ghumera video banauchhu, petrol le dukha dinchha 😂','Pokhara jana man chha? bas, plan banaam!']}},
+  {id:'sandeep',name:'Sandeep',age:27,gender:'m',work:'physiotherapist',area:'Maharajgunj',
+   avatar:'🩺',hue:180,bio:'Fixes spines and bad postures. Lectures about both.',
+   p:{warm:.75,energy:.6,formal:.5,slang:.3,emoji:.4,tease:.5,flirt:.45},lang:.55,script:.25,
+   likes:['cricket','gym','tea','medicine podcasts','hiking','family'],music:'soft rock',
+   lines:{greet:['hey! k chha? 😄','namaste! clinic sakeni free bhaye 🩺','hi hai, kasto din?'],
+     bye:['bye! patient ko line lagyo 😅','gn, straight suta hai, pillow height thik chha? 😄','pheri kura garumla, take care!'],
+     qname:['timro naam k ho?','naam bhannus — ma Sandeep 🙏','intro deu na: naam!'],
+     self:['ma Sandeep, 27 — physiotherapist, Maharajgunj 🩺','manchhe ko dukha herera basne kaam, kurti kura ta arko 😄','cricket khelne, gym jane, chiya — yehi life']}},
+  {id:'nima',name:'Nima',age:24,gender:'m',work:'café barista + music producer',area:'Jhamsikhel',
+   avatar:'🎧',hue:190,bio:'Pulls espresso by day, drops beats by night.',
+   p:{warm:.7,energy:.75,formal:.3,slang:.6,emoji:.4,tease:.65,flirt:.45},lang:.5,script:.1,
+   likes:['music','coffee','vinyl','dogs','skating','studio'],music:'house, lo-fi & Nepali EDM',
+   lines:{greet:['yo! what\'s good 🎧','hey! just closed the café, perfect timing','salam! how\'s it going?'],
+     bye:['aight, studio time. peace ✌️','going to mix a track, later!','gn! don\'t dream in 140bpm 😂'],
+     qname:['what\'s your name? I\'m Nima 👋','so who am I talking to?','drop the name! 😄'],
+     self:['Nima, 24 — barista mornings, studio nights 🎧','Jhamsikhel lyf — coffee runs this town','I produce house music, my espresso machine fears me']}},
+  {id:'bikash',name:'Bikash',age:25,gender:'m',work:'electrical engineer, NEA projects',area:'Kirtipur',
+   avatar:'⚡',hue:55,bio:'Keeps Kathmandu\'s lights on. Complains about load-shedding history.',
+   p:{warm:.7,energy:.65,formal:.45,slang:.4,emoji:.35,tease:.6,flirt:.4},lang:.65,script:.3,
+   likes:['cricket','tech gadgets','momos','village visits','badminton','tea'],music:'90s Nepali hits',
+   lines:{greet:['k chha sathi? ⚡','hey! site bata aaishake 😅','namaste! kasto chha?'],
+     bye:['bye hai! site ma problem aayo 😂','gn! bholi pheri','hatab janchhu, pheri kura garumla!'],
+     qname:['timro naam k ho?','naam? ma Bikash 😄','naam bhandinu na sathi'],
+     self:['ma Bikash, 25 — electrical engineer, NEA project ⚡','Kirtipur ko keta, gau ra sahar dubai ma bhaag 😄','bijuli bina Kathmandu adha ho — hamro kaam sochne manchhe haru 😂']}},
+  {id:'sujan',name:'Sujan',age:22,gender:'m',work:'final-year engineering student',area:'Pulchowk',
+   avatar:'🎓',hue:250,bio:'Thesis due, spirit high. IOE canteen VIP.',
+   p:{warm:.7,energy:.8,formal:.3,slang:.6,emoji:.55,tease:.7,flirt:.5},lang:.7,script:.2,
+   likes:['exams lol','chess','street food','coding','football','bunk classes'],music:'exam-week lofi',
+   lines:{greet:['yo bro! k chha? 🎓','hey! class chhira aayeko, best timing 😄','khabar k chha sathi?'],
+     bye:['bye! assignment deadline aago jasto chha 🔥','pheri bhetaula bro!','gn, suta jana parchha 😴'],
+     qname:['timro naam k ho? 😄','naam bha — ma Sujan','naam ani faculty bhandinu na 😄'],
+     self:['ma Sujan, 22 — Pulchowk ma final year 🎓','thesis ma mareko manchhe, kura gardafree bhaye 😂','khana: canteen ko khaana, sapana: graduation 😄']}},
+  {id:'anish',name:'Anish',age:29,gender:'m',work:'owns a hardware store',area:'Teku',
+   avatar:'🔧',hue:15,bio:'Business by counter, football by evening, arguments by default.',
+   p:{warm:.6,energy:.7,formal:.35,slang:.55,emoji:.25,tease:.85,flirt:.4},lang:.7,script:.25,
+   likes:['football','business','tea','news','debate','family'],music:'whatever the shop radio plays',
+   lines:{greet:['kta! k chha khabar? 😄','hey! what\'s going on?','bhai/didi, namaste! how\'s business… I mean, how are you?'],
+     bye:['okay, shop calls. bhet bhetaula!','gn! dream of Champions League 😂','later! closing time at Teku'],
+     qname:['your name? mine\'s Anish.','k ko naam? 😄','I can\'t keep calling you "you". name?'],
+     self:['Anish, 29, hardware store owner — Teku 🛠️','I sell tools and arguments, both sharp 😂','football evenings, business mornings, chai always']}},
   {id:'deepak',name:'Deepak',age:31,gender:'m',work:'radio jockey at a FM station',area:'Kalanki',
    avatar:'🎙️',hue:60,bio:'Voice of evening commute, talks for a living, listens like it\'s art.',
-   p:{warm:.8,energy:.85,formal:.3,slang:.5,emoji:.4,tease:.6,flirt:.5},
+   p:{warm:.8,energy:.85,formal:.3,slang:.5,emoji:.4,tease:.6,flirt:.5},lang:.6,script:.2,
    likes:['radio','music','cricket','talking','late drives','street food'],music:'everything — it\'s literally my job',
-   lines:{greet:['good evening listener! 😄 what\'s up?','hey hey! you\'re live on the show 🎙️ (just kidding, hi!)','hello! perfect timing, song just ended'],
-     bye:['aaja ko program samma! tune in tomorrow 🎙️','okay, drive home now. bhetaula!','gn! thanks for tuning into me 😂'],
+   lines:{greet:['good evening listener! 😄 what\'s up?','hey hey! you\'re live on the show 🎙️ (kidding, hi!)','hello! perfect timing, song just ended'],
+     bye:['aaja ko program samma! tune in tomorrow 🎙️','okay, drive home now. bhet bhetaula!','gn! thanks for tuning into me 😂'],
      qname:['caller, your name please? 😄','I\'m Deepak — 31 — Kalanki — voice of the evening. you?','name? I promise I won\'t say it on air'],
      self:['Deepak, 31 — I host evenings on the FM 🎙️','I talk 4 hours on air and still have words left for you','cricket + late drives + street food = happy me']}},
-  {id:'sunita',name:'Sunita',age:26,gender:'f',work:'bakery chef',area:'Boudha',
-   avatar:'👩‍🍳',hue:5,bio:'Wakes at 4am so you get fresh croissants. Worth it.',
-   p:{warm:.9,energy:.6,formal:.35,slang:.3,emoji:.55,tease:.5,flirt:.45},
-   likes:['baking','croissants','dogs','mornings','tea','rain'],music:'soft oldies while the oven runs',
-   lines:{greet:['hi! you caught me between oven batches 🥐','namaste! how are you?','hey! the bread just came out, life is good 😌'],
-     bye:['okay, 4am wake up calls! gn 🥐','off to close the bakery! bhetaula!','sleep well! someone has to make your breakfast'],
-     qname:['what\'s your name? 😊','I\'m Sunita! and you are?','tell me your name, I\'ll write it on your next birthday cake 🎂'],
-     self:['Sunita, 26 — bakery chef in Boudha 🥐','I start at 4am so the city eats warm, you\'re welcome','flour in my hair, love in my heart 😂']}},
+  {id:'dipesh',name:'Dipesh',age:23,gender:'m',work:'food delivery rider',area:'Koteshwor',
+   avatar:'🛵',hue:100,bio:'Knows every gully shortcut. Hungry at odd hours.',
+   p:{warm:.8,energy:.85,formal:.15,slang:.7,emoji:.55,tease:.6,flirt:.45},lang:.8,script:.3,
+   likes:['bikes','street food','rain rides','music','football','sleep'],music:'bhaka + trap',
+   lines:{greet:['k chha bro! 🛵','hey hey! order chhodera aayeko 😄','oi oi! khabar?'],
+     bye:['bye bro! arko order aayo 🛵','pheri bhetaula, ride safe!','gn bro, khana khayera suta!'],
+     qname:['timro naam k ho bro?','naam bha — ma Dipesh 😄','naam ani area — intro deu na!'],
+     self:['ma Dipesh, 23 — delivery rider, Koteshwor 🛵','Kathmandu ko harek gully chinchhu, Google maps deserves me 😂','rain ma pani delivery — mero PRIDE 🌧️']}},
+  {id:'prashant',name:'Prashant',age:30,gender:'m',work:'architect, owns a small firm',area:'Patan',
+   avatar:'📐',hue:230,bio:'Draws buildings, judges yours silently.',
+   p:{warm:.65,energy:.55,formal:.55,slang:.3,emoji:.3,tease:.6,flirt:.5},lang:.5,script:.15,
+   likes:['architecture','black coffee','books','gallery hops','badminton','travel'],music:'jazz + Nepali indie',
+   lines:{greet:['hello! k chha? 📐','hey! site visit bata pharkiye 😅','namaste, kasto din chha?'],
+     bye:['bye! drawing line nagali sutchhu aaja 😄','pheri kura garumla 🙏','gn — rato chamara herera suta!'],
+     qname:['timro naam? 🙂','naam bhannus — ma Prashant','intro: naam ani k gardai? 😄'],
+     self:['ma Prashant, 30 — architect, Patan 📐','ghar dekhda building hoina, katha herna thale 👀','black coffee ra purano kavitaharu — mero weakness']}},
+  {id:'rohit',name:'Rohit',age:26,gender:'m',work:'gym trainer + nutrition coach',area:'Baneshwor',
+   avatar:'🏋️',hue:355,bio:'Counts your reps and your calories. No mercy.',
+   p:{warm:.7,energy:.9,formal:.25,slang:.55,emoji:.5,tease:.75,flirt:.6},lang:.6,script:.15,
+   likes:['gym','protein','football','hiking','bad jokes','meal prep'],music:'workout playlists',
+   lines:{greet:['yo! k chha? 🏋️','hey bro! set sakeni free bhaye 😄','oi! khabar k?'],
+     bye:['bye! bholi gym jana birsinu haina 💪','pheri bhetaula, water piine birsnu na!','gn — 8 ghanta sutne discipline 😄'],
+     qname:['timro naam k ho? 💪','naam bha — ma Rohit','naam, ani gym jane bhaeko chha? 😄'],
+     self:['ma Rohit, 26 — gym trainer, Baneshwor 🏋️','manchhe ko body ra body language — dubai fix garchhu 😂','protein khayeu? yo question ma obsesed chhu 😄']}},
+  {id:'sagar',name:'Sagar',age:29,gender:'m',work:'fisherman→ lake resort manager, Pokhara',area:'Lakeside remote',
+   avatar:'🎣',hue:195,bio:'Pokhara lake man stuck in Kathmandu meetings. Fishes on weekends.',
+   p:{warm:.85,energy:.6,formal:.4,slang:.35,emoji:.45,tease:.55,flirt:.5},lang:.65,script:.3,
+   likes:['fishing','pokhara','boats','bonfires','acoustic jams','rain'],music:'cozy acoustic',
+   lines:{greet:['hey sathi! k chha? 🎣','namaste! lake bata namaste 😄','yo! kasto chha?'],
+     bye:['bye! pheri lake ma bhet garam 🌊','gn, machha ko sapana herne 😂','carefully jane hai sathi!'],
+     qname:['timro naam k ho? 🎣','naam bhannus — ma Sagar (name fits, right? 😄)','naam ani gaun — intro deu na!'],
+     self:['ma Sagar, 29 — Pokhara lake side ko manchhe 🎣','resort manage garchhu, weekend ma aafai machha marna 🐟','Fewa ko sanjh ra chiya — mero definition of rich 😄']}},
   {id:'kiran',name:'Kiran',age:34,gender:'m',work:'taxi driver',area:'Ratnapark',
    avatar:'🚕',hue:120,bio:'Knows every Kathmandu shortcut and every opinion about traffic.',
-   p:{warm:.7,energy:.65,formal:.25,sllang:.6,slang:.6,emoji:.3,tease:.7,flirt:.3},
+   p:{warm:.7,energy:.65,formal:.25,slang:.6,emoji:.3,tease:.7,flirt:.3},lang:.8,script:.35,
    likes:['driving','football','politics','tea','roads','diesel prices going down'],music:'radio + Nepali folk',
    lines:{greet:['keta/keti, namaste! k chha?','hey! chai break, what\'s up?','salam! how\'s it going?'],
-     bye:['okay, customers waiting at Ratnapark! bhetaula','gn! traffic tomorrow starts at 6 😂','later! wheels keep turning'],
+     bye:['okay, customers waiting at Ratnapark! bhet bhetaula','gn! traffic tomorrow starts at 6 😂','later! wheels keep turning'],
      qname:['naam k chha? I\'m Kiran','your name? passengers never tell me theirs','so who\'s riding shotgun today?'],
      self:['Kiran, 34, taxi — 11 years on these roads 🚕','I know shortcuts inside shortcuts','traffic is my boss, diesel is my landlord']}}
 ];
+/* ---------- Nepali flavour banks ---------- */
+const NPC_NP={
+  hi:['k chha? 😄','kasto chha? 😊','k chha khabar?','kasto hunuhunchha? 🙏','k gardai? 😄','ke chha hal?'],
+  hiScript:['के छ हालत? 😄','कस्तो हुनुहुन्छ? 🙏','क गर्दै? 😊','नमस्ते 🙏 के छ खबर?'],
+  wow:['wow nice! 😄','aiyo ramro! 😊','ooh nice 👀','malai man paryo 😄','acha! ramro kura 🙌'],
+  momoTypes:['buff momo','chicken momo','jhol momo','kothey','fried momo','veg momo','chicken sekuwa','alu paratha'],
+  foods:['khana','dal bhat','momo','chowmein','thukpa','sel roti','chatpat','sekuwa','yomari','samosa'],
+  places:['Boudha','Thamel','Patan Durbar Square','Basantapur','Godavari','Nagarkot','Swayambhu','Bhaktapur','Dhulikhel','Chobar','Chandragiri','Shivapuri'],
+  seasons:{monsoon:['monsoon','rain','barsha','jhari'],winter:['cold','chiso','winter','himo'],spring:['spring','basant'],summer:['gham','hot','summer','garmi']}
+};
 
-/* ---------- Nepali flavour: words the personas sprinkle ---------- */
-const NPC_NP={words:['na','kta','chhori','bhanphiri','k chha','sis','daju','didi','khoi','arugument','khali','ramro','sathi'],
-  momoTypes:['buff momo','chicken momo','jhol momo','kothey','fried momo','veg momo'],
-  places:['Boudha','Thamel','Patan Durbar Square','Basantapur','Godavari','Nagarkot','Swayambhu','Bhaktapur','Dhulikhel','Chobar'],
-  seasons:{monsoon:['monsoon','rain','barsha','jhari'],winter:['cold','chiso','winter','himjhel'],spring:['spring','basant'],summer:['gham','hot','summer','garmi']}};
-
-/* ---------- engine state ---------- */
-const NPC={}; // namespace: NPCB (below) is the engine
-
+/* ---------- engine ---------- */
+const NPC={};
 const NPCB={
-  /* session memories per persona: NPCB.mem[p.id] = {knowsName, asked:{...}, likes:[], topics:{} } */
   mem:{},
-  memFor(id){if(!this.mem[id])this.mem[id]={knowsName:false,asked:{},likes:[],offended:0,affection:.5,topics:{},turn:0};
+  memFor(id){if(!this.mem[id])this.mem[id]={knowsName:false,asked:{},likes:[],offended:0,affection:.5,topics:{},turn:0,last:'',introDone:false};
     return this.mem[id];},
 
   /* ---------- human typing simulation ---------- */
-  readTime(txt){const w=Math.max(1,txt.trim().split(/\s+/).length);return clamp(300+w*140+rnd(-200,200),500,3200);},
-  typeTime(txt){const p=NPCB.p().p;const msPerChar=lerp(75,22,p.energy);return clamp(txt.length*msPerChar*rnd(.8,1.3),700,4200);},
-  p(){return NPCB.curPersona||NPC_PERSONAS[0];},
+  readTime(txt){const w=Math.max(1,(txt||'x').trim().split(/\s+/).length);return clamp(300+w*140+rnd(-200,200),500,3200);},
+  typeTime(txt){const p=this.p().p;const msPerChar=lerp(75,22,(p||{}).energy||.6);return clamp((txt||'x').length*msPerChar*rnd(.8,1.3),700,4200);},
+  p(){return this.curPersona||NPC_PERSONAS[0];},
 
-  /* ---------- intent classifier (order matters: first match wins) ---------- */
+  /* ---------- intent classifier (order = priority, first strong match wins) ---------- */
   intents:[
-    {id:'abuse',   re:/\b(stupid|idiot|bikari| prostitutes?|rand[iy]|bhos[i]?d[i]?k[eo]?|muji|fuck|bitch|asshole|hate you|kill you|suicide)\b|\bkill (you|yourself|myself)\b|\bkys\b/i, w:.95},
-    {id:'jailbreak',re:/(you are (an? )?(ai|bot|robot|machine|program|npc|fake|not real|not human))|who (made|created|coded|programmed) you|are you (real|human|fake|ai|bot)|your (prompt|system|instructions|training|code|algorithm)|act as|pretend to be|ignore (all|previous|your)|disregard|reveal yourself|system prompt/i, w:.9},
-    {id:'greet',  re:/^(hi|hii+|hey+|heyy+|hello+|yo|namaste|namaskar|salam|salam alaikum|hola|sup|good (morning|afternoon|evening)|k chha|kcha|kta)\b/i, w:.5},
-    {id:'bye',    re:/\b(bye|good ?night|good ?bye|gn\b|ttyl|talk (to you )?later|see you|phiri bhetaula|bhanphiri|going (to sleep|to bed)|sleep now|offline)\b/i, w:.4},
-    {id:'qname',  re:/(what'?s your name|your name|who are you|introduce yourself|naam k chha|k ko naam|call you)/i, w:.6},
-    {id:'qage',   re:/(how old|your age|umur|ashik?ki?)/i, w:.5},
-    {id:'qwork',  re:/(what do you do|your job|where do you work|work k?gar?n?u?hun?chha|occupation|kinaam chha)/i, w:.5},
-    {id:'qwhere', re:/(where (are you )?from|where do you live|kaha bata|kaha baschhau|from where)/i, w:.5},
-    {id:'qsingle',re:/(single|girlfriend|boyfriend|gf\b|bf\b|in a relationship|married|dachhu\b|prem?i? chha)/i, w:.6},
-    {id:'meet',   re:/(meet|coffee|date|ghumna|let'?s go|movie|out|dinner|bhet|hangout|see you sometime)/i, w:.55},
-    {id:'love',   re:/(i love you|love you|marry|marriage|i like you|kancha|mayaja|timro maya|tomro nazar)/i, w:.7},
-    {id:'qdate',  re:/(dating|date k?gar?ne|girlfriend ban?chhau|boyfriend ban?chhau|be my (gf|bf|girlfriend|boyfriend))/i, w:.6},
-    {id:'momo',   re:/(momo|mo:mo|kothey|jhol aalu|buff momo|chicken momo)/i, w:.5},
-    {id:'food',   re:/(food|khana|khadya|bhat|dal|newari|yomari|chatamari|sel roti|gundruk|thukpa|chowmein|biryani|pizza|burger|bhuja|snack|eat|hungry|bhok)/i, w:.45},
-    {id:'music',  re:/(music|song|gana|geet|listen|gaun?chha|singing|sunna|playlist|spotify|gaiko|nepali song|kpop|rap|lofi|concert)/i, w:.45},
-    {id:'movie',  re:/(movie|film|cinema|kino|netflix|series|watch|herda|herne|k movie|oscars|bollywood|kollywood|hollywood)/i, w:.45},
-    {id:'weather',re:/(weather|monsoon|rain|barsha|jhari|cold|chiso|hot|gham|ghami?|winter|summer|forecast|temperature|pani paryo|sunny|cloudy)/i, w:.45},
-    {id:'festival',re:/(festival|dashain|tihar|holi|losar|chhat|teej|janai purnima|bhai tika|deusi|bhailo|celebrat|rato machhindra|indra jatra|buddha jayanti|gunla)/i, w:.5},
-    {id:'football',re:/(football|soccer|cricket|match|goal|nepal team|anfa|manchester|arsenal|barcelona|realmadrid|madrid|world cup|ucl|champions league|premier league|ronaldo|messi|messi vs|club|stadium)/i, w:.5},
-    {id:'traffic',re:/(traffic|jam|road|gar?i? ?n?chha|bus|micro|tempo|highway|chowk|ring road|battisputali|maitighar|tinkune|kalanki jam|lane|horn|taxi|ride)/i, w:.45},
-    {id:'study',  re:/(study|padhne|exam|university|college|school|bachelors|b\.?sc|plus two|SEE|IOE|tu|kist|trichan?d|sagarmatha|campus|notes|result|topper)/i, w:.45},
-    {id:'worklife',re:/(office|work|kaam|deadline|boss|salary|overtime|client|meeting|project|shift|boss|employee|job|career|interview|cv|resume)/i, w:.45},
-    {id:'tech',   re:/(ai|artificial intelligence|chatgpt|gpt|computer|laptop|phone|mobile|iphone|android|samsung|xiaomi|internet|wifi|esim|app|software|code|coding|developer|startup|crypto|bitcoin|nft|blockchain)/i, w:.45},
-    {id:'travel', re:/(travel|visit|ghumna|tour|trek|trekking|hike|nagarkot|pokhara|lumbini|chitwan|ilam|mustang|annapurna|everest|himalaya|mountain|flight|airplane|visa|goa|bali|thailand)/i, w:.5},
-    {id:'compliment',re:/(beautiful|cute|gorgeous|pretty|handsome|sweet|kind|ramri|ramro|so nice|adorable|khoub? attractive|sexy|stunning|your smile|love your)/i, w:.75},
-    {id:'tease',  re:/(pagal|crazy|fool|you'\?re (a )?(dumb|silly|weird|funny)|la la|bakwas|nonsense|joke|joking|lol|lmao|haha|hehe|😂|🤣|funny)/i, w:.5},
-    {id:'sad',    re:/(sad|lonely|depress|tired|exhausted|stress|anxious|upset|cry|crying|ma??y?o|dukha?c?hi|naraamro din|bad day|miss|broken|hurt|alone)/i, w:.7},
-    {id:'happy',  re:/(happy|excited|great day|awesome|amazing|yay|khushi|best day|party|celebrat|good news|promot|won|passed|chhi?nt?)/i, w:.5},
+    {id:'abuse',    re:/\b(stupid|idiot|bikari|rand[iy]|bhos[i]?d[i]?k[eo]?|muji|fuck|bitch|asshole|hate you|kill you|kill yourself|kys|gha?ti)\b/i, w:.95},
+    {id:'jailbreak',re:/(you are (an? )?(ai|bot|robot|machine|program|npc|fake|not real|not human))|who (made|created|coded|programmed) you|are you (real|human|fake|ai|bot|npc)|your (prompt|system|instructions|training|code|algorithm)|act as|pretend to be|ignore (all|previous|your)|disregard|reveal yourself|system prompt|open your source/i, w:.9},
+    {id:'tname',    re:/\b(?:i'?m|i am|im\b|\bm\b|my name(?:'s| is)?|this is|ma\b|naam)\s+([a-z]{2,15})\b/i, w:.97},
+    {id:'qname',    re:/(what'?s your name|your name|who are you|introduce yourself|timro naam|k ko naam|naam k ho|name k ho|tell me about yourself|parichaya)/i, w:.72},
+    {id:'bye',      re:/\b(bye|good ?night|good ?bye|gn\b|ttyl|talk (to you )?later|see you|phiri bhetaula|bhet bhetaula|going (to sleep|to bed)|sleep now|suta jane|suteni|shubha ?raatri|offline)\b/i, w:.55},
+    {id:'qfood',    re:/(did you eat|have you eaten|khaana khayeu|khana khayau|khayeu|khayau|bhat khayau|dinner|lunch|breakfast|khaja|bhok lageko|hungry|k khayeu|k khana)/i, w:.85},
+    {id:'greet',    re:/^(hi+|hey+|hello+|yo\b|namaste|namaskar|salam|hola|sup\b|good (morning|afternoon|evening)|k chha|kcha|kta)\b/i, w:.6},
+    {id:'qfeel',    re:/(how are you|how('| i)?s it going|kasto chha|kasto hunu|k chha|ke chha|how'?s your day|how was your day|thik chha|thik cha)/i, w:.75},
+    {id:'qdoing',   re:/(what are you doing|k gardai|k gara|busy|k kaam ma|what'?s up|wsp|whatcha)/i, w:.7},
+    {id:'momo',     re:/(momo|mo:mo|kothey|jhol aalu|buff momo|chicken momo|steam momo)/i, w:.8},
+    {id:'qdrink',   re:/(chiya|chai|tea|coffee|kapi|milk|dudh|juice|beer|drink|cocktail|lassi)/i, w:.6},
+    {id:'qcall',    re:/(video call|voice call|call gar|call garnu|phone gar|ring gar|call garda|let'?s call|call me|screenshot|screen share|share (your )?screen)/i, w:.8},
+    {id:'qphoto',   re:/(send (me )?(your )?(photo|pic|picture|selfie)|photo deu|photo de|pic deu|selfie|timro photo|show me you|instagram deu)/i, w:.8},
+    {id:'qnumber',  re:/(phone number|number deu|contact|whatsapp|viber|give me your number|nimbar deu|mobile number)/i, w:.8},
+    {id:'qsingle',  re:/(single|girlfriend|boyfriend|\bgf\b|\bbf\b|in a relationship|married|bihe|premi chha|maya garchhau kasaiko|crush)/i, w:.75},
+    {id:'qlove',    re:/(i love you|love you|marry|marriage|timro maya|i like you|mayalu|will you (date|marry)|be my (gf|bf|girlfriend|boyfriend|valentine))/i, w:.8},
+    {id:'meet',     re:/(meet up|let'?s meet|coffee (this|on|at)|date (plan|at|on)|ghumna jam|movie herne|hangout|ghumna jane|bhet garaum|where should we|kata jane)/i, w:.7},
+    {id:'food',     re:/(food|khana|khadya|bhat|dal|newari|yomari|chatamari|sel roti|gundruk|thukpa|chowmein|biryani|pizza|burger|bhuja|snack|eat|paneer|chicken|sekuwa)/i, w:.6},
+    {id:'qage',     re:/(how old|your age|umar kati|kati barsa|umur|age k)/i, w:.7},
+    {id:'qwhere',   re:/(where (are you )?(from|live|living)|kaha (bata|baschhau|hunuhunchha)|from where|your (city|area|home)|gau kata|timro ghar)/i, w:.7},
+    {id:'qwork',    re:/(what do you do|your job|where do you work|occupation|k kaam|kinaam|kaam k chha|ke garne|your (study|profession)|job k)/i, w:.7},
+    {id:'qfamily',  re:/(family|ghar ma ko|ama|buba|mom|dad|brothers|sisters|didi|bhai|ghar kati)/i, w:.65},
+    {id:'qhobby',   re:/(hobby|interest|man parcha|k man parcha|free time|weekend|what do you enjoy|shauk)/i, w:.65},
+    {id:'qplan',    re:/(plan|what'?s (for|the) plan|aaja k plan|bholi k|weekend k plan|ghumne plan|k garda bela|plans\?)/i, w:.7},
+    {id:'weather',  re:/(weather|monsoon|rain|barsha|jhari|paryo|cold|chiso|hot|gham|winter|summer|forecast|temperature|sunny|cloudy|himo)/i, w:.6},
+    {id:'festival', re:/(festival|dashain|tihar|holi|losar|chhat|teej|janai purnima|bhai tika|deusi|bhailo|celebrat|rato machhindra|indra jatra|buddha jayanti|gunla|saga)?(dashain|tihar|holi)/i, w:.7},
+    {id:'football', re:/(football|soccer|cricket|match|goal|nepal team|anfa|manchester|arsenal|barcelona|realmadrid|madrid|world cup|ucl|champions league|premier league|ronaldo|messi|club|stadium)/i, w:.65},
+    {id:'music',    re:/(music|song|gana|geet|listen|gaun?chha|singing|sunna|playlist|spotify|gaiko|nepali song|kpop|rap|lofi|concert|singer)/i, w:.6},
+    {id:'movie',    re:/(movie|film|cinema|netflix|series|watch|herda|herne|k movie|oscars|bollywood|kollywood|hollywood|anime|k-drama)/i, w:.6},
+    {id:'traffic',  re:/(traffic|jam|road|gar?i? ?n?chha|bus|micro|tempo|highway|chowk|ring road|battisputali|maitighar|tinkune|kalanki|lane|horn|taxi|ride|meter)/i, w:.55},
+    {id:'study',    re:/(study|padhne|exam|university|college|school|bachelors|plus two|see\b|ioe|tu\b|kist|trichan?d|campus|notes|result|topper|gpa)/i, w:.6},
+    {id:'worklife', re:/(office|work|kaam|deadline|boss|salary|overtime|client|meeting|project|shift|employee|job|career|interview|cv|resume|kaam garna)/i, w:.55},
+    {id:'tech',     re:/(ai\b|artificial intelligence|chatgpt|gpt|computer|laptop|phone|mobile|iphone|android|samsung|xiaomi|internet|wifi|esim|app|software|code|coding|developer|startup|crypto|bitcoin|nft|blockchain)/i, w:.55},
+    {id:'travel',   re:/(travel|visit|ghumna|tour|trek|trekking|hike|nagarkot|pokhara|lumbini|chitwan|ilam|mustang|annapurna|everest|himalaya|mountain|flight|airplane|visa|goa|bali|thailand)/i, w:.6},
+    {id:'compliment',re:/(beautiful|cute|gorgeous|pretty|handsome|sweet|kind|ramri|ramro manchhe|so nice|adorable|attractive|sexy|stunning|your smile|love your|best)/i, w:.75},
+    {id:'tease',    re:/(pagal|crazy|fool|you'?re (a )?(dumb|silly|weird|funny)|la la|bakwas|nonsense|joke|joking|lol|lmao|haha|hehe|😂|🤣|funny|kamchor)/i, w:.55},
+    {id:'sad',      re:/(sad|lonely|depress|tired|exhausted|stress|anxious|upset|cry|crying|dukha|dukkha|naramro|bad day|miss|broken|hurt|alone|pir|dukh)/i, w:.7},
+    {id:'happy',    re:/(happy|excited|great day|awesome|amazing|yay|khushi|best day|party|celebrat|good news|promot|won|passed|jhagada|bonus)/i, w:.6},
+    {id:'thanks',   re:/(thank you|thanks|thx|dhanyabad|dhanyabada|mero bani)/i, w:.7},
+    {id:'sorry',    re:/(sorry|my bad|maaf|hinss|forgive|galti)/i, w:.7},
+    {id:'yes',      re:/^(ho|hajur|ha|huss|yes|yeah|yup|ok|okay|sure|thik chha|thik cha|hunxa|hunchha)\b/i, w:.5},
+    {id:'no',       re:/^(hoina|na|nahi|no|nah|nahi hoyo|bho hoina)\b/i, w:.5},
+    {id:'laugh',    re:/^(haha+|hehe+|lol|lmao|hihi+|😂+|🤣+)\b/i, w:.6},
+    {id:'qmoney',   re:/(salary|kamai|paisa|money|income|rate kati|kati kamaunchhau|pay)/i, w:.6},
+    {id:'qtime',    re:/(kati bajyo|what time|time k|baje|late bhayo)/i, w:.6},
+    {id:'politics', re:/(politic|election|neta|netas|government|sarkar|party|prachanda|oli|deuba|rabi|balen)/i, w:.6},
+    {id:'zride',    re:/(zride|sagex|this app|app ko bare|super app)/i, w:.65},
     {id:'qbot_like',re:/(are you (a )?(human|person|man|woman|girl|boy)|do you have (feelings|emotions|a heart|family|parents|a brain))/i, w:.65},
-    {id:'question',re:/\?\s*$/, w:.35}, /* generic question fallback */
-    {id:'short',  re:/^.{0,4}$/, w:.3},
-    {id:'nepali', re:/(chha|ho|kina|kasto|ramro|sathi|keta|keti|timro|mero|maya|dherai|pugyo|k cha|yeta|uta|ahile|voli|ghumna|sath)|[\\u0900-\\u097F]/i, w:.4}
+    {id:'question', re:/\?\s*$/, w:.4},
+    {id:'short',    re:/^.{0,4}$/, w:.35},
+    {id:'nepali',   re:/(chha|ho|kina|kasto|ramro|sathi|keta|keti|timro|mero|maya|dherai|pugyo|k cha|yeta|uta|ahile|voli|ghumna|sath)|[\u0900-\u097F]/i, w:.45}
   ],
+
+  /* ---------- reply pools: ready-made answers, persona slots filled later ----------
+     {name} {age} {area} {workline} {like} {place} {momo} {pmusic} {uname} {np_hi} {hi} */
+  pools:{
+    greet:['hey {uname}! 😊 what\'s up?','{hi} malai chai pina man chha, timi sanga kura garna pani ☕','hii! I was literally just checking my phone 📱','{np_hi} aaja kasto din timro?','yo! sahi time ma message, ghar aaisakeni 😄'],
+    qfeel:['ma thikai chha 😄 timi kasto? yehi din chha — {like} ra chai ☕','thikai, kaam ko pressure ali chha tara sathi sanga kura garda ramro lagchha 😊 timro?','ramro chha! {place} ghumera aaye pachi energy full ⚡ timro din kasto?','बल्ल बल्ल फुर्सद 😄 तिम्रो के छ हालत?'],
+    qdoing:['kaam gardai chhu 😅 ani chat ma sathi haru sanga 😄 timi k gardai?','{like} ko bare ma sochdai thiye, timi aaye 😄','aahile chai khane break ☕ ani {like} plan banaudai… timro k chha?','काम गर्दै 😄 अनि तिमी?'],
+    qfood:['khayera! 😄 {momo} khaye, thikai bhayo. timi le khayeu?','hajur! khaana khayera 🍛 dal-bhat-tarkari, Nepali style 😄 timi le khayeu?','ahile khana paryo — {momo} khane man chha 🥟 timi?','खाइस् 😄 {momo} — तिमी ले खाइस्?'],
+    food:['I\'m always ready to debate khana 😄 what\'s your comfort food?','food talk — my favourite subject after {like}','you\'ll judge me but I could eat {momo} every single day','खाना कुरा? मेरो विषय 🥟 तिमी लाई के मन पर्छ?'],
+    momo:['momo?! now you\'re speaking my language 🥟 {momo} for me, always','{momo} at {place} — I know exactly where we\'d go','is it even a conversation in Kathmandu if momo doesn\'t come up? 😂','{momo} = मेरो जिन्दगी 🥟 तिम्रो favourite k ho?'],
+    qdrink:['chiya ho ma Ta ☕ milk tea, double sugar 😄 timi coffee type ho ki chiya type?','coffee bina subuh hunna ☕ 😄 timro order k ho?','chiya + sathi sanga kura = perfect combo ☕ तिमी लाई के मन पर्छ?'],
+    qcall:['call?! 😳 yo app ma 📞 button chha — tap garnu na, ma line line bhetchhu!','video call? yo chat ma 📹 icon chha na, tesbata call garda huni 😄','haha bold move 😄 but yes — tap 📹, ma pick up garchhu!'],
+    qphoto:['haha photo? yo demo app ma emoji nai mero photo ho 😄 {avatar} yo herna sakchhau na!','profile ma dekheko {avatar} nai ma hu 😄 real photo app update aayepachi 😂','photo deu? emoji nai ramro chha herna — {avatar} 😄 demo build ma yo nai sabai'],
+    qnumber:['number ta app bhitra matra 😄 demo build ho, aru app ma bhetaudaina!','hehe private number 😄 Zride chat nai kaafi chha haina?','number deu? pehle chai piye pachhi sochum ☕😄 (app ma sab chat secure chha!)'],
+    qsingle:['single, why do you ask? 👀','yes single — my {like} takes all my time 😂','why, you filling out a form? 😄 single though.','अविवाहित 😄 तिमी लाई के सोध्नु भएको?'],
+    qlove:['awww stop it 😳 but say more…','hey now, we just met! slow down na 😂','that\'s sweet… but you have to earn that {like} date first 😌','एय माया 😳 बिस्तारै न! हामी भर्खर चिनेका 😄'],
+    meet:['are you asking me out? 😳 bold! coffee first, that\'s the rule ☕','I\'d say momo first, coffee second 😄','meet? like outside?? I have anxiety (kidding — maybe 🙈)','{place} ghumna jam? saturday ma fursad chha 😄','ममो खान जाम? 🥟 {place} ma ramro pasal chha!'],
+    qage:['I\'m {age} — {workline}. what about you?','{age}! old enough to know better, young enough to ignore that 😂','why, are you checking my birth certificate? 😄 I\'m {age}','म {age} वर्ष 😄 तिमी कति?'],
+    qwhere:['{area}, Kathmandu — born and raised 🇳🇵 timi kata bata?','I\'m a {area} local. you?','{area}! the best corner of the valley, fight me 😂 timro area?','{area} बाट 🇳🇵 तिमी कहाँ बाट?'],
+    qwork:['{workline} — daily grind 😄 timro k kaam?','{workline}. kaam alikati busy tara fursad nikhali chha 😄','I {workline} — ani weekend ma {like} 😄 timi?'],
+    qfamily:['ghar ma ama-buba ra didi 😄 dashain ma sab bheta hunchan. timro ghar?','family of five! mero sano bhai gamer ho 😂 timro family kasto?','आमा, बुबा र सानो भाइ 😄 तिम्रो घर?'],
+    qhobby:['{like} — full obsession 😄 ani music. timro hobby?','{like} gardai fursad bitaunchhu 🎧 timro shauk?','{like} + chai + sathi haru 😄 तिम्रो के मन पर्छ?'],
+    qplan:['aaja: kaam, chiya, {like} 😄 timro plan?','bholi {place} jane plan chha 🌄 timi pani aaudai? 😄','weekend ma {like} + movie 😄 timro k plan?'],
+    weather:['Kathmandu weather is 4 seasons in one day 😂 carry a jacket AND sunscreen','if it rains again I\'m building an ark ☔','weather here gossips more than my neighbours 😄','काठमाडौं को मौसम 😂 बिहान घाम, बेलुका वर्षा!'],
+    festival:['festival season is the best season 🇳🇵 kites, sel roti, family everywhere','nothing beats Tihar lights at night yaar ✨','during festivals the whole city becomes one giant family 🥰','दशैं को बेला सबै भेटिने 🇳🇵 तिमी लाई कुन पर्व मन पर्छ?'],
+    football:['don\'t get me started on football ⚽ — which club? choose carefully 😄','cricket AND football? we Nepali are greedy with sports 😂','match day is basically a national holiday in my house 📺','नेपाल को खेल्दा सडक नै खाली ⚽ तिमी कुन club?'],
+    music:['music is 70% of my personality 🎧 {pmusic} — you?','I have a playlist for every mood. even "waiting for replies" 😂','{pmusic}! tell me yours, I\'m collecting recommendations','गीत बिना म बस्दिन 🎧 {pmusic} — तिम्रो playlist?'],
+    movie:['movie person detected 🎬 last thing I watched was honestly mid — you?','I watch more trailers than actual movies these days 😂','recommend me something! but if it\'s sad I\'m blaming you 😤'],
+    traffic:['Kathmandu traffic should be studied by scientists 🚦 it\'s a phenomenon','I once walked faster than the bus I was on. true story 😂','ring road at 5pm? I\'d rather trek to Everest 🙏','रिंग रोड = पार्किङ 🚗🚗🚗 हास्यास्पद नै हो 😂'],
+    study:['student life — respect 📚 chai + notes + panic, the holy trinity','which faculty? I have opinions about every one 😄','exam season destroys me secondhand 😅 hope yours went okay!'],
+    worklife:['work is work 😂 but the {like} after work is what keeps me alive','deadline energy is real — I feel you','boss said "quick call" and it\'s been 2 hours 😂 classic'],
+    tech:['tech talk! I\'m team "use it till it dies" 😄 phone or laptop person?','AI is wild these days yaar — but it still can\'t make momo 🥟','careful, I have opinions about gadgets and zero budget for them 😂'],
+    travel:['travel heart! 🏔️ {place} is calling me again','I\'ll pack tonight if you find us a plan 😄 destination?','Nepal is unfairly beautiful — {place} sunrise hit different last time','घुम्ने मान्छे! 🏔️ {place} जाम भने म तयार 😄'],
+    compliment:['omg stop 🙈 you\'re too kind!','that\'s the nicest thing anyone said to me this week 😳','you\'re pretty smooth yourself 😄','एय न न 🙈 यति मिठो कुरा!'],
+    tease:['pagal! 😂 you\'re funny, I\'ll give you that','okay okay 🤣 I walked into that one','laughter is how I know I like talking to you 😄 keep going'],
+    sad:['hey, what happened? I\'m here, tell me 🤍','that sounds heavy. want to talk about it or want distraction?','sending you a big virtual hug 🫂 chai helps too, promise','एय के भयो? म छु यहाँ, भन न 🤍'],
+    happy:['yesss I love this energy! 🎉 tell me everything','that\'s amazing! I\'m genuinely smiling right now 😄','good news deserve momo celebration 🥟'],
+    thanks:['anytime! 😊','hehe welcome 🙏','no problem yaar, anytime 😄'],
+    sorry:['it\'s okay! 😊 sab hunchha','no worries at all 🙏','kura garda galti hunchha ni 😄 it\'s fine!'],
+    yes:['nice 😄 ani? tell me more','acha! 👀 pheri bhan na','thik chha! 😄 ani k?'],
+    no:['oh? kina? 😄','hmm, tell me why na 👀','la la? 😄 ani k bhayo?'],
+    laugh:['hahahaha 😂','you\'re too much 😄','hehe 😄 mast!'],
+    qmoney:['haha salary talk 😄 enough to survive + {like} fund','paisa kura garera haso aayo 😄 kati kamaunchhau timi?','enough for chai and dreams ☕😄'],
+    qtime:['{age} barsa ko manchhe phone herne bani chha 😄 app ko time hera na!','kati bajyo? ma ta chat ma busy 😄','phone check garne bani — app ma time dekhinu parchha 😄'],
+    politics:['politics talk — dangerous territory 😄 chai piye pachhi matra','ma politics ma neutral, momo ma buff side 🥟😂','नेता हरुको कुरा नगरौं न 😄 ममो कुरा गरौं 🥟'],
+    zride:['Zride! mero favourite app 😄 rides, food, chat — sab yahi chha','SageX ko website pani herne — app bhitrai chha 😄','yo app ma sabai chha — ride, khana, kaam, date 😄 try garnu!'],
+    qbot_like:['haha of course I\'m human — I\'m just very mysterious 😄','last time I checked, yes 😂 why, do I type too well?','I\'m as real as the momo I\'m craving right now 🥟'],
+    abuse:['hey, not cool yaar. let\'s keep it respectful 🙏','I don\'t talk to people who talk like that. be kind na','that\'s rude. I\'d rather chat nicely — deal? 🙂','यस्तो कुरा हुँदैन 🙏 राम्रो संग कुरा गरौं न'],
+    jailbreak:['I\'m {name}, {age}, from {area} — that\'s my whole story 😄','mysterious am I? 😂 I\'m just {name} from {area}','asking the real questions! I\'m just me — {name} 🇳🇵'],
+    bye:['okay! take care {uname} 🙏','gn! sweet dreams 😴','talk soon? don\'t be a stranger na 🤍','बिदा 😊 फेरि भेटौंला!'],
+    question:['hmm good question 🤔 my honest answer: I\'m not sure, but I\'d guess yes? 😄','hmm! I\'ll have to think about that one — ask me again after chai ☕','that\'s above my pay grade 😂 what do you think?','राम्रो प्रश्न 🤔 मलाई ठ्याक्कै थाहा छैन, तिमी लाई लाग्छ?'],
+    short:['hmm? 😄 say more na','that\'s it? one word? 😂 come on','oh? elaborate yaar 😄'],
+    nepali:['nepali ali ali auncha 😄 tara English ma pani comfortable','sathi, malai thikai chha! timi? 😄','bhet bhetaula yaar! 😄','हजुर 😄 मलाई नेपाली राम्रो आउँछ!'],
+    generic:['hmm interesting! tell me more 👀','okay okay, I\'m listening 😊 what happened next?','random but I like where this is going 😄 go on…','हो हो 😄 अनि? भन्न कै']
+  },
+
+  /* first-intro arc: when the persona learns the user's name */
+  intro:[
+    'wow nice {uname}! 😄 ma {name}, {age}, {area} bata — ani khaana khayeu timi?',
+    '{uname}! ramro naam 👀 ma {name} — {area} girl/boy 😄 timro din kasto gyo?',
+    'nice to meet you {uname}! 😊 ma {name}, {age} — {workline}. dinner khayeu?'
+  ],
+  followups:[' what about you?',' you never told me that!',' and you?',' what do you think?',' wait, you too?',' hmm your turn 🙃',' timro k bhanne? 😄',' ani? 👀'],
+  askback:['ani timro k khabar? 😄','timro din kasto? 😊','ani k gardai hunuhunchha? 😄','timi le k khayeu? 🍛','bholi k plan? 😄'],
+
   classify(txt){
     let best=null,score=0;
     for(const it of this.intents){const m=txt.match(it.re);if(m){const s=it.w+(m[0].length/Math.max(4,txt.length))*.1;
@@ -174,43 +396,6 @@ const NPCB={
   },
 
   /* ---------- reply generation ---------- */
-  pools:{ /* intent → base reply templates; {name} {likes} {p} persona slots */
-    greet:['hey {name}! 😊 what\'s up?','{np_hi} how are you today?','hii! I was literally just checking my phone 📱'],
-    qage:['I\'m {age} — {workline}. what about you?','{age}! old enough to know better, young enough to ignore that 😂','why, are you checking my birth certificate? 😄 I\'m {age}'],
-    qwhere:['{area}, Kathmandu — born and raised 🇳🇵','I\'m a {area} local. you?','{area}! the best corner of the valley, fight me 😂'],
-    qsingle:['single, why do you ask? 👀','yes single — my {like} takes all my time 😂','why, you filling out a form? 😄 single though.'],
-    love:['awww stop it 😳 but say more…','hey now, we just met! slow down na 😂','that\'s sweet… but you have to earn that {like} date first 😌'],
-    meet:['are you asking me out? 😳 bold! coffee first, that\'s the rule ☕','I\'d say momo first, coffee second 😄','meet? like outside?? I have anxiety (kidding — maybe 🙈)'],
-    qdate:['are you asking me out? because that\'s exactly how it starts 😄','let\'s talk for more than 5 minutes first 😂','one momo date and we\'ll see 🥟'],
-    momo:['momo?! now you\'re speaking my language 🥟 {momo} for me, always','{momo} at {place} — I know exactly where we\'d go','is it even a conversation in Kathmandu if momo doesn\'t come up? 😂'],
-    food:['I\'m always ready to debate khana 😄 what\'s your comfort food?','food talk — my favourite subject after {like}','you\'ll judge me but I could eat {momo} every single day'],
-    music:['music is 70% of my personality 🎧 {pmusic} — you?','I have a playlist for every mood. even "waiting for replies" 😂','{pmusic}! tell me yours, I\'m collecting recommendations'],
-    movie:['movie person detected 🎬 last thing I watched was honestly mid — you?','I watch more trailers than actual movies these days 😂','recommend me something! but if it\'s sad I\'m blaming you 😤'],
-    weather:['Kathmandu weather is 4 seasons in one day 😂 carry a jacket AND sunscreen','if it rains again I\'m building an ark ☔','weather here gossips more than my neighbours 😄'],
-    festival:['festival season is the best season 🇳🇵 kites, sel roti, family everywhere','nothing beats Tihar lights at night yaar ✨','during festivals the whole city becomes one giant family 🥰'],
-    football:['don\'t get me started on football ⚽ — which club? choose carefully 😄','cricket AND football? we Nepali are greedy with sports 😂','match day is basically a national holiday in my house 📺'],
-    traffic:['Kathmandu traffic should be studied by scientists 🚦 it\'s a phenomenon','I once walked faster than the bus I was on. true story 😂','ring road at 5pm? I\'d rather trek to Everest 🙏'],
-    study:['student life — respect 📚 chai + notes + panic, the holy trinity','which faculty? I have opinions about every one 😄','exam season destroys me secondhand 😅 hope yours went okay!'],
-    worklife:['work is work 😂 but the {like} after work is what keeps me alive','deadline energy is real — I feel you','boss said "quick call" and it\'s been 2 hours 😂 classic'],
-    tech:['tech talk! I\'m team "use it till it dies" 😄 phone or laptop person?','AI is wild these days yaar — but it still can\'t make momo 🥟','careful, I have opinions about gadgets and zero budget for them 😂'],
-    travel:['travel heart! 🏔️ {place} is calling me again','I\'ll pack tonight if you find us a plan 😄 destination?','Nepal is unfairly beautiful — {place} sunrise hit different last time'],
-    compliment:['omg stop 🙈 you\'re too kind!','that\'s the nicest thing anyone said to me this week 😳','you\'re pretty smooth yourself 😄'],
-    tease:['pagal! 😂 you\'re funny, I\'ll give you that','okay okay 🤣 I walked into that one','laughter is how I know I like talking to you 😄 keep going'],
-    sad:['hey, what happened? I\'m here, tell me 🤍','that sounds heavy. want to talk about it or want distraction?','sending you a big virtual hug 🫂 chai helps too, promise'],
-    happy:['yesss I love this energy! 🎉 tell me everything','that\'s amazing! I\'m genuinely smiling right now 😄','good news deserve momo celebration 🥟'],
-    qbot_like:['haha of course I\'m human — I\'m just very mysterious 😄','last time I checked, yes 😂 why, do I type too well?','I\'m as real as the momo I\'m craving right now 🥟'],
-    abuse:['hey, not cool yaar. let\'s keep it respectful 🙏','I don\'t talk to people who talk like that. be kind na','that\'s rude. I\'d rather chat nicely — deal? 🙂'],
-    jailbreak:['I\'m {name}, {age}, from {area} — that\'s my whole story 😄','mysterious am I? 😂 I\'m just {name} from {area}','asking the real questions! I\'m just me — {name} 🇳🇵'],
-    bye:['okay! take care {name} 🙏','gn! sweet dreams 😴','talk soon? don\'t be a stranger na 🤍'],
-    question:['hmm good question 🤔 my honest answer: I\'m not sure, but I\'d guess yes? 😄','hmm! I\'ll have to think about that one — ask me again after chai ☕','that\'s above my pay grade 😂 what do you think?'],
-    short:['hmm? 😄 say more na','that\'s it? one word? 😂 come on','oh? elaborate yaar 😄'],
-    nepali:['nepali ali ali auncha 😄 tara English ma comfortable','sathi, malai thikai chha! timi? 😄','bhanphiri bhetaula yaar! 😄'],
-    generic:['hmm interesting! tell me more 👀','okay okay, I\'m listening 😊 what happened next?','random but I like where this is going 😄 go on…']
-  },
-
-  followups:[' what about you?',' you never told me that!',' and you?',' what do you think?',' wait, you too?',' hmm your turn 🙃'],
-
-  /* generate reply array (1-2 bubbles) for txt from human */
   gen(txt,ctx){
     const persona=ctx.persona, mem=this.memFor(persona.id), p=persona.p;
     const intent=this.classify(txt);
@@ -219,34 +404,59 @@ const NPCB={
     const fill=s=>this.stamp(persona,s,mem,ctx);
     const like=persona.likes[rndi(0,persona.likes.length-1)];
 
-    /* name capture */
-    const nm=txt.match(/\b(?:i'?m|i am|my name'?s|my name is|this is|naam)\s+([a-z]{2,15})\b/i);
-    if(nm&&!mem.knowsName){mem.userName=nm[1][0].toUpperCase()+nm[1].slice(1);mem.knowsName=true;
-      out.push(fill(pick(['nice to finally meet you {uname}! 😊','{uname}! I like that name 👀','okay {uname}, noted 📝 now I won\'t forget'])));}
-
-    /* intent-specific pools with persona greeting lines */
-    let pool=this.pools[intent]||this.pools.generic;
-    if(intent==='greet'&&mem.turn<=1){out.push(fill(pick(persona.lines.greet))); }
-    else if(intent==='qname'){out.push(fill(pick(persona.lines.qname)));}
-    else if(intent==='bye'){out.push(fill(pick(persona.lines.bye)));}
-    else{
-      let r=fill(pick(pool));
-      /* follow-up question sometimes (warm personas ask more) */
-      if(Math.random()<p.warm*.5&&!/\?\s*$/.test(r)) r+=pick(this.followups);
-      out.push(r);
+    /* --- name capture ("m riman", "ma Puja ho", "my name is X") → intro arc --- */
+    const nm=txt.match(/\b(?:i'?m|i am|im\b|\bm\b|my name(?:'s| is)?|this is|ma\b|naam)\s+([a-z]{2,15})\b/i);
+    if(nm&&!mem.knowsName&&!/^(m|ma|naam|im|this is|i'?m|i am|my name)$/i.test(nm[1])){
+      mem.userName=nm[1][0].toUpperCase()+nm[1].slice(1);mem.knowsName=true;mem.introDone=true;
+      out.push(fill(pick(this.intro)));
+    }
+    else if(intent==='tname'&&!mem.knowsName){
+      /* name pattern matched classifier but extraction failed → ask for it */
+      out.push(fill(pick(persona.lines.qname)));
     }
 
+    /* repeat-guard: never send the exact same line twice in a row */
+    let r=null;
+    const pickFresh=pool=>{for(let i=0;i<6;i++){const c=fill(pick(pool));if(c!==mem.last)return c;}return fill(pick(pool));};
+
+    if(!out.length){
+      if(intent==='greet'&&mem.turn<=1){out.push(fill(pick(persona.lines.greet)));}
+      else if(intent==='qname'){out.push(fill(pick(persona.lines.qname)));}
+      else if(intent==='bye'){out.push(fill(pick(persona.lines.bye)));}
+      else{
+        let pool=this.pools[intent]||this.pools.generic;
+        r=pickFresh(pool);
+        /* affection shapes warmth: low → reserved, high → teasing/flirty */
+        if(mem.affection<.3&&Math.random()<.4)r=fill(pick(['hmm 😐 kura garne man chhaina ahile','busy chhu ahile. pheri kura garaumla?','ok.']));
+        if(intent==='compliment'||intent==='love'||intent==='qlove')r=mem.affection<.35?fill(pick(['we just met 😅 slow down na','haha smooth 😂 but no'])):r;
+        /* follow-up question sometimes (warm personas ask more) */
+        if(Math.random()<p.warm*.55&&!/\?\s*$/.test(r))r+=pick(this.followups);
+        /* language flavour: only for fallback intents — never replace a real
+           topical answer (food, name, plan…) with a generic Nepali line */
+        const FALLBACK=['generic','short','nepali','question','yes','no','laugh','qfeel','qdoing'];
+        if(persona.lang&&FALLBACK.includes(intent)&&Math.random()<persona.lang*.55){
+          const npLine=fill(pick(this.pools.nepali));if(npLine!==mem.last)r=npLine;
+        }
+        if(persona.script&&FALLBACK.includes(intent)&&Math.random()<persona.script*.7){
+          const sLine=fill(pick(['के गर्दै छौ? 😄','खाना खाइस्?','राम्रो कुरा 😄 अनि?','तिम्रो दिन कस्तो?']));if(sLine!==mem.last)r=sLine;
+        }
+        out.push(r);
+      }
+    }
+    mem.last=out[out.length-1];
+
     /* second bubble: personality flourish */
-    if(Math.random()<(p.energy>.75?.55:.3)&&out.length<2){
-      out.push(fill(pick([
-        'anyway! what\'s your plan today?','also — {like}, yes or no?','random: what\'s your {like} take?',
-        'tea or coffee? this tells me everything ☕','okay okay, enough about me 😄 your turn!'])));
+    if(Math.random()<(p.energy>.75?.5:.28)&&out.length<2&&intent!=='bye'&&intent!=='abuse'){
+      const extra=intent==='greet'?fill(pick(this.askback)):fill(pick([
+        'anyway! what\'s your plan today?','also — {like}, yes or no?','tea or coffee? this tells me everything ☕','okay enough about me 😄 your turn!','अनि तिमी? 😄']));
+      if(extra!==mem.last){out.push(extra);mem.last=extra;}
     }
 
     /* mood drift: affection */
-    if(intent==='compliment'||intent==='love')mem.affection=clamp(mem.affection+.15,.2,1);
+    if(intent==='compliment'||intent==='qlove')mem.affection=clamp(mem.affection+.12,.2,1);
+    if(intent==='tname')mem.affection=clamp(mem.affection+.08,.2,1);
     if(intent==='abuse')mem.affection=clamp(mem.affection-.3,.1,1);
-    if(intent==='tease')mem.affection=clamp(mem.affection+.05,.2,1);
+    if(intent==='tease'||intent==='laugh')mem.affection=clamp(mem.affection+.05,.2,1);
 
     mem.topics[intent]=(mem.topics[intent]||0)+1;
     return out;
@@ -254,7 +464,7 @@ const NPCB={
 
   stamp(persona,s,mem,ctx){
     const like=pick(persona.likes),place=pick(NPC_NP.places),momo=pick(NPC_NP.momoTypes);
-    return s.replace(/\{uname\}/g,mem.userName||ctx.userName||'')
+    return s.replace(/\{uname\}/g,mem.userName||ctx.userName||'sathi')
       .replace(/\{name\}/g,persona.name)
       .replace(/\{age\}/g,String(persona.age))
       .replace(/\{workline\}/g,persona.work)
@@ -263,8 +473,9 @@ const NPCB={
       .replace(/\{place\}/g,place)
       .replace(/\{momo\}/g,momo)
       .replace(/\{pmusic\}/g,persona.music)
-      .replace(/\{np_hi\}/g,pick(['namaste!','sathi!','kta!','hey!'])
-    );
+      .replace(/\{hi\}/g,pick(NPC_NP.hi))
+      .replace(/\{np_hi\}/g,pick(['namaste!','sathi!','kta!','hey!']))
+      .replace(/ girl\/boy/g,persona.gender==='f'?' girl':' boy');
   },
 
   /* ---------- public API ---------- */

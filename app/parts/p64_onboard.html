@@ -193,7 +193,7 @@ const GALAXY={
     /* ---------- 8. About version + BRAIN verbs ---------- */
     const _vi=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){const arr=_vi(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.6.0 • account galaxy edition • Kathmandu';});return arr;};
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.7.0 • soul engine edition • Kathmandu';});return arr;};
     try{
       const _bi=BRAIN.intents.bind(BRAIN);
       BRAIN.intents=function(){const a=_bi();
@@ -283,6 +283,10 @@ const GALAXY={
 
   /* ---------- welcome experiences after entering a world ---------- */
   welcome(kind){
+    /* show each world's welcome once ever — not on every boot resume */
+    const key='_welc_'+kind;
+    if(DB[key])return;
+    DB[key]=true;saveDB();
     const W={
       master:{t:'👑 Master account activated',b:'Every module is unlocked — rides, work, business, emergency, entertainment, AI and the Infinity Lab. Switch roles anytime from the ☰ menu; your wallet, history and data stay shared.',
         go:[['Open Infinity Lab',()=>INF.open()],['Explore home',()=>UI.closeDialog()]]},

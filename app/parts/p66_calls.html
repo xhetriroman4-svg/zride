@@ -1,0 +1,299 @@
+<!-- ===== PART 66 — v4.7.0: SOUL CALLS — voice call, video call & screen share
+     that feel real with NPC chats. Zero API: WebAudio beeps + animated "camera"
+     + subtitle speech engine. Real 1:1 WebRTC (VIDEO module) still used for
+     human city users; NPC calls are honest simulated demo calls. ============== -->
+<style>
+/* ---------- call overlay shell ---------- */
+.ncall{position:fixed;inset:0;z-index:400;display:none;flex-direction:column;align-items:center;
+  background:radial-gradient(120% 90% at 50% 0%,#241a4d 0%,#141126 55%,#0b0a12 100%);color:#fff}
+.ncall.on{display:flex;animation:nIn .3s ease}
+@keyframes nIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.ncall .nc-status{margin-top:64px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.6);font-weight:700}
+.ncall .nc-name{font-size:26px;font-weight:900;margin-top:10px}
+.ncall .nc-sub{font-size:12px;color:rgba(255,255,255,.55);margin-top:4px}
+.nc-av{width:132px;height:132px;border-radius:44px;display:flex;align-items:center;justify-content:center;font-size:64px;margin-top:38px;
+  background:linear-gradient(150deg,#7B5CFF,#FF6B9D);box-shadow:0 30px 70px -18px rgba(123,92,255,.75);position:relative}
+.ncall.ringing .nc-av{animation:nRing 1.1s ease-in-out infinite}
+@keyframes nRing{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.05) rotate(-2deg)}75%{transform:scale(1.05) rotate(2deg)}}
+.nc-av .nc-ring{position:absolute;inset:-14px;border-radius:52px;border:2px solid rgba(255,255,255,.35);animation:nRipple 1.6s ease-out infinite}
+@keyframes nRipple{from{transform:scale(.92);opacity:.9}to{transform:scale(1.25);opacity:0}}
+/* voice waveform */
+.nc-wave{display:flex;gap:5px;align-items:flex-end;height:44px;margin-top:30px;opacity:.25;transition:opacity .3s}
+.nc-wave.live{opacity:1}
+.nc-wave i{width:5px;border-radius:3px;background:linear-gradient(180deg,#FFC24B,#FF6B9D);height:8px}
+.nc-wave.live i{animation:nBar .7s ease-in-out infinite}
+@keyframes nBar{0%,100%{height:10px}50%{height:40px}}
+/* subtitle bubble (what the caller "says") */
+.nc-say{max-width:330px;min-height:56px;margin-top:18px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(8px);border-radius:20px;padding:13px 17px;font-size:14.5px;line-height:1.5;text-align:center;animation:wIn .35s ease}
+.nc-timer{font-size:15px;font-weight:800;margin-top:14px;color:rgba(255,255,255,.85);letter-spacing:1px}
+/* video "camera" stage */
+.nc-cam{width:min(86vw,340px);height:min(58vh,430px);border-radius:30px;margin-top:30px;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,hsl(var(--hue,320) 70% 45%),hsl(calc(var(--hue,320) + 50) 65% 30%));
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.16)}
+.nc-cam .nc-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;
+  filter:drop-shadow(0 12px 30px rgba(0,0,0,.35));animation:nFace 7s ease-in-out infinite}
+@keyframes nFace{0%,88%,100%{transform:translateY(0) scale(1)}92%{transform:translateY(-7px) scale(1.03)}96%{transform:translateY(-3px) scale(1.01)}}
+.nc-cam .nc-track{position:absolute;width:86px;height:86px;border:2.5px solid rgba(255,255,255,.5);border-radius:24px;
+  left:50%;top:44%;transform:translate(-50%,-50%);animation:nTrack 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes nTrack{0%,100%{left:50%;top:44%}30%{left:52%;top:42%}60%{left:48%;top:46%}}
+.nc-cam .nc-q{position:absolute;top:12px;left:14px;font-size:10px;font-weight:800;background:rgba(0,0,0,.4);padding:4px 9px;border-radius:10px;letter-spacing:.5px}
+.nc-cam .nc-live{position:absolute;top:12px;right:14px;font-size:10px;font-weight:900;background:rgba(229,72,77,.85);padding:4px 9px;border-radius:10px;display:flex;gap:5px;align-items:center}
+.nc-cam .nc-live::before{content:'';width:6px;height:6px;border-radius:50%;background:#fff;animation:klPulse 1.2s infinite}
+/* screen-share stage */
+.nc-share{width:min(88vw,350px);height:min(52vh,380px);border-radius:22px;margin-top:26px;position:relative;overflow:hidden;
+  background:linear-gradient(165deg,#101728,#0a0e18);border:1px solid rgba(255,255,255,.14);box-shadow:0 26px 60px -18px rgba(0,0,0,.6)}
+.nc-share .ns-bar{position:absolute;top:0;left:0;right:0;background:rgba(255,255,255,.08);padding:9px 14px;font-size:11px;font-weight:800;display:flex;gap:8px;align-items:center}
+.ns-feed{position:absolute;top:38px;bottom:0;left:0;right:0;overflow:hidden}
+.ns-post{margin:10px 12px;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.5;animation:nFeedIn .5s ease}
+@keyframes nFeedIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ns-post b{font-size:12.5px}
+.ns-post p{color:rgba(255,255,255,.6);font-size:11px;margin-top:3px}
+/* controls */
+.nc-ctl{display:flex;gap:18px;margin-top:auto;margin-bottom:58px;align-items:center}
+.ncbtn{width:62px;height:62px;border-radius:50%;border:0;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:rgba(255,255,255,.12);color:#fff;transition:transform .15s,background .2s}
+.ncbtn:active{transform:scale(.9)}
+.ncbtn.off{background:rgba(255,255,255,.25);opacity:.55}
+.ncbtn.end{width:72px;height:72px;background:linear-gradient(150deg,#E5484D,#B02B30);box-shadow:0 14px 34px -8px rgba(229,72,77,.7)}
+.ncbtn.pick{width:78px;height:78px;background:linear-gradient(150deg,#0AA863,#0CDAD5);box-shadow:0 14px 34px -8px rgba(16,218,150,.6);animation:nRing 1.2s infinite}
+.nc-filters{display:flex;gap:10px;margin-top:16px}
+.nc-filters button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:11.5px;font-weight:700;
+  padding:8px 14px;border-radius:99px;cursor:pointer}
+.nc-filters button.on{background:linear-gradient(90deg,#7B5CFF,#FF6B9D);border-color:transparent}
+.nc-hint{font-size:10.5px;color:rgba(255,255,255,.4);margin-bottom:16px}
+.nc-share-banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(13,218,150,.9);color:#062d1f;
+  font-size:11px;font-weight:900;padding:6px 14px;border-radius:99px;z-index:5;display:flex;gap:7px;align-items:center}
+</style>
+
+<!-- ===== NPC CALL OVERLAY (voice + video + share) ===== -->
+<div class="ncall" id="npcCall">
+  <div class="nc-share-banner" id="ncShareBanner" style="display:none">🖥️ You are sharing your screen — live</div>
+  <div class="nc-status" id="ncStatus">Calling…</div>
+  <div class="nc-name" id="ncName">—</div>
+  <div class="nc-sub" id="ncSub">end-to-end demo call</div>
+  <div class="nc-cam" id="ncCam" style="display:none">
+    <div class="nc-face" id="ncFace">👧</div>
+    <div class="nc-track"></div>
+    <div class="nc-q">HD • 720p</div>
+    <div class="nc-live">LIVE</div>
+  </div>
+  <div class="nc-share" id="ncShare" style="display:none">
+    <div class="ns-bar">🟢 Screen share • Zride app</div>
+    <div class="ns-feed" id="nsFeed"></div>
+  </div>
+  <div class="nc-av" id="ncAv"><div class="nc-ring"></div><span id="ncAvatar">👧</span></div>
+  <div class="nc-wave" id="ncWave"></div>
+  <div class="nc-say" id="ncSay">…</div>
+  <div class="nc-timer" id="ncTimer">00:00</div>
+  <div class="nc-filters" id="ncFilters" style="display:none">
+    <button class="on" data-f="none">Natural</button><button data-f="warm">🌤 Warm</button>
+    <button data-f="bw">🖤 B&amp;W</button><button data-f="party">🎉 Party</button>
+  </div>
+  <div class="nc-ctl">
+    <button class="ncbtn" id="ncMute" title="mute">🎙️</button>
+    <button class="ncbtn" id="ncShareBtn" title="share screen">🖥️</button>
+    <button class="ncbtn end" id="ncEnd">📵</button>
+    <button class="ncbtn" id="ncCamBtn" title="flip camera">🔄</button>
+  </div>
+  <div class="nc-hint">Simulated demo call — NPC replies are on-device, no network</div>
+</div>
+
+<script>
+/* ============================================================
+   CALL — simulated voice / video / screen-share with personas
+   ============================================================ */
+const CALL={
+  on:false,mode:null,t0:0,timer:null,speakTimer:null,shareTimer:null,muted:false,camFlipped:false,
+  persona:null,peerId:null,
+
+  tone(freq,dur,delay){ /* soft WebAudio beep — works on Android WebView after first touch */
+    try{const c=SND.ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();
+      o.type='sine';o.frequency.value=freq;g.gain.value=.001;
+      o.connect(g);g.connect(c.destination);
+      const t=c.currentTime+(delay||0);
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o.start(t);o.stop(t+dur+.05);}catch(e){}
+  },
+  ringTone(){if(!this.on)return;this.tone(440,.14,0);this.tone(480,.14,.18);this._ring=setTimeout(()=>this.ringTone(),2400);},
+  wave(build){
+    const w=$('ncWave');w.innerHTML='';
+    for(let i=0;i<18;i++){const b=document.createElement('i');b.style.animationDelay=(i*.07)+'s';
+      b.style.animationDuration=(rnd(.5,.9))+'s';w.appendChild(b);}
+    w.classList.toggle('live',!!build);
+  },
+  fmt(s){return [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');},
+
+  /* ---------- entry points ---------- */
+  voice(persona){this.start(persona,'voice');},
+  video(persona){this.start(persona,'video');},
+  start(persona,mode){
+    if(this.on)this.hangup();
+    this.on=true;this.mode=mode;this.persona=persona;this.muted=false;this.camFlipped=false;
+    const w=$('npcCall');w.classList.add('on','ringing');w.classList.remove('picked');
+    $('ncName').textContent=(persona.avatar||'🙂')+' '+persona.name;
+    $('ncSub').textContent=mode==='video'?'video call • demo line':'voice call • demo line';
+    $('ncAvatar').textContent=persona.avatar||'🙂';
+    $('ncStatus').textContent=mode==='video'?'Video calling…':'Calling…';
+    $('ncCam').style.display=mode==='video'?'':'none';
+    $('ncCam').style.setProperty('--hue',persona.hue||320);
+    $('ncFace').textContent=persona.avatar||'👧';
+    $('ncFilters').style.display=mode==='video'?'flex':'none';
+    $('ncShare').style.display='none';$('ncShareBanner').style.display='none';
+    $('ncAv').style.display=mode==='video'?'none':'';
+    $('ncSay').textContent='…';$('ncTimer').textContent='00:00';
+    $('ncMute').classList.remove('off');$('ncCamBtn').style.display=mode==='video'?'':'none';
+    this.wave(false);
+    this.ringTone();
+    /* pick up after 1.6–3.4s like a real person */
+    setTimeout(()=>{if(this.on&&this.mode===mode)this.pickup();},rnd(1600,3400));
+  },
+  pickup(){
+    clearTimeout(this._ring);
+    $('npcCall').classList.remove('ringing');
+    $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
+    SND.done&&SND.done();this.tone(880,.12,0);this.tone(988,.12,.14);
+    this.t0=Date.now();
+    this.timer=setInterval(()=>{$('ncTimer').textContent=this.fmt(Math.floor((Date.now()-this.t0)/1000));},1000);
+    this.wave(true);
+    this.speak();
+    /* NPC asks things during the call, like a real friend */
+    this.speakTimer=setInterval(()=>this.speak(),rnd(6500,11000));
+  },
+  speak(){
+    if(!this.on||this.muted)return;
+    const p=this.persona,mem=NPCB.memFor(p.id);
+    const bank=[
+      ...p.lines.greet,...p.lines.self,
+      'timro awaj ramro sunincha 😄','eh! signal ali kam chha hola?','ma le sundai chhu, bola na 😄',
+      'khaana khayeu? ma ta khayera 🍛','aaja kasto din thiyo timro?','bholi phone garne plan chha? 😄',
+      'haha! ma pani testai chu 😂','{like} ko bare ma kura garaumla?','chiya khane bela bhayo ☕',
+      'ramro kura! 😄 ani?','फोन मा कुरा गर्दा रमाइलो लाग्छ 😄'
+    ];
+    const say=bank[rndi(0,bank.length-1)].replace(/\{like\}/g,pick(p.likes)).replace('{uname}',mem.userName||'sathi');
+    const el=$('ncSay');el.textContent=say;el.style.animation='none';void el.offsetWidth;el.style.animation='';
+    this.wave(true);
+    /* voice stops after ~2.5-4s → waveform idles */
+    clearTimeout(this._spk);this._spk=setTimeout(()=>this.wave(false),rnd(2500,4000));
+    this.tone(rndi(300,420),.1);this.tone(rndi(380,520),.1,.12);
+  },
+  /* ---------- screen share ---------- */
+  share(){
+    if(!$('ncShare').style.display||$('ncShare').style.display==='none'){
+      $('ncShare').style.display='';$('ncShareBanner').style.display='flex';
+      $('ncAv').style.display='none';$('ncCam').style.display='none';$('ncFilters').style.display='none';
+      this.feed();
+      this.speakTimer&&clearInterval(this.speakTimer);
+      this.speakTimer=setInterval(()=>{
+        const p=this.persona;
+        $('ncSay').textContent=pick(['ohh nice! yo k ho? 😄','screen ramro dekhinchha 👀','aaha! yo feature ta mero man parche 😍','wait wait, feri dekhau na 🙈','है! यो के हो? 😄']);
+        this.tone(rndi(300,420),.1);
+      },rnd(5000,9000));
+      UI.toast&&UI.toast('🖥️ Screen share started');
+    }else{
+      $('ncShare').style.display='none';$('ncShareBanner').style.display='none';
+      if(this.mode==='video'){$('ncCam').style.display='';$('ncFilters').style.display='flex';}
+      else $('ncAv').style.display='';
+      this.shareTimer&&clearInterval(this.shareTimer);
+    }
+  },
+  feed(){
+    const f=$('nsFeed');f.innerHTML='';
+    const posts=[
+      ['🛵 Delivery','Order #ZR-4291 • momo × 2, chiya • arriving 8 min'],
+      ['🚕 Ride','Economy • Thamel → Lagankhel • Rs. 210 • driver Kiran'],
+      ['💘 Dating','Aashika liked your profile — say hi!'],
+      ['🏔️ Kathmandu Live','23 locals online — mood: hype 🔥'],
+      ['🧾 Wallet','Top-up Rs. 500 • balance Rs. 1,240'],
+      ['🎮 Arcade','New high score: Momo Dash — 4,210 pts'],
+      ['🧪 Infinity Lab','Branch Explorer: 3 new paths mapped'],
+      ['🏠 Services','Plumber available near Baneshwor • NPR 450/hr']
+    ];
+    let i=0;
+    const push=()=>{if(!this.on)return;const [t,b]=posts[i%posts.length];i++;
+      f.insertAdjacentHTML('beforeend',`<div class="ns-post"><b>${t}</b><p>${b}</p></div>`);
+      if(f.children.length>6)f.removeChild(f.firstChild);
+      f.scrollTop=9e9;};
+    push();push();push();
+    this.shareTimer=setInterval(push,2200);
+  },
+  filter(f){
+    const cam=$('ncCam');const face=$('ncFace');
+    cam.style.filter={none:'',warm:'sepia(.35) saturate(1.3)',bw:'grayscale(1) contrast(1.1)',party:'hue-rotate(60deg) saturate(1.8) contrast(1.15)'}[f]||'';
+    $$('#ncFilters button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+    if(f==='party')UI.toast&&UI.toast('🎉 Party mode!');
+  },
+  flip(){
+    this.camFlipped=!this.camFlipped;
+    const face=$('ncFace');face.style.transform=this.camFlipped?'scaleX(-1)':'';
+    UI.toast&&UI.toast(this.camFlipped?'🔄 Front camera → back (demo)':'🔄 Back → front camera');
+    $('ncQ')&&($('ncQ').textContent=this.camFlipped?'Back cam • 1080p':'HD • 720p');
+  },
+  mute(){
+    this.muted=!this.muted;
+    $('ncMute').classList.toggle('off',this.muted);
+    if(this.muted){this.wave(false);$('ncSay').textContent='🎙️ muted';}
+    else this.speak();
+    UI.toast&&UI.toast(this.muted?'🎙️ Mic muted':'🎙️ Mic on');
+  },
+  hangup(){
+    if(!this.on)return;
+    const dur=this.fmt(Math.floor((Date.now()-this.t0)/1000));
+    clearInterval(this.timer);clearInterval(this.speakTimer);clearInterval(this.shareTimer);
+    clearTimeout(this._ring);clearTimeout(this._spk);
+    $('npcCall').classList.remove('on');this.wave(false);
+    this.on=false;this.mode=null;
+    /* log to the chat thread like a real call */
+    try{
+      const pid=this.persona&&this.persona.id;
+      const th=(DB.threads||[]).find(t=>t.pid===pid||t.id===pid||t.id==='npc-'+pid);
+      if(th){th.msgs.push({me:false,t:'📞 '+(dur==='00:00'?'Call rang — missed':('Call ended — '+dur)),ts:Date.now()});saveDB();}
+    }catch(e){}
+    UI.toast&&UI.toast('📵 Call ended — '+dur);
+  },
+  bind(){
+    $('ncEnd').onclick=()=>this.hangup();
+    $('ncMute').onclick=()=>this.mute();
+    $('ncShareBtn').onclick=()=>this.share();
+    $('ncCamBtn').onclick=()=>this.flip();
+    $$('#ncFilters button').forEach(b=>b.onclick=()=>this.filter(b.dataset.f));
+  },
+  init(){this.bind();}
+};
+
+/* ---------- wire calls into the DM chat header ---------- */
+document.addEventListener('DOMContentLoaded',()=>{
+  /* add a voice-call button next to 📹 in the chat header */
+  const head=document.querySelector('#scr-chat .shead');
+  if(head&&!$('chtVoice')){
+    const b=document.createElement('button');b.id='chtVoice';b.className='ibtn';b.style.background='var(--surface2)';
+    b.textContent='📞';b.title='Voice call';
+    const vid=$('chtVideo');vid&&head.insertBefore(b,vid);
+    b.onclick=()=>{
+      if(!CHAT.peer){UI.toast('Open a chat first','err');return;}
+      const p=NPC_PERSONAS.find(x=>x.id===(CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/,'')));
+      if(p)CALL.voice(p);
+      else UI.toast('Voice call works with your matches 💘');
+    };
+    /* video button: NPC threads → simulated camera; city users → real WebRTC */
+    if(vid){
+      const _open=CHAT.open.bind(CHAT);
+      CHAT.open=function(p){
+        _open(p);
+        /* original hides 📹 for NPC threads — v4.7 shows it: NPC video calls are simulated */
+        $('chtVideo').style.display=p.city?'none':'';
+      };
+    }
+  }
+});
+/* video button click: NPC → CALL.video, human peer → VIDEO.go */
+document.addEventListener('DOMContentLoaded',()=>{
+  const vid=$('chtVideo');if(!vid)return;
+  vid.addEventListener('click',()=>{
+    if(!CHAT.peer||CHAT.peer.city)return;
+    const p=NPC_PERSONAS.find(x=>x.id===(CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/,'')));
+    if(p)CALL.video(p);else VIDEO.go();
+  });
+});
+</script>

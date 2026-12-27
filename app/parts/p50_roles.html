@@ -61,6 +61,7 @@ const ROLES={
   async select(role,opts={}){
     if(!this.DEFS[role])role='rider';
     DB.role=role;DB.onboarded=true;
+    DB.onbVer=CFG.ONB_VER; /* version-stamp: future updates re-introduce the flow once */
     this.grantTile(role);
     saveDB();
     if(!opts.silent)UI.toast(this.DEFS[role].t+' mode — welcome! '+this.DEFS[role].ic);

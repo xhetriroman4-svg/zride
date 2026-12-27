@@ -262,7 +262,7 @@ const CHAT={
     $('chtSub').textContent=npcT?'matched • replies like a human':(p.city?'Kathmandu city room • live via MQTT':'nearby • tap 📹 for video');
     $('chtVideo').style.display=(p.city||npcT)?'none':'';
     const th=this.threads().find(t=>t.id===p.id);
-    if(!th){this.threads().unshift({id:p.id,name:p.name,emoji:p.emoji||'💬',msgs:[{me:false,t:'👋 Hey there!',ts:Date.now()}],unread:0});saveDB();}
+    if(!th){this.threads().unshift({id:p.id,pid:p.pid||null,isNPC:!!p.isNPC,city:p.city||null,name:p.name,emoji:p.emoji||'💬',msgs:[{me:false,t:'👋 Hey there!',ts:Date.now()}],unread:0});saveDB();}
     else th.unread=0;
     saveDB();
     UI.show('scr-chat');

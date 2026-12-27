@@ -1,0 +1,164 @@
+<!-- ===== PART 67 — v4.7.0: SOUL SYSTEMS — Life XP, Soul Threads (NPCs text you
+     first) & Twin AI (smart reply suggestions). All on-device, no API. ======= -->
+<style>
+/* ---------- Life XP chip on the home sheet ---------- */
+.xpchip{display:none;align-items:center;gap:6px;background:linear-gradient(90deg,#4BD2FF,#7B5CFF);color:#fff;
+  font-size:10.5px;font-weight:900;padding:5px 10px;border-radius:99px;box-shadow:0 8px 18px -6px rgba(75,210,255,.55)}
+.xpchip.on{display:inline-flex}
+/* ---------- XP level-up toast card ---------- */
+.xpPop{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:420;text-align:center;pointer-events:none;
+  animation:xpIn 2.8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes xpIn{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.08)}
+  20%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-26px)}}
+.xpPop .xpIc{font-size:44px;filter:drop-shadow(0 10px 24px rgba(255,194,75,.5))}
+.xpPop .xpTx{font-size:16px;font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(123,92,255,.8);margin-top:4px}
+/* ---------- Twin AI smart-reply strip ---------- */
+.twinStrip{display:none;gap:8px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none}
+.twinStrip::-webkit-scrollbar{display:none}
+.twinStrip.on{display:flex}
+.twinStrip .twin{flex:0 0 auto;border:1.5px solid var(--violet,#5B41D8);background:rgba(91,65,216,.08);color:var(--text);
+  font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:99px;cursor:pointer;animation:wIn .3s ease}
+.twinStrip .twin::before{content:'✨ ';}
+/* ---------- Soul Threads inbox banner ---------- */
+.soulBanner{margin:0 14px 10px;border-radius:18px;padding:12px 14px;display:flex;gap:11px;align-items:center;cursor:pointer;
+  background:linear-gradient(135deg,rgba(123,92,255,.14),rgba(255,107,157,.12));border:1px solid rgba(123,92,255,.3);animation:wIn .4s ease}
+.soulBanner .sbAv{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 40px}
+.soulBanner .grow h5{font-size:13px}
+.soulBanner .grow p{font-size:11px;color:var(--ink2,#5B6472);margin-top:2px}
+</style>
+
+<script>
+/* ============================================================
+   SOUL SYSTEMS (v4.7)
+   1. XP  — life points for everything you do; levels & titles
+   2. Soul Threads — matched NPCs text you FIRST, like real people
+   3. Twin AI — ✨ smart replies you can tap to send
+   ============================================================ */
+const SOUL={
+  /* ---------- 1. LIFE XP ---------- */
+  TITLES:[[0,'Newbie 🌱'],[80,'Explorer 🧭'],[220,'Local 🏙️'],[480,'Connector 🤝'],[900,'City Legend ⭐'],[1500,'Zride Star 💫']],
+  xp(){DB.xp=DB.xp||0;return DB.xp;},
+  level(x){x=x==null?this.xp():x;let li=0;this.TITLES.forEach((t,i)=>{if(x>=t[0])li=i;});return li;},
+  add(n,why){
+    const before=this.level();DB.xp=this.xp()+n;saveDB();this.chip();
+    if(this.level()>before){const t=this.TITLES[this.level()];
+      this.pop('🎉','Level up! '+t[1]);SND.done&&SND.done();
+      if(navigator.vibrate)navigator.vibrate(30);}
+    else if(why)UI.toast&&UI.toast('+'+n+' XP — '+why);
+  },
+  pop(ic,tx){
+    const old=document.querySelector('.xpPop');old&&old.remove();
+    const el=document.createElement('div');el.className='xpPop';
+    el.innerHTML=`<div class="xpIc">${ic}</div><div class="xpTx">${tx}</div>`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),2900);
+  },
+  chip(){
+    const hello=document.querySelector('#sh-home .hello');if(!hello)return;
+    let chip=$('xpChip');
+    if(!chip){chip=document.createElement('span');chip.id='xpChip';chip.className='xpchip';
+      chip.onclick=()=>DIALOGS.generic('⭐ Your life XP',
+        `<div class="center" style="padding:8px 0"><div style="font-size:44px">${this.TITLES[this.level()][1].split(' ').pop()}</div>
+         <h2 class="b" style="margin-top:6px">${this.TITLES[this.level()][1]}</h2>
+         <p class="small muted">${this.xp()} XP earned — chats, rides, orders, matches.<br>Next title at ${this.TITLES[Math.min(this.level()+1,this.TITLES.length-1)][0]} XP.</p></div>`);
+      hello.appendChild(chip);}
+    const t=this.TITLES[this.level()];
+    chip.textContent=`⭐ ${t[1].split(' ')[0]} ${t[1].match(/[^\s]+$/)[0]} • ${this.xp()} XP`;
+    chip.classList.add('on');
+  },
+
+  /* ---------- 2. SOUL THREADS — proactive NPC messages ---------- */
+  openers:{
+    f:['hey! aaja kasto bhayo din? 😊','remember me? 😄 testai kura garera yaad aayo','chiya piyera bhanda ramro kura raichey ☕ haha','momo khane man chha, timro suggestion? 🥟','heyy! online dekhe ra message garu bhaneko 😄','aaja Kathmandu Live ma ramro kura bhayo, sunnu parchha?'],
+    m:['yo bro! k chha? 😄','bhai ek kura soddhe — momo pasal ko best kata ho? 🥟','haha aaja ko jam dekhera ghar nai basye 😂','ramro sathi bhetau bhannu bhayo, hello 🙏','football herne bela bhayo ⚽ k chha?']
+  },
+  soulThread(){
+    /* pick an NPC thread the user has actually talked in */
+    const ths=(DB.threads||[]).filter(t=>t.isNPC&&t.msgs&&t.msgs.length>1);
+    if(!ths.length)return;
+    const th=pick(ths);
+    const persona=NPC_PERSONAS.find(p=>p.id===th.pid);
+    if(!persona||th.typing)return;
+    th.typing=true;CHAT.inbox&&CHAT.render&&0;
+    setTimeout(()=>{
+      th.typing=false;
+      const line=pick(this.openers[persona.gender==='f'?'f':'m']||this.openers.f);
+      th.msgs.push({me:false,t:line,ts:Date.now()});
+      th.unread=(th.unread||0)+1;th.last=Date.now();saveDB();
+      UI.toast&&UI.toast(persona.avatar+' '+persona.name+': '+line.slice(0,44)+'…');
+      SND.ping&&SND.ping();
+      if(typeof LIFEXPN==='undefined')this.banner(persona,line);
+    },rnd(2500,5000));
+  },
+  banner(persona,line){
+    /* floating "new soul message" card on the home sheet */
+    const host=document.querySelector('#sh-home .body');if(!host||$('soulBanner'))return;
+    const el=document.createElement('div');el.className='soulBanner';el.id='soulBanner';
+    el.innerHTML=`<div class="sbAv" style="background:${persona.bg||'linear-gradient(140deg,#FFA3C2,#C9B6FF)'}">${persona.avatar}</div>
+      <div class="grow"><h5 class="b">${persona.name} texted you</h5><p>${esc(line)}</p></div>
+      <span class="tiny b" style="color:var(--violet,#5B41D8)">OPEN →</span>`;
+    el.onclick=()=>{el.remove();DATE.openChat(persona);};
+    host.appendChild(el);
+  },
+  startThreads(){
+    /* first soul message 2–4 min after open, then every 4–9 min */
+    setTimeout(()=>{this.soulThread();
+      this._st=setInterval(()=>{if(!document.hidden&&Math.random()<.5)this.soulThread();},rnd(240000,540000));
+    },rnd(120000,240000));
+  },
+
+  /* ---------- 3. TWIN AI — smart reply suggestions ---------- */
+  TWIN:{
+    map:[
+      {re:/\?$/ ,say:['haha ekdum 😄','hajur! 😊','ma ni KTM bata ho 🇳🇵','momo best 🥟','thik chha timro? 😄','bholi bhetaula? ☕']},
+      {re:/khayeu|khayau|dinner|lunch|khana/i,say:['khayera! timi le? 🍛','momo khayera 🥟 ahile','ahile khana paryo 😄']},
+      {re:/namaste|hey|hi|k chha|kasto/i,say:['namaste 🙏 k chha?','heyy 😄 k gardai?','thik chha! timro?']},
+      {re:/single|maya|love|date/i,say:['hehe 😳 chai piye pachhi bhannchu ☕','momo date! 🥟😄','slow down na 😂']},
+      {re:/haha|😂|lol/i,say:['haha 😂','ekdum sacho 😄','timro hasai ramro 🤣']},
+      {re:/bye|gn|good night/i,say:['gn 🌙 sweet dreams','bye na! pheri kura garaula 😊','shubha raatri 🙏']}
+    ],
+    suggest(){
+      const th=(DB.threads||[]).find(t=>t.id===CHAT.peer.id);if(!th)return[];
+      const last=[...th.msgs].reverse().find(m=>!m.me&&!m.sys);if(!last)return[];
+      const t=last.t;
+      const hit=this.map.find(m=>m.re.test(t));
+      const pool=hit?hit.say:['hmm interesting 😄','acha! ani? 👀','sacho ho? 😄','tell me more na'];
+      return pool.sort(()=>Math.random()-.5).slice(0,3);
+    },
+    paint(){
+      const strip=$('twinStrip');if(!strip)return;
+      if(!CHAT.peer||!$('scr-chat').classList.contains('show')){strip.classList.remove('on');return;}
+      const s=this.suggest();if(!s.length){strip.classList.remove('on');return;}
+      strip.innerHTML=s.map(x=>`<button class="twin">${esc(x)}</button>`).join('');
+      strip.classList.add('on');
+      strip.querySelectorAll('.twin').forEach(b=>b.onclick=()=>{$('chtInput').value=b.textContent.replace('✨ ','');$('chtInput').focus();strip.classList.remove('on');SND.tick&&SND.tick();});
+    },
+    init(){
+      const sbody=document.querySelector('#scr-chat .sbody');if(!sbody||$('twinStrip'))return;
+      const strip=document.createElement('div');strip.className='twinStrip';strip.id='twinStrip';
+      const log=$('chtLog');
+      sbody.insertBefore(strip,log.nextSibling);
+      /* repaint suggestions whenever a new NPC bubble lands */
+      new MutationObserver(()=>this.paint()).observe(log,{childList:true});
+    }
+  },
+
+  /* ---------- boot ---------- */
+  init(){
+    /* XP chip on home + hooks */
+    const _dr=DASH.render.bind(DASH);DASH.render=function(){_dr();SOUL.chip();};
+    const _send=CHAT.send.bind(CHAT);
+    CHAT.send=function(text){_send(text);SOUL.add(2,'message sent');};
+    const _sel=ROLES.select.bind(ROLES);
+    ROLES.select=function(role){const r=_sel(role);return r;};
+    /* login xp once per day */
+    const today=new Date().toDateString();
+    if(DB._xpDay!==today){DB._xpDay=today;saveDB();setTimeout(()=>SOUL.add(5,'daily login'),4000);}
+    /* soul threads */
+    this.startThreads();
+    /* twin ai */
+    this.TWIN.init();
+    DASH.render();
+  }
+};
+document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{try{SOUL.init();}catch(e){}},600);});
+</script>

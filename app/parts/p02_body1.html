@@ -52,12 +52,14 @@
 
 <div id="stage"><div class="phone" id="phone">
 
-<!-- SPLASH -->
+<!-- SPLASH — magical intro (v4.7): aurora, orbit sparks, shimmer wordmark, skyline -->
 <div class="splash" id="splash">
-  <div class="logo"><svg class="ic"><use href="#i-bolt"/></svg></div>
+  <div class="magaur" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b><b></b><b></b><b></b><b></b></div>
+  <div class="logo"><svg class="ic"><use href="#i-bolt"/></svg><u class="orb o1"></u><u class="orb o2"></u></div>
   <h1>Z<b>ride</b></h1>
   <p>Kathmandu's super app — everything in one</p>
   <div class="bar"><i></i></div>
+  <div class="sky" aria-hidden="true"></div>
 </div>
 
 <div class="offline-banner" id="offlineBanner"><svg class="ic sm"><use href="#i-alert"/></svg><span>You're offline — using cached map data</span></div>
@@ -104,6 +106,9 @@
       <button class="wskip" id="wSkip">Skip intro</button>
     </div>
     <div id="authStep1" style="display:none">
+      <div id="authWelcomeBack" class="center" style="display:none;margin-bottom:14px">
+        <span class="tag on" style="font-size:12px">👋 Welcome back — your number is remembered. Just verify to log in.</span>
+      </div>
       <div class="center" style="margin-bottom:22px">
         <div style="width:74px;height:74px;border-radius:20px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(255,210,0,.35)"><svg class="ic" style="width:40px;height:40px;stroke:#14181D;stroke-width:2.4"><use href="#i-bolt"/></svg></div>
         <h1 style="font-size:25px">Create your account</h1>

@@ -124,6 +124,14 @@ const MAP={
 /* ---------- auth ---------- */
 const AUTH={
   phone:'',
+  /* returning user: prefill the number they verified before so "login" is 2 taps */
+  resume(){
+    if(!DB.phone)return;
+    const raw=DB.phone.replace('+977','').replace('+','').replace(/\D/g,'');
+    const inp=$('authPhone');if(inp&&!inp.value)inp.value=raw;
+    const h=$('authWelcomeBack');
+    if(h)h.style.display='block';
+  },
   init(){
     $('authSend').onclick=()=>{
       const v=$('authPhone').value.replace(/\D/g,'');

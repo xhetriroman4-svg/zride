@@ -7,6 +7,34 @@
 > (every feature by part), `docs/CODE_MAP.md` (file map + add-a-module recipe),
 > `docs/CONTINUE_PROMPT.md` (the copy-paste prompt for a brand-new chat).
 
+## v4.7.0 — Soul Engine edition (2026-12-27)
+**User-visible:** (1) **APK onboarding bug fixed** — the installed app used to skip the
+register/login/account flow and open the icon homepage directly because an upgrading
+device's old WebView localStorage still had `onboarded:true`. Onboarding is now
+**version-stamped** (`CFG.ONB_VER`, `DB.onbVer`): any install whose stamp differs from the
+build meets the full welcome→phone→galaxy flow exactly once; returning users get a
+"welcome back" chip with the number prefilled (2-tap login). Master welcome dialog shows
+once ever. (2) **Chat composer fixed everywhere** — `.btn{width:100%}` was crushing the
+message input to 0 px in DM chat / city feed / KTM Live; a global composer rule keeps the
+send button compact and the input growing, with a violet focus glow. (3) **Soul Engine v2**
+— 28 personas (14 girls / 14 boys), 51 intents, 250+ ready-made answers in English +
+romanized Nepali + Devanagari; understands "hey m riman from nepal" (name capture →
+persona intro arc that asks a follow-up like "khaana khayeu?"); "did u eat dinner?" gets a
+real food answer; repeat-guard + per-burst reply diversity + affection arc.
+(4) **KTM Live v2** — 16 topic threads, bot-to-bot reply chains, dedupe, "X +2 are
+typing…", **Mood Radar** chip, breathing member count, auto-reactions.
+(5) **Soul Calls** — voice call, video call and screen share with NPC chats (WebAudio
+tones, waveform, subtitles, camera stage with filters + face-tracking box, fake shared
+feed), 📞 button added next to 📹; real WebRTC (PeerJS) still used for human city users.
+(6) **Soul Systems** — **Life XP** (actions → XP → 6 titles, level-up pop, home chip),
+**Soul Threads** (matched NPCs text you first after a few minutes), **Twin AI** (✨ 3
+tappable smart-reply suggestions above the composer), **magical intro splash** (aurora,
+orbit sparks, shimmer wordmark, skyline).
+**Parts:** 67 (`p66_calls.html`, `p67_soul.html`). versionCode 17, versionName 4.7.0.
+Build checks now 143 ids (+`npcCall`,`ncEnd`,`ncMute`,`ncShareBtn`,`authWelcomeBack`).
+Test suite: `test_v47.sh` (12 sections) — ALL suites green (v47 + v46 + v45 + v44 + v43 +
+v4 + v42 + v35), zero console errors.
+
 ## v4.6.0 — Account Galaxy edition (2026-12-27)
 **User-visible:** the first-run experience is rebuilt as a full onboarding OS:
 **welcome carousel** (3 animated slides on an aurora backdrop, skip/continue) → **phone
@@ -28,7 +56,7 @@ break-even / rider earnings / customer spend, save + presets), **Context Capsule
 (hypothesis → result → verdict), **Knowledge Constellation** (SVG graph of your
 goals/decisions/notes/places — manual links only, honestly labelled). BRAIN verbs:
 "account type", "infinity/branch/radar/scenario". Esc closes the lab; NAVFIX registered.
-**Parts:** 65 (`p64_onboard.html`, `p65_infinity.html`). versionCode 16, versionName 4.6.0.
+**Parts (at v4.6):** 65 (`p64_onboard.html`, `p65_infinity.html`). versionCode 16, versionName 4.6.0.
 New ids in build checks: `authStep0`, `authRoles`, `galaxyDetail`, `scr-infinity`,
 `infTabs`, `infBody`, `infCount`, `wNext`, `wSkip`.
 Test suite: `test_v46.sh` (15 sections incl. full fresh-onboarding walk) — ALL suites
