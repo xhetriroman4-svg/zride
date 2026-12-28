@@ -1717,7 +1717,7 @@ input,textarea,select{font:inherit;color:inherit}
       <div class="lrow" id="setSwitchRole"><div class="lic yellow"><svg class="ic"><use href="#i-power"/></svg></div><div class="grow"><h4>Switch role</h4><p class="small muted">Rider, driver or worker — one account</p></div><svg class="ic sm muted"><use href="#i-chev"/></svg></div>
       <div class="lrow" id="setReset"><div class="lic"><svg class="ic" style="color:var(--red)"><use href="#i-refresh"/></svg></div><div class="grow"><h4>Reset app data</h4><p class="small muted">Clear rides, wallet and preferences</p></div></div>
     </div>
-    <p class="foot-note">Zride v4.4.0 • Kathmandu edition • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
+    <p class="foot-note">Zride v4.9.0 • everything edition • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
   </div>
 </section>
 
@@ -1840,7 +1840,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="dnav" id="drawerNav"></div>
     <div class="dfoot">
       <div class="switchrow" style="border:0"><div class="grow"><h4 class="small">Dark mode</h4></div><div class="toggle" id="tglDarkDrawer"><i></i></div></div>
-      <p class="tiny muted" style="padding:6px 2px">Zride v4.4.0 • Kathmandu • Maps © OpenStreetMap</p>
+      <p class="tiny muted" style="padding:6px 2px">Zride v4.9.0 • everything edition • Maps © OpenStreetMap</p>
     </div>
   </div>
 </div>
@@ -27031,7 +27031,7 @@ User: name ${esc(S.name||'friend')}, role ${(S.role||'rider')}, wallet Rs ${(DB.
 Currently on screen: ${this.screen()}. Recent activity: ${acts||'just opened'}.
 Reply in 1-3 short warm sentences, English with a little Nepali flavour (namaste, didi/dai, chha) ok.
 You can control the app by appending command tags: [[{"do":"open","mod":"date"}]] — use EXACTLY this JSON inside [[ ]].
-Commands available: open (mod one of: date,ktmlive,social,aistudio,sagex,discover,arcade,apps,fun,jobs,health,tools,browser,food,connect,citylife,wallet,profile,settings), back, drawer, theme, wallet {amount:number}, fx {mode:snow|fire|lightning|thunder|rain|storm|magic|meteor|explosion|fireworks|aurora|fireflies|stars|petals|bubbles|embers|confetti|off|auto}, close.
+Commands available: open (mod one of: date,ktmlive,social,aistudio,sagex,discover,arcade,apps,fun,jobs,health,tools,browser,food,connect,citylife,wallet,profile,settings), back, drawer, theme, wallet {amount:number}, fx {mode:snow|fire|lightning|thunder|rain|storm|magic|meteor|explosion|crack|fireworks|aurora|fireflies|stars|petals|bubbles|embers|confetti|off|auto}, close.
 Guide with steps when asked "how". If the user seems stuck, offer the exact command. Never mention being an AI model; you are AURA.`;
   },
   async askGemini(v,inlineB64){
@@ -28930,9 +28930,9 @@ const HUB5={
           UI.drawer(false);
           if(typeof FX==='undefined')return;
           DIALOGS.generic('✨ Ambient FX',`
-            <p class="tiny muted">17 living scenes rotate every 5s — pick one to pin it (long-press the ✨ button for the full FX Studio)</p>
+            <p class="tiny muted">18 living scenes rotate every 5s — pick one to pin it (long-press the ✨ button for the full FX Studio)</p>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
-              ${['auto','snow','fire','lightning','thunder','rain','storm','magic','meteor','explosion','fireworks','aurora','fireflies','stars','petals','bubbles','embers','confetti','off'].map(m=>`<button class="btn sm yellow" data-fxm="${m}">${m}</button>`).join('')}
+              ${['auto','snow','fire','lightning','thunder','rain','storm','magic','meteor','explosion','crack','fireworks','aurora','fireflies','stars','petals','bubbles','embers','confetti','off'].map(m=>`<button class="btn sm yellow" data-fxm="${m}">${m}</button>`).join('')}
             </div>`);
           $$('[data-fxm]').forEach(b=>b.onclick=()=>{FX.mode(b.dataset.fxm==='auto'?null:b.dataset.fxm==='off'?'off':b.dataset.fxm);UI.closeDialog();});
         };
@@ -28949,8 +28949,8 @@ const HUB5={
       if(/discover|showcase|3d/.test(v)){$('assistInput').value='';DISCOVER.open();return;}
       if(/arcade|new games|whack|mines|pong/.test(v)){$('assistInput').value='';ARCADE.open();return;}
       if(/notes|calculator|pomodoro|focus timer|memo|torch/.test(v)){$('assistInput').value='';APPS.open(v.includes('note')?'notes':v.includes('calc')?'calc':v.includes('pomo')||v.includes('focus')?'pomo':v.includes('memo')?'memo':v.includes('torch')?'torch':'notes');return;}
-      if(/snow|fire|lightning|thunder|rain|storm|magic|meteor|explosion|firework|aurora|firefl|petal|bubble|ember|confetti|effect|weather on/.test(v)){$('assistInput').value='';
-        const m=/snow/.test(v)?'snow':/fire(?!works)|fireworks?/.test(v)?'fire':/lightning/.test(v)?'lightning':/thunder/.test(v)?'thunder':/storm/.test(v)?'storm':/rain/.test(v)?'rain':/meteor/.test(v)?'meteor':/explosion|boom/.test(v)?'explosion':/fireworks/.test(v)?'fireworks':/aurora/.test(v)?'aurora':/firefl/.test(v)?'fireflies':/petal|sakura/.test(v)?'petals':/bubble/.test(v)?'bubbles':/ember/.test(v)?'embers':/confetti/.test(v)?'confetti':/magic|sparkle/.test(v)?'magic':'auto';
+      if(/snow|fire|lightning|thunder|rain|storm|magic|meteor|explosion|firework|aurora|firefl|petal|bubble|ember|confetti|crack|shatter|effect|weather on/.test(v)){$('assistInput').value='';
+        const m=/snow/.test(v)?'snow':/fire(?!works)|fireworks?/.test(v)?'fire':/lightning/.test(v)?'lightning':/thunder/.test(v)?'thunder':/storm/.test(v)?'storm':/rain/.test(v)?'rain':/meteor/.test(v)?'meteor':/explosion|boom/.test(v)?'explosion':/crack|shatter/.test(v)?'crack':/fireworks/.test(v)?'fireworks':/aurora/.test(v)?'aurora':/firefl/.test(v)?'fireflies':/petal|sakura/.test(v)?'petals':/bubble/.test(v)?'bubbles':/ember/.test(v)?'embers':/confetti/.test(v)?'confetti':/magic|sparkle/.test(v)?'magic':'auto';
         if(typeof FX!=='undefined')FX.mode(m==='auto'?null:m);return;}
       _send();
     };
@@ -29189,6 +29189,8 @@ const BRAIN={
     say:['Bijuli chamkeko ⚡ careful!'],run:()=>FX.mode('lightning')},
   {id:'fx_rain',re:/(jhoro|jhola|barsha|rain|monsoon).*(garideu|parne|banau)|jhor pari|jhoro aa/,
     say:['Jhor parera aayo 🌧️ chai pako bela!'],run:()=>FX.mode('rain')},
+  {id:'fx_crack',re:/crack|shatter|sisa phat|phone tote/,
+    say:['Screen phate jasto dekhincha 📱💥 — chinta nagara, auto-repair hunchha!'],run:()=>FX.mode('crack')},
   {id:'fx_magic',re:/(magic|jadu|sparkle|chamak).*(garideu|banau|dekhau)|jadu gara/,
     say:['Jadu dekhaidiye ✨'],run:()=>FX.mode('magic')},
   {id:'fx_off',re:/(effect|weather|particles).*(band|off|hat au|stop)/,
@@ -31485,4 +31487,185 @@ Boot.init=async function(){
   await _boot8();
   try{WORLD.init();}catch(e){console.warn('WORLD init:',e&&e.message);}
 };
+</script>
+
+<!-- ===== PART 69 — v4.9.0: EVERYTHING HUB — the all-modules icons homepage.
+       Tapping the Zride brand chip (header or drawer) opens a gallery of EVERY
+       feature the app has ever shipped — dash-tile registry + curated extras —
+       grouped by category with search. Hero heading carries the fire/aurora
+       text FX; the brand chip itself gets the lightning-bolt + fire glow. ===== -->
+<style>
+/* brand chip: lightning-charged bolt icon + fire-glow gradient wordmark */
+.brand-chip{cursor:pointer;transition:transform .18s}
+.brand-chip:active{transform:scale(.93)}
+.brand-chip .mini{animation:evbolt 2.6s ease-in-out infinite}
+@keyframes evbolt{0%,100%{box-shadow:0 0 5px rgba(255,208,0,.3);filter:brightness(1)}
+  12%{box-shadow:0 0 18px rgba(255,170,40,.9),0 0 36px rgba(255,90,30,.45);filter:brightness(1.28)}
+  20%{box-shadow:0 0 8px rgba(255,208,0,.4);filter:brightness(1.06)}
+  55%{box-shadow:0 0 11px rgba(160,200,255,.55),0 0 26px rgba(90,140,255,.35);filter:brightness(1.14)}}
+.brand-chip b{filter:drop-shadow(0 1px 9px rgba(255,120,30,.42))}
+/* ===== everything hub overlay ===== */
+#evWrap{position:fixed;inset:0;z-index:300;background:var(--bg,#f6f7f9);display:none;flex-direction:column}
+#evWrap.on{display:flex}
+.ev-head{padding:14px 16px 12px;background:linear-gradient(160deg,rgba(255,190,60,.18),rgba(124,77,255,.15) 55%,rgba(40,200,160,.13));border-bottom:1px solid var(--line)}
+.ev-top{display:flex;align-items:center;gap:10px}
+.ev-hero{font-size:23px;font-weight:900;letter-spacing:.2px;line-height:1.1}
+.ev-sub{margin:3px 0 0;font-size:11.5px;color:var(--muted)}
+.ev-search{display:flex;align-items:center;gap:8px;margin-top:11px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:4px 12px}
+.ev-search input{flex:1;border:0;outline:0;background:none;font-size:14.5px;font-weight:600;padding:9px 0;color:var(--text)}
+.ev-search input::placeholder{color:var(--muted)}
+.ev-body{flex:1;overflow-y:auto;padding:2px 14px calc(26px + var(--safeB,0px));-webkit-overflow-scrolling:touch}
+.ev-cat{font-size:10.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin:16px 2px 8px}
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px}
+.ev-tile{background:var(--surface,#fff);border-radius:16px;padding:12px 5px 10px;text-align:center;cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.07);border:1px solid rgba(0,0,0,.05);transition:transform .16s;will-change:transform}
+.ev-tile:active{transform:scale(.9) rotateX(10deg)}
+.ev-tile .ei{width:40px;height:40px;margin:0 auto 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;background:linear-gradient(140deg,var(--c1,#ffd200),var(--c2,#ff9d2e));box-shadow:0 6px 14px rgba(0,0,0,.14)}
+.ev-tile h4{font-size:11.5px;font-weight:800;line-height:1.15;margin:0;color:var(--text)}
+.ev-empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+</style>
+
+<div id="evWrap">
+  <div class="ev-head">
+    <div class="ev-top">
+      <button class="ibtn" id="evClose" style="background:var(--surface2)"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="grow">
+        <h2 class="ev-hero"><span class="tx-fire">Everything Hub</span></h2>
+        <p class="ev-sub">every module Zride has ever shipped — <span class="tx-aurora">one page, all icons</span></p>
+      </div>
+      <span style="font-size:24px">🧭</span>
+    </div>
+    <div class="ev-search"><span style="font-size:14px">🔍</span>
+      <input id="evSearch" type="search" placeholder="Search everything… (ride, date, jobs, AI…)" autocomplete="off"></div>
+  </div>
+  <div class="ev-body" id="evBody"></div>
+</div>
+
+<script>
+/* ================= EVERYTHING HUB — registry-driven icon gallery ================= */
+const EVERY={
+  built:false,q:'',
+  /* category keyword map for dash tiles (title-based so unknown ids still sort) */
+  KW:{mob:['ride','taxi','bus','airport','rental','pool','sched','search','moto','explore','map','city 3d','vehicle','trip'],
+      work:['job','errand','worker','business','food','shop','service','market','bazaar','hire','labor','deliver','gig','merchant'],
+      city:['citylife','feed','community','news','ktmlive','live chat','social'],
+      ai:['aura','ai ','sagex','brain','discover','assistant','gpt','studio','smart'],
+      love:['date','love','soul','call','chat','friend','match','dating'],
+      cash:['wallet','top','money','bank','khata','vault','loan','promo','gov','insurance','earn','salary'],
+      life:['health','hospital','academy','learn','sport','stay','hotel','tour','perk','plus','member','trust','sos','safety'],
+      fun:['game','fun','arcade','movie','music','app','tool','browser','fx','effect','theme','voice','qr','note','calc'],
+      sys:['admin','about','setting','profile','switch','role','hub','achievement','hist','saved','activity','edit']},
+  /* curated extras: modules without dash tiles — openers verified against AURA's map (p54) */
+  EXTRAS:[
+    {t:'Dating',ic:'💘',c1:'#ff8fb3',c2:'#ff5e7a',cat:'love',run:()=>DATE.open()},
+    {t:'KTM Live',ic:'🏔',c1:'#9fe0c8',c2:'#3db4da',cat:'city',run:()=>KTM_LIVE.open()},
+    {t:'Social',ic:'📱',c1:'#b8d0ff',c2:'#6f9fff',cat:'city',run:()=>SOCIAL.open('feed')},
+    {t:'AI Studio',ic:'🎨',c1:'#d5b8ff',c2:'#8b5cf6',cat:'ai',run:()=>AISTUDIO.open('tools')},
+    {t:'SageX',ic:'✨',c1:'#ffe08f',c2:'#ffb02e',cat:'ai',run:()=>SAGEX.open()},
+    {t:'AURA',ic:'🤖',c1:'#c9b6ff',c2:'#7c4dff',cat:'ai',run:()=>AURA.toggle()},
+    {t:'FX Studio',ic:'🪄',c1:'#ffc46b',c2:'#ff5ea8',cat:'fun',run:()=>FX.studio()},
+    {t:'Brain',ic:'🧠',c1:'#ffc2d1',c2:'#e6406a',cat:'ai',run:()=>{if(typeof BRAIN!=='undefined'&&BRAIN.open)return BRAIN.open();AURA.toggle();}},
+    {t:'Browser',ic:'🌐',c1:'#8be0d4',c2:'#2aa88a',cat:'fun',run:()=>BROWSER.open('')},
+    {t:'Tools',ic:'🧰',c1:'#c8d8ff',c2:'#5b74d6',cat:'fun',run:()=>TOOLS.open()},
+    {t:'Feed',ic:'📰',c1:'#d8e4ff',c2:'#7d8fff',cat:'city',run:()=>FEED.open()},
+    {t:'Infinity Lab',ic:'🔬',c1:'#bfe8ff',c2:'#3d9eda',cat:'ai',run:()=>{if(typeof INF!=='undefined'&&INF.open)return INF.open();UI.show('scr-infinity');}},
+    {t:'Bazaar',ic:'🏪',c1:'#ffe3a8',c2:'#e8952e',cat:'work',run:()=>BAZAAR.open()},
+    {t:'Khata',ic:'📒',c1:'#ffe8b8',c2:'#d69e2e',cat:'cash',run:()=>UI.show('scr-khata')},
+    {t:'Vault',ic:'🔐',c1:'#d0d8e8',c2:'#5a6a8a',cat:'cash',run:()=>UI.show('scr-vault')},
+    {t:'Gov Desk',ic:'🏛',c1:'#e0d8ff',c2:'#8a6ad6',cat:'cash',run:()=>UI.show('scr-gov')},
+    {t:'Stay',ic:'🏨',c1:'#c8ecdf',c2:'#2e9e6a',cat:'life',run:()=>UI.show('scr-stay')},
+    {t:'Academy',ic:'🎓',c1:'#c8dcff',c2:'#3d6eda',cat:'life',run:()=>UI.show('scr-academy')},
+    {t:'Sports',ic:'🏆',c1:'#ffe0b8',c2:'#e8862e',cat:'life',run:()=>UI.show('scr-sports')},
+    {t:'Bus',ic:'🚌',c1:'#bfe8c8',c2:'#2e9e5a',cat:'mob',run:()=>BUS.open()},
+    {t:'Pool+Haggle',ic:'🚕',c1:'#ffe2a8',c2:'#e8a52e',cat:'mob',run:()=>POOL.open()},
+    {t:'Tours',ic:'🗺',c1:'#c8f0e0',c2:'#2eb48a',cat:'life',run:()=>TOURS.open()},
+    {t:'Airport',ic:'✈️',c1:'#cde4ff',c2:'#4a86d6',cat:'mob',run:()=>UI.show('scr-airport')},
+    {t:'Rentals',ic:'🏍',c1:'#ffd8c2',c2:'#e8652e',cat:'mob',run:()=>UI.show('scr-rentals')},
+    {t:'Live Map',ic:'📍',c1:'#c8e8ff',c2:'#3d8eda',cat:'mob',run:()=>{if(typeof LIVEMAP!=='undefined'&&LIVEMAP.open)return LIVEMAP.open();CITYLIFE.open();}},
+    {t:'Perks+',ic:'🎁',c1:'#ffc8e0',c2:'#e83d8a',cat:'life',run:()=>PERKS.open()},
+    {t:'Achievements',ic:'🏅',c1:'#ffeaa8',c2:'#d6a52e',cat:'sys',run:()=>GAME.open()},
+    {t:'Messages',ic:'💬',c1:'#d0f0c8',c2:'#4a9e3d',cat:'city',run:()=>UI.show('scr-msgs')},
+    {t:'Worker Mode',ic:'🛠',c1:'#d8d8e8',c2:'#6a6a8a',cat:'work',run:()=>WORKER.enter()},
+    {t:'Business',ic:'🏬',c1:'#c8e0ff',c2:'#3d74d6',cat:'work',run:()=>BIZ.open()},
+    {t:'Admin',ic:'🛡',c1:'#d0d8ff',c2:'#5a5ad6',cat:'sys',run:()=>ADMIN.open()},
+    {t:'Switch Role',ic:'👑',c1:'#ffe08f',c2:'#d68f2e',cat:'sys',run:()=>Boot.switchRole()},
+    {t:'Settings',ic:'⚙️',c1:'#d8d8e0',c2:'#7a7a8a',cat:'sys',run:()=>UI.show('scr-settings')},
+    {t:'Profile',ic:'👤',c1:'#c8e8ff',c2:'#3d8fd6',cat:'sys',run:()=>UI.show('scr-profile')},
+    {t:'Wallet',ic:'👛',c1:'#ffe8a8',c2:'#d6a52e',cat:'cash',run:()=>UI.show('scr-wallet')},
+    {t:'History',ic:'🕘',c1:'#e0e0e8',c2:'#8a8a9a',cat:'sys',run:()=>UI.show('scr-hist')},
+    {t:'Promos',ic:'🎟',c1:'#ffd8d8',c2:'#d65a5a',cat:'cash',run:()=>UI.show('scr-promos')},
+    {t:'Safety',ic:'🛡',c1:'#c8f0ff',c2:'#2e9ed6',cat:'life',run:()=>UI.show('scr-safety')},
+    {t:'Health',ic:'❤️',c1:'#ffc8d0',c2:'#d63d5a',cat:'life',run:()=>UI.show('scr-health')},
+    {t:'Jobs',ic:'💼',c1:'#d0e8ff',c2:'#3d74c6',cat:'work',run:()=>UI.show('scr-jobs')},
+    {t:'Food',ic:'🍜',c1:'#ffe0b8',c2:'#e8752e',cat:'work',run:()=>UI.show('scr-food')},
+    {t:'Shops',ic:'🛒',c1:'#d0ffe0',c2:'#2ea86a',cat:'work',run:()=>UI.show('scr-shops')},
+    {t:'Services',ic:'🧑‍🔧',c1:'#d8e8ff',c2:'#5a86d6',cat:'work',run:()=>UI.show('scr-services')},
+    {t:'Market',ic:'🛍',c1:'#ffe8d0',c2:'#d68f3d',cat:'work',run:()=>UI.show('scr-market')},
+    {t:'City Life',ic:'🌆',c1:'#ffd0e8',c2:'#c63d8a',cat:'city',run:()=>CITYLIFE.open()},
+    {t:'Explore 3D',ic:'🎮',c1:'#d0e8ff',c2:'#4a6ad6',cat:'mob',run:()=>EXPLORE.enter()},
+    {t:'About Zride',ic:'ℹ️',c1:'#e8e8f0',c2:'#8a8aa0',cat:'sys',run:()=>UI.show('scr-about')}
+  ],
+  CATS:[['mob','🚗 Mobility & Rides'],['work','📦 Work & Delivery'],['city','🏙 City Life'],['ai','🧠 AI & Smart Tools'],
+        ['love','💞 Social & Soul'],['cash','💰 Money & Essentials'],['life','🎓 Health, Stay & Learning'],
+        ['fun','🎪 Fun & Tools'],['sys','⚙ System & You'],['more','✨ Everything else']],
+
+  cat(t){const s=(t||'').toLowerCase();for(const k in this.KW)if(this.KW[k].some(w=>s.includes(w)))return k;return'more';},
+
+  tiles(){ /* dash registry + extras, deduped by title */
+    const seen={},out=[];
+    const put=t=>{if(!t||seen[t.t.toLowerCase()])return;seen[t.t.toLowerCase()]=1;out.push(t);};
+    try{(DASH.tiles()||[]).forEach(d=>{if(d.show===0)return;
+      put({t:d.t,ic:d.ic||'⭐',c1:d.bg||'#ffd200',c2:this.shade(d.bg||'#ff9d2e',.76),cat:this.cat(d.t),run:d.run||(()=>{})});});}catch(e){}
+    this.EXTRAS.forEach(x=>put(x));
+    return out;},
+
+  shade(hex,f){ /* darken a flat registry hex for the gradient pair */
+    try{const n=parseInt(hex.slice(1),16);
+      const r=Math.round(((n>>16)&255)*f),g=Math.round(((n>>8)&255)*f),b=Math.round((n&255)*f);
+      return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}catch(e){return hex;}},
+
+  render(){const q=this.q.trim().toLowerCase();const all=this.tiles();
+    const body=$('evBody');let html='';
+    this.CATS.forEach(([k,lbl])=>{
+      const items=all.filter(t=>t.cat===k&&(!q||t.t.toLowerCase().includes(q)||lbl.toLowerCase().includes(q)));
+      if(!items.length)return;
+      html+=`<p class="ev-cat">${lbl} — ${items.length}</p><div class="ev-grid">`;
+      items.forEach((t,i)=>{
+        html+=`<button class="ev-tile" data-evi="${k}-${i}"><span class="ei" style="--c1:${t.c1};--c2:${t.c2}">${t.ic}</span><h4>${t.t}</h4></button>`;});
+      html+='</div>';});
+    if(!html)html='<p class="ev-empty">nothing matches — try “ride”, “date”, “jobs”, “AI”…</p>';
+    body.innerHTML=html;
+    $$('#evBody .ev-tile').forEach(el=>el.onclick=()=>{const[k,i]=el.dataset.evi.split('-');
+      const items=all.filter(t=>t.cat===k);const t=items[+i];if(!t)return;
+      UI.haptic&&UI.haptic();this.close();
+      setTimeout(()=>{try{t.run();}catch(e){UI.toast(t.t+' — coming right up');}},140);});},
+
+  open(){if(!this.built)this.built=true;
+    $('evSearch').value='';this.q='';this.render();
+    $('evWrap').classList.add('on');
+    try{FX.burst(innerWidth*.5,innerHeight*.2);}catch(e){}},
+  close(){$('evWrap').classList.remove('on');},
+
+  init(){
+    $('evClose').onclick=()=>this.close();
+    $('evSearch').oninput=e=>{this.q=e.target.value;this.render();};
+    addEventListener('keydown',e=>{if(e.key==='Escape')this.close();});
+    /* THE hook the user asked for: brand chip (header + drawer) → icons homepage */
+    $$('.brand-chip').forEach(el=>{el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();this.open();});});
+    /* drawer: version stamp (last override wins) + Everything Hub entry */
+    try{const _items=DRAWER.items.bind(DRAWER);DRAWER.items=function(role){const arr=_items(role);
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v4.9.0 • everything edition • Kathmandu';});
+      if(!arr.some(it=>it.id==='everything'))arr.unshift({id:'everything',ic:'i-spark',t:'Everything Hub',s:'All modules on one page'});
+      return arr;};DRAWER.render&&DRAWER.render();}catch(e){}
+    /* capture-phase click so the drawer's own handler can't swallow it */
+    document.addEventListener('click',e=>{const el=e.target.closest('#drawerNav [data-nav="everything"]');
+      if(el){UI.drawer(false);setTimeout(()=>this.open(),160);}},true);
+  }
+};
+/* boot hook: outermost wrap — run the whole previous chain first (registry + drawer
+   overrides exist), then wire the Everything Hub on top. */
+const _boot9=Boot.init;
+Boot.init=async function(){await _boot9();EVERY.init();};
+window.EVERY=EVERY;
 </script>
