@@ -1,3 +1,21 @@
+# PROJECT STATUS — Zride v4.9.0 (Cinematic FX + Everything edition)
+
+> Latest: **v4.9.0** (2026-12-29) — two v4.9 tracks merged:
+> (a) **Cinematic FX engine v2** — 23 realistic scenes (snow · fire · lightning · thunder ·
+> rain · storm · meteor · comet · screen-crack · stars · aurora · galaxy · fireworks ·
+> explosion · magic · fireflies · petals · bubbles · embers · confetti · rain-on-glass ·
+> jellyfish · butterflies) with pre-rendered glow/flake/star sprites + cached night/sea/
+> meadow/city backdrops, recursive forked lightning (3-pass core, ground glow), gradient
+> wavy flame tongues + turbulent blobs, spiderweb glass crack, dual-tail comets; auto-rotation
+> every 5s (default ON); ⚡ FAB = pure ON/OFF toggle (long-press = FX Studio); **zero haptics
+> app-wide**; custom gradient PC cursor + touch ripples; dark-mode input visibility fix;
+> Sora / Exo 2 / Orbitron fonts (offline fallback); lightning-bordered ZRIDE chip + `.tx-bolt`
+> text FX; new part `p55b_fx2.html` (scenes 11-23, studio, soundscapes incl. glass-crack).
+> (b) **Everything Hub** — tap the brand chip (header + drawer) to open every module ever
+> shipped (10 categories, live search, hero text FX); Cloudflare Pages live at
+> zride.pages.dev (see `scripts/deploy_cloudflare.sh`).
+> `test_v49.sh` + `test_v48.sh` green, legacy suites green. APK versionCode 19 / 4.9.0.
+
 # PROJECT STATUS — Zride v4.9.0 (everything edition)
 
 > **LIVE: https://zride.pages.dev** — Cloudflare Pages, direct upload of the single-file app
