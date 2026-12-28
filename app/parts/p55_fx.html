@@ -108,7 +108,6 @@ h1,h2,h3,.h1,.h2,.h3,.sec-title,.screen-title,.fx-studio-title{font-family:'Orbi
 <canvas id="fxCanvas"></canvas>
 <div class="fx-flash" id="fxFlash"></div>
 <div id="fxTag"></div>
-<div class="fxbtn pulse" id="fxBtn" title="⚡ tap: effects ON / OFF · hold: FX Studio">⚡</div>
 <div id="zcur"></div><div id="zcurDot"></div>
 
 <script>
@@ -117,7 +116,7 @@ h1,h2,h3,.h1,.h2,.h3,.sec-title,.screen-title,.fx-studio-title{font-family:'Orbi
    The ⚡ button is a pure on/off switch (long-press opens the FX Studio).
    No haptics anywhere. Optional synthesized soundscapes — zero files, zero APIs. */
 const FX={
-  ORDER:['snow','fire','lightning','thunder','rain','storm','meteor','comet','crack','stars','aurora','galaxy','fireworks','explosion','magic','fireflies','petals','bubbles','embers','confetti','rainglass','jellyfish','butterfly'],
+  ORDER:['snow','fire','lightning','thunder','rain','storm','meteor','comet','crack','stars','aurora','fireworks','explosion','magic','fireflies','petals','bubbles','embers','confetti','jellyfish','butterfly'],
   E:{}, mode_:null, last_:null, auto_:true, raf:0, ri:0, parts:[], cv:null, cx:null, W:0, H:0, tick:0, wind:0, intensity:1,
   R:Math.random, S:{}, BG:{}, st:null,
   buffers:['bolts','rockets','sparks','rings','smoke','shoot','flames','emb','smk','meteors','comets','drops','runners','jellies','flies','bflies','neb','arm','ripples','rain2','clouds'],
@@ -127,17 +126,12 @@ const FX={
     this.cv=$('fxCanvas');this.cx=this.cv.getContext('2d');
     this.resize();addEventListener('resize',()=>this.resize());
     document.addEventListener('visibilitychange',()=>{document.hidden?this.pause():this.resume();});
-    /* ⚡ FAB: tap = ON/OFF toggle · long-press = FX Studio */
-    let hp=0;
-    $('fxBtn').addEventListener('pointerdown',()=>{hp=setTimeout(()=>{hp=0;this.studio();},560);},{passive:true});
-    $('fxBtn').addEventListener('pointerup',()=>{if(hp){clearTimeout(hp);hp=0;this.toggle();}},{passive:true});
-    $('fxBtn').addEventListener('pointerleave',()=>{if(hp){clearTimeout(hp);hp=0;}},{passive:true});
+    /* v5.0: no FX button — effects run on their own; FX Studio lives in Command Hub */
     /* 3D press tilt on dash tiles + touch ripple / sparkle burst wherever you touch */
     document.addEventListener('pointerdown',e=>{
       FXSND.wake();
       const t=e.target.closest('.dash-tile');
       if(t){t.classList.add('tile3dpress');const up=()=>{t.classList.remove('tile3dpress');removeEventListener('pointerup',up);};addEventListener('pointerup',up);}
-      if(e.target.closest('#fxBtn'))return;
       this.burst(e.clientX,e.clientY);
     },{passive:true});
     const rm=(typeof matchMedia==='function')&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -154,8 +148,7 @@ const FX={
   mode(m){
     if(m===null||m==='auto'){this.auto_=true;this.apply(this.last_&&this.E[this.last_]?this.last_:this.ORDER[0]);}
     else if(m==='off'){this.auto_=false;this.mode_='off';this.stop();FXSND.setMode('off');
-      this.cv.style.opacity=0;$('fxBtn').classList.add('off');$('fxBtn').classList.remove('pulse');
-      $('fxBtn').title='⚡ tap to turn effects ON';this.save();this.tag('⚡ Effects OFF');return;}
+      this.cv.style.opacity=0;this.save();this.tag('⚡ Effects OFF');return;}
     else{this.auto_=false;this.apply(m);}
     this.save();
   },
@@ -179,8 +172,7 @@ const FX={
       this.spawn();this.cv.style.opacity=1;},360);
     this.resume();
     FXSND.setMode(m);
-    $('fxBtn').classList.remove('off');$('fxBtn').classList.add('pulse');$('fxBtn').title='⚡ tap: effects OFF · hold: FX Studio';
-    this.tag(this.E[m].emoji+' '+this.E[m].name+(fromTimer?'':'  ·  ⚡ tap = on/off'));
+    this.tag(this.E[m].emoji+' '+this.E[m].name);
     this.save();
   },
   save(){if(typeof AURA!=='undefined'){const c=AURA.cfg();c.fx=this.auto_?'auto':(this.mode_==='off'?'off':this.mode_);saveDB();}},
@@ -318,7 +310,15 @@ const FX={
     return c;},
 
   /* ---------- master draw loop ---------- */
+  qScale:1,_ft:0,_fn:0,_fa:0,
+  perf(){ /* v5.0 perfGuard — slow frames thin the particle field; fast frames restore it */
+    const now=performance.now();if(this._ft){const dt=now-this._ft;this._ft=now;this._fn++;this._fa+=dt;
+      if(this._fn>=90){const avg=this._fa/this._fn;this._fa=0;this._fn=0;
+        if(avg>26&&this.qScale>.4){this.qScale=Math.max(.4,this.qScale-.2);this.intensity*=this.qScale;this.spawn();}
+        else if(avg<15&&this.qScale<1){this.qScale=Math.min(1,this.qScale+.2);this.intensity=((typeof DB!=='undefined'&&DB.settings.fxI)||1)*this.qScale;this.spawn();}}}
+    else this._ft=now;},
   draw(){
+    this.perf();
     const cx=this.cx,m=this.mode_,sc=this.E[m];this.tick++;
     if(!sc)return;
     cx.clearRect(0,0,this.W,this.H);
@@ -472,7 +472,7 @@ const FX={
         cx.globalCompositeOperation='source-over';}};
 
     /* ---------- 7 METEOR SHOWER — tapered multi-segment tails, fireballs, dust ---------- */
-    this.E.meteor={name:'Meteor Shower',emoji:'☄️',n:0,comp:'lighter',bg:'night',bgA:.55,
+    this.E.meteor={name:'Meteor Shower',emoji:'☄️',n:0,comp:'lighter',
       mk:()=>({k:'none'}),step:(cx,p)=>{p.x+=p.vx;p.y+=p.vy;p.life-=.03;if(p.life<=0)return'dead';this.glow(cx,p.hue,p.x,p.y,p.r*3,p.life*.6);},
       scene:cx=>{const t=this.tick,W_=W(),H_=H();this.stars(cx,.7);
         if(!this.nm)this.nm=t+20;
@@ -490,7 +490,7 @@ const FX={
           if(this.R()<.6&&this.parts.length<200)this.parts.push({k:'dust',x:m.x,y:m.y,vx:-m.vx*.04+(this.R()-.5),vy:-m.vy*.04+(this.R()-.5)*.6,r:.8+this.R()*1.8,life:.6,hue:m.hue});}}};
 
     /* ---------- 8 COMET SHOWER — dual tails (ion blue + dust gold), glowing coma ---------- */
-    this.E.comet={name:'Comet Shower',emoji:'🌠',n:0,comp:'lighter',bg:'night',bgA:.6,
+    this.E.comet={name:'Comet Shower',emoji:'🌠',n:0,comp:'lighter',
       mk:()=>({k:'none'}),step:(cx,p)=>{p.x+=p.vx;p.y+=p.vy;p.life-=.025;if(p.life<=0)return'dead';this.glow(cx,p.hue,p.x,p.y,p.r*3,p.life*.7);},
       scene:cx=>{this.stars(cx,.8);const W_=W(),H_=H();
         if(!this.nc){this.nc=this.tick+80;for(let i=0;i<2;i++){const dir=this.R()<.5?1:-1,sp=2.4+this.R()*1.4;
@@ -544,7 +544,7 @@ const FX={
         for(const g of c.glints){const a=(.3+.7*Math.abs(Math.sin(t*.06+g.ph)))*fade;this.glow(cx,210,g.x,g.y,g.r*3,a*.7);}}};
 
     /* ---------- 10 TWINKLING STARS — milky-way backdrop, diffraction spikes, shooting stars ---------- */
-    this.E.stars={name:'Twinkling Stars',emoji:'✨',n:0,comp:'lighter',bg:'night',bgA:.6,
+    this.E.stars={name:'Twinkling Stars',emoji:'✨',n:0,comp:'lighter',
       mk:()=>({k:'none'}),step:()=>{},
       scene:cx=>{const t=this.tick;this.stars(cx,1,true);
         if(!this.ss)this.ss=t+90;

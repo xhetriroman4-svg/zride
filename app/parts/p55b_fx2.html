@@ -5,7 +5,7 @@ FX.buildE2=function(){
   const R=this.R,W=()=>this.W,H=()=>this.H;
 
   /* ---------- 11 AURORA — flowing ray curtains, green→teal→purple, star backdrop ---------- */
-  this.E.aurora={name:'Aurora',emoji:'🌌',n:0,comp:'lighter',bg:'night',bgA:.5,
+  this.E.aurora={name:'Aurora',emoji:'🌌',n:0,comp:'lighter',
     mk:()=>({k:'none'}),step:()=>{},
     scene:cx=>{const t=this.tick*.008,W_=W(),H_=H();this.stars(cx,.5);
       for(let b=0;b<4;b++){const baseY=H_*(.22+.13*b),amp=22+b*8,sp=.5+b*.2,off=b*2.3;
@@ -17,20 +17,8 @@ FX.buildE2=function(){
           if((x/9|0)%3===0){cx.fillStyle=`hsla(${hue+25},100%,82%,${a*ray*.6})`;cx.fillRect(x,y-h*.05,9,2.2);}}}
       const g=cx.createLinearGradient(0,H_*.8,0,H_);g.addColorStop(0,'rgba(100,255,180,0)');g.addColorStop(1,'rgba(80,220,170,.07)');cx.fillStyle=g;cx.fillRect(0,H_*.8,W_,H_*.2);}};
 
-  /* ---------- 12 GALAXY — nebula clouds, rotating spiral arms, glowing core ---------- */
-  this.E.galaxy={name:'Galaxy',emoji:'🌀',n:0,comp:'lighter',bg:'night',bgA:.7,
-    mk:()=>({k:'none'}),step:()=>{},
-    scene:cx=>{const t=this.tick,W_=W(),H_=H(),cx0=W_*.5,cy0=H_*.45;
-      while(this.neb.length<9)this.neb.push({a:R()*7,r:40+R()*120,hue:[265,285,315,205,330][R()*5|0],ph:R()*7,sp:.002+R()*.004});
-      for(const n of this.neb){const ang=n.a+t*n.sp;const x=cx0+Math.cos(ang)*n.r*1.4,y=cy0+Math.sin(ang)*n.r*.55;
-        this.glow(cx,n.hue,x,y,n.r*(1.2+.3*Math.sin(t*.02+n.ph)),.12);}
-      while(this.arm.length<260)this.arm.push({th:this.arm.length*.12+R()*.2,r:8+this.arm.length*.9,ph:R()*7,s:.5+R()*1.5,hue:R()<.8?220:(R()<.5?45:300)});
-      for(const s of this.arm){const th=s.th+t*.0012;const x=cx0+Math.cos(th)*s.r*1.5,y=cy0+Math.sin(th)*s.r*.6;
-        const tw=.4+.6*Math.abs(Math.sin(t*.04*s.s+s.ph));cx.globalAlpha=tw*.8;cx.fillStyle=`hsl(${s.hue},80%,85%)`;cx.beginPath();cx.arc(x,y,s.s*.9,0,7);cx.fill();}
-      cx.globalAlpha=1;this.glow(cx,45,cx0,cy0,90,.5);this.glow(cx,30,cx0,cy0,40,.8);}};
-
   /* ---------- 13 FIREWORKS — rockets, peony/chrysanthemum/ring/willow/crackle, reflection ---------- */
-  this.E.fireworks={name:'Fireworks',emoji:'🎆',n:0,comp:'lighter',bg:'night',bgA:.55,
+  this.E.fireworks={name:'Fireworks',emoji:'🎆',n:0,comp:'lighter',
     mk:()=>({k:'none'}),step:()=>{},
     scene:cx=>{const t=this.tick,W_=W(),H_=H();this.stars(cx,.35);
       if(!this.fNext)this.fNext=15;
@@ -97,7 +85,7 @@ FX.buildE2=function(){
       this.glow(cx,270+i*40,x,y,120,.06);}}};
 
   /* ---------- 16 FIREFLIES — pulsing wanderers over a dark meadow ---------- */
-  this.E.fireflies={name:'Fireflies',emoji:'🪞',n:34,comp:'lighter',bg:'meadow',bgA:.6,
+  this.E.fireflies={name:'Fireflies',emoji:'🪞',n:34,comp:'lighter',
     mk:pre=>({k:'ff',x:R()*W(),y:H()*.3+R()*H()*.65,a:R()*7,v:.3+R()*.5,r:1.4+R()*2,ph:R()*7,sp:.03+R()*.04,hue:75+R()*35}),
     step:(cx,p)=>{p.a+=(R()-.5)*.25;p.x+=Math.cos(p.a)*p.v+this.wind*.3;p.y+=Math.sin(p.a)*p.v*.6;
       if(p.x<-10)p.x=W()+8;if(p.x>W()+10)p.x=-8;if(p.y<H()*.2)p.y=H()*.2;if(p.y>H()-10)p.y=H()-10;
@@ -155,26 +143,8 @@ FX.buildE2=function(){
       else{cx.beginPath();cx.moveTo(0,-p.h*.7);cx.lineTo(p.w*.5,p.h*.6);cx.lineTo(-p.w*.5,p.h*.6);cx.closePath();cx.fill();}
       cx.restore();if(p.y>H()+14)return'rec';}};
 
-  /* ---------- 21 RAIN ON GLASS — bokeh city lights, static droplets, runners with trails ---------- */
-  this.E.rainglass={name:'Rain on Glass',emoji:'💦',n:0,comp:'source-over',bg:'city',bgA:.85,
-    mk:()=>({k:'none'}),step:()=>{},
-    scene:cx=>{const t=this.tick,W_=W(),H_=H();
-      while(this.drops.length<70*this.intensity)this.drops.push({x:R()*W_,y:R()*H_,r:1.5+R()*4,life:1,dec:.0008+R()*.002});
-      if(!this.nr)this.nr=t+20;
-      if(t>=this.nr&&this.runners.length<7){this.nr=t+(25+R()*60);this.runners.push({x:R()*W_,y:-10,r:3+R()*4,v:.4+R()*1.2,sw:R()*7,ph:R()*7});}
-      const drop=(x,y,r,a)=>{const g=cx.createRadialGradient(x-r*.3,y-r*.35,r*.05,x,y,r);
-        g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.7,'rgba(200,230,255,.06)');g.addColorStop(.92,'rgba(215,240,255,.45)');g.addColorStop(1,'rgba(240,250,255,.15)');
-        cx.globalAlpha=a;cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();
-        cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.ellipse(x-r*.32,y-r*.38,r*.22,r*.13,-.7,0,7);cx.fill();
-        cx.globalAlpha=a*.5;cx.fillStyle='rgba(180,215,255,.8)';cx.beginPath();cx.ellipse(x+r*.25,y+r*.3,r*.14,r*.1,.5,0,7);cx.fill();};
-      for(let i=this.drops.length-1;i>=0;i--){const d=this.drops[i];d.life-=d.dec;if(d.life<=0){this.drops.splice(i,1);continue;}drop(d.x,d.y,d.r,.75*d.life);}
-      for(let i=this.runners.length-1;i>=0;i--){const r=this.runners[i];r.y+=r.v*(1+.3*Math.sin(t*.1+r.ph));r.x+=Math.sin(t*.03+r.sw)*.35;
-        if(t%3===0&&this.drops.length<140)this.drops.push({x:r.x+(R()-.5)*3,y:r.y-r.r*1.2,r:1+R()*2,life:.5,dec:.012});
-        drop(r.x,r.y,r.r,1);if(r.y>H_+20)this.runners.splice(i,1);}
-      cx.globalAlpha=1;cx.fillStyle='rgba(160,190,225,.05)';cx.fillRect(0,0,W_,H_);}};
-
   /* ---------- 22 JELLYFISH — pulsing glowing bells, waving tentacles, bubbles, light rays ---------- */
-  this.E.jellyfish={name:'Jellyfish',emoji:'🪼',n:0,comp:'lighter',bg:'sea',bgA:.7,
+  this.E.jellyfish={name:'Jellyfish',emoji:'🪼',n:0,comp:'lighter',
     mk:()=>({k:'none'}),
     step:(cx,p)=>{p.y+=p.vy;p.x+=Math.sin(p.ph+=.04)*.3;p.life-=p.dec;if(p.life<=0||p.y<-6)return'dead';
       cx.strokeStyle='rgba(200,235,255,.5)';cx.lineWidth=.8;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.stroke();},
@@ -196,7 +166,7 @@ FX.buildE2=function(){
         this.glow(cx,j.hue,0,0,r*2.2,.18);cx.restore();}}};
 
   /* ---------- 23 BUTTERFLIES — flapping gradient wings, veins, antennae ---------- */
-  this.E.butterfly={name:'Butterflies',emoji:'🦋',n:0,comp:'source-over',bg:'meadow',bgA:.5,
+  this.E.butterfly={name:'Butterflies',emoji:'🦋',n:0,comp:'source-over',
     mk:()=>({k:'none'}),step:()=>{},
     scene:cx=>{const t=this.tick,W_=W(),H_=H();
       while(this.bflies.length<8)this.bflies.push({x:R()*W_,y:H_*.25+R()*H_*.6,a:R()*7,v:.4+R()*.6,r:10+R()*9,ph:R()*7,fs:.12+R()*.08,hue:[25,195,300,45,160][R()*5|0]});

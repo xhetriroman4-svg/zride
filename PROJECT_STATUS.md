@@ -1,3 +1,19 @@
+# PROJECT STATUS — Zride v5.0.0 (ZARA Voice OS edition)
+
+> Latest: **v5.0.0** (2026-12-29) — ZRv5 backbone (`bus`, `store`, `ZR_FLAGS`, `perfLevel`) +
+> **ZARA**, the offline Nepali girl-voice guide (speechSynthesis ne-NP→hi-IN→en fallback, Devanagari
+> + romanized subtitle bubble, welcome + 8 account-type walkthrough + dashboard intro + per-tile
+> hints + toast-driven event announcements like "tapaiko driver location ma aa-isakyo", listen mode
+> routed into AURA); ultra-realistic anime ZARA avatar (smaller, draggable, click=chat, long-press=
+> voice on/off); FX v2.1: 21 scenes, ⚡ button REMOVED (fully automatic 5s rotation), UI-hiding
+> backdrops stripped, galaxy/rainglass cut for lag, adaptive perfGuard; Z-OS pack: khataVoice udharo
+> parser (Nepanglish/Devanagari/English + confidence), min-transfer group split, .zpack
+> export/import with SHA-256 tamper rejection, syncQueue (idempotent, backoff), actionEngine
+> (dry-run→confirm→undo), searchIndex v2; build manifest + duplicate-DOM-ID guard (caught + fixed
+> a real dup from the v4.9 merge); Z-OS screen in Command Hub + Everything Hub;
+> `scripts/test_v50.sh` 40 checks green + v42-v48 suites green. APK versionCode 20 / 5.0.0.
+> Previous: v4.9.0 cinematic FX + Everything Hub (see docs/V50_PLAN.md for the full audit matrix).
+
 # PROJECT STATUS — Zride v4.9.0 (Cinematic FX + Everything edition)
 
 > Latest: **v4.9.0** (2026-12-29) — two v4.9 tracks merged:

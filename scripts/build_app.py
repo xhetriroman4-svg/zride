@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble the single-file Zride app from parts + vendored libs (Leaflet, MQTT, PeerJS, QR)."""
-import pathlib, sys
+import pathlib, sys, re
 
 # Portable: resolve the app/ directory relative to THIS script's location
 # (works both at /home/z/my-project and in any clone of the repo).
@@ -38,7 +38,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
         # v4.8.0 — Aurora FX engine + WORLD platform core
         'p68_platform.html',
         # v4.9.0 — Everything Hub (all-modules icons homepage, brand-chip FX)
-        'p69_everything.html']
+        'p69_everything.html',
+        # v5.0.0 — ZRv5 backbone + ZARA voice guide + Z-OS pack
+        'p70_zr5.html','p71_os.html']
 
 def vendor(name):
     return (V/name).read_text()
@@ -113,4 +115,16 @@ checks=['scr-auth','sh-home','sh-plan','sh-trip','sh-rate','sh-receipt','sh-dhom
         'evWrap','evBody','evSearch','evClose']
 missing=[c for c in checks if f'id="{c}"' not in html]
 if missing: sys.exit('MISSING IDS: '+', '.join(missing))
-print(f'OK index.html {len(html)/1024:.0f} KB, all {len(checks)} key ids present')
+# v5.0 — duplicate DOM id guard (STATIC markup only — template-rendered ids live inside <script>)
+static_html=re.sub(r'<script[\s\S]*?</script>','',html)
+ids=re.findall(r'id="([A-Za-z][\w-]*)"',static_html)
+from collections import Counter
+dups=[k for k,v in Counter(ids).items() if v>1]
+if dups: sys.exit('DUPLICATE DOM IDS: '+', '.join(dups[:10]))
+# v5.0 — build manifest with SHA-256
+import hashlib,json,time
+sha=hashlib.sha256(html.encode('utf-8')).hexdigest()
+man={'builtAt':int(time.time()),'bytes':len(html),'sha256':sha,'parts':len(order),
+     'keyIds':len(checks),'domIds':len(set(ids))}
+(APP/'build-manifest.json').write_text(json.dumps(man,indent=1))
+print(f'OK index.html {len(html)/1024:.0f} KB, all {len(checks)} key ids present, {len(set(ids))} unique DOM ids, sha256 {sha[:12]}…')

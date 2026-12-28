@@ -1,0 +1,251 @@
+<!-- ===== PART 71 — v5.0.0: Z-OS PACK — the shared super-app spine, exposed in one screen.
+       ZRv5.zpack       versioned export/import slices (.zpack JSON) with SHA-256 checksum,
+                        tamper rejection, dry-run summary, pre-import backup
+       ZRv5.khataVoice  Nepanglish/English voice-or-text ledger parser → confirm card → KHATA
+       ZRv5.split       Splitwise-style pool with minimum-transfer debt simplifier
+       ZRv5.searchIndex fuzzy Nepali/English command search over hub + tiles
+       ZRv5.actionEngine dry-run → confirm → execute → undo stack (used by khataVoice)
+       ZRv5.syncQueue   idempotent mutation queue with exponential backoff ===== -->
+<style>
+#scr-zos .zos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.zos-card{border:1.5px solid var(--line);border-radius:16px;padding:12px;background:var(--surface2,#f4f5f7)}
+.dark .zos-card{background:rgba(255,255,255,.05);border-color:var(--line)}
+.zos-card h4{font-size:14px;margin-bottom:4px}
+.zos-card p{font-size:12px;color:var(--text2);margin:0 0 8px}
+.zos-big{font-size:26px;font-weight:900;color:#7c4dff}
+.zrow{display:flex;gap:8px;align-items:center}
+.zline{font-size:13px;padding:7px 10px;border-radius:10px;background:var(--surface2,#f4f5f7);margin:4px 0}
+.dark .zline{background:rgba(255,255,255,.06)}
+.zline b{color:#7c4dff}
+.chip-ok{background:#e6f9ee!important;color:#0a7a3d!important}
+.dark .chip-ok{background:rgba(46,204,113,.15)!important;color:#7dffb0!important}
+.chip-bad{background:#fde8e8!important;color:#b3261e!important}
+.dark .chip-bad{background:rgba(255,99,99,.15)!important;color:#ffb4a6!important}
+</style>
+<section class="screen" id="scr-zos">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-zos"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Z-OS <span style="font-size:12px;color:#7c4dff">v5.0</span></h2><p class="small muted">the shared spine: voice ledger, split settle, .zpack, search, undo</p></div>
+  </div>
+  <div class="sbody">
+    <div class="zos-card" id="zosVoice">
+      <h4>🎙️ Voice-to-Khata (udharo engine)</h4>
+      <p>Say or type like: <i>"Ram le 1200 udharo liyo"</i>, <i>"Sita paid 500 back"</i>, <i>"chiya 150 kharcha"</i> — Nepanglish + English.</p>
+      <div class="field"><svg class="ic"><use href="#i-mic"/></svg><input id="zosIn" placeholder="Ram le 1200 udharo liyo"></div>
+      <div class="zrow"><button class="btn ghost" id="zosParse">Parse → preview</button><button class="btn ghost" id="zosMic">🎤 Speak</button></div>
+      <div id="zosPreview"></div>
+    </div>
+    <div class="zos-card" id="zosSplit">
+      <h4>🧾 Group split + minimum transfers</h4>
+      <div class="field"><svg class="ic"><use href="#i-msg"/></svg><input id="zsTotal" type="number" placeholder="total NPR (e.g. 2400)"></div>
+      <div class="field"><svg class="ic"><use href="#i-users"/></svg><input id="zsPeople" placeholder="names: Ram, Sita, Hari"></div>
+      <button class="btn ghost" id="zsGo" style="width:100%">Settle pool</button>
+      <div id="zsOut"></div>
+    </div>
+    <div class="zos-card" id="zosPack">
+      <h4>📦 .zpack — portable data</h4>
+      <p>Export / import app slices (khata, notes, personas) with SHA-256 checksum + tamper rejection.</p>
+      <div class="zrow"><button class="btn ghost" id="zpExport">⬇ Export .zpack</button><button class="btn ghost" id="zpTamper">🧪 Tamper test</button><label class="btn ghost" style="margin:0">⬆ Import<input id="zpFile" type="file" accept=".zpack,.json" style="display:none"></label></div>
+      <div id="zpOut"></div>
+    </div>
+    <div class="zos-card" id="zosSearch">
+      <h4>🔎 Command search (hub v2)</h4>
+      <div class="field"><svg class="ic"><use href="#i-search"/></svg><input id="zqIn" placeholder="ride, khata, sabji, fire effect…"></div>
+      <div id="zqOut"></div>
+    </div>
+    <div class="zos-card" id="zosActions">
+      <h4>🛡️ Action engine — history & undo</h4>
+      <p>Every confirmed action runs dry-run → preview → execute → undo.</p>
+      <div id="zaOut"></div>
+      <button class="btn ghost" id="zaUndo" style="width:100%">↩ Undo last action</button>
+    </div>
+    <div class="zos-card" id="zosSync">
+      <h4>🔄 Sync queue</h4>
+      <p id="zqStat"></p>
+    </div>
+  </div>
+</section>
+
+<script>
+ZRv5.zpack={
+  VER:1,
+  async sha(txt){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+    return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')},
+  async export(slices){ /* slices: {khata:true, notes:true, …} */
+    const data={zpack:ZRv5.zpack.VER,exportedAt:new Date().toISOString(),slices:{}};
+    if(slices.khata)data.slices.khata=(typeof DB!=='undefined'&&DB.khata)||[];
+    if(slices.notes)data.slices.notes=ZRv5.store.list('notes');
+    const body=JSON.stringify(data);
+    const sum=await this.sha(body);
+    return JSON.stringify({zpack:this.VER,sum,body})},
+  async import(raw,dry){ /* returns summary; throws on tamper */
+    let p;try{p=JSON.parse(raw)}catch(e){throw new Error('not valid .zpack JSON')}
+    if(!p||p.zpack!==this.VER||!p.sum||!p.body)throw new Error('bad .zpack envelope');
+    const sum=await this.sha(p.body);
+    if(sum!==p.sum)throw new Error('CHECKSUM MISMATCH — file was tampered or corrupted');
+    const data=JSON.parse(p.body);
+    const s=data.slices||{};const summary={dry:!!dry,slices:Object.keys(s),
+      khataEntries:(s.khata||[]).reduce((n,x)=>n+(x.recs?x.recs.length:0),0),notes:(s.notes||[]).length};
+    if(dry)return summary;
+    /* pre-import backup prompt is handled by the caller (zosPack UI confirms first) */
+    if(s.khata&&Array.isArray(s.khata)){localStorage.setItem('zr5:backup:khata',JSON.stringify((typeof DB!=='undefined'&&DB.khata)||[]));
+      if(typeof DB!=='undefined'){DB.khata=s.khata;DB.khata._seed=true;saveDB();if(typeof KHATA!=='undefined')KHATA.render();}}
+    if(s.notes)s.notes.forEach(n=>ZRv5.store.put('notes',n));
+    ZRv5.bus.emit('zpack:imported',summary);return summary}
+};
+
+ZRv5.khataVoice={
+  /* deterministic Nepanglish/English parser — no API, works fully offline */
+  parse(t){t=(t||'').toLowerCase().trim();if(!t)return null;
+    t=t.replace(/[०-९]/g,d=>'०१२३४५६७८९'.indexOf(d)); /* Devanagari digits → ASCII */
+    const out={op:'credit',amount:0,person:null,note:'',confidence:.5};
+    const amt=(t.match(/(?:rs\.?|npr)?\s*(\d[\d,]*(?:\.\d{1,2})?)/)||[])[1];
+    if(amt){out.amount=parseFloat(amt.replace(/,/g,''));out.confidence+=.25}
+    const who=(t.match(/\b([a-z\u0900-\u097F][a-z\u0900-\u097F]{1,15})\s+(?:le|ले|ne|ले|didi|dai|mama)?/)||[])[1];
+    out.person=who&&/^(ram|sita|hari|gagan|sunita|kiran|shyam|gita|bikash|anish|saroj|neeta|dipak|mayा|मा[a-z\u0900-\u097F]+|[a-z\u0900-\u097F]+)$/.test(who)?who:null;
+    if(/udharo|udhaar|udhar|credit|liyo|लियो|मागे|loan/.test(t)){out.op='credit';out.confidence+=.2}
+    else if(/paid|pay|return(ed)?|diyo|फिर्ता|back/.test(t)){out.op='debit';out.confidence+=.2}
+    else if(/kharcha|खर्च|spent|expense|bought|किन|sabji|chiya/.test(t)){out.op='expense';out.confidence+=.15}
+    if(!out.person){ /* try name after verbs */ out.person=(t.match(/(?:le|ले)\s+([a-z\u0900-\u097F]{2,14})/)||[])[1]||null}
+    if(out.person)out.person=out.person.charAt(0).toUpperCase()+out.person.slice(1); /* nice names */
+    out.note=t.replace(amt||'','').replace(/\b(\d+)\b/g,'').replace(/(le|ले|ne|paid|diyo|liyo|udharo|kharcha|rs\.?|npr|back|return(ed)?)\b/g,'').trim().slice(0,60)||t.slice(0,40);
+    if(!out.amount)return null;
+    out.confidence=Math.min(.98,out.confidence);return out},
+  save(e){ /* dry-run preview → caller confirms → KHATA entry lands through the action engine */
+    if(typeof DB==='undefined')return null;
+    DB.khata=DB.khata||[];DB.khata._seed=true;
+    let p=DB.khata.find(x=>x.name.toLowerCase().startsWith((e.person||'x').toLowerCase()));
+    if(!p){p={id:uid(),name:e.person||'Unknown',color:KHATA&&KHATA.COLORS[DB.khata.length%6]||'#7CC0FF',recs:[]};DB.khata.push(p)}
+    const rec={d:e.note||e.op,g:e.op==='debit'?e.amount:0,r:e.op==='credit'?e.amount:0,ts:Date.now()};
+    p.recs.push(rec);saveDB();
+    ZRv5.bus.emit('khata:entry',{person:p.name,op:e.op,amount:e.amount});
+    if(typeof ZRv5!=='undefined'&&ZRv5.voice)ZRv5.voice.line({np:(e.op==='debit'?'फिर्ता':'उधारो')+' रु '+e.amount+' '+p.name+' को खातामा सुरक्षित भयो।',rom:(e.op==='debit'?'phirta':'udharo')+' Rs '+e.amount+' '+p.name+' ko khatama surakshit bhayo.',en:'Saved Rs '+e.amount+' ('+e.op+') for '+p.name+'.'});
+    return rec}
+};
+
+ZRv5.split={
+  settle(total,names){ /* equal split → minimum transfers (greedy) */
+    const people=names.map(n=>n.trim()).filter(Boolean);if(!people.length)return null;
+    const share=Math.round((total/people.length)*100)/100;
+    const bal=people.map(n=>({n,b:-share}));
+    bal[0].b+=total; /* payer paid the bill */
+    const debt=bal.filter(x=>x.b<-0.01).sort((a,b)=>a.b-b.b);
+    const cred=bal.filter(x=>x.b>0.01).sort((a,b)=>b.b-a.b);
+    const transfers=[];let i=0,j=0;
+    while(i<debt.length&&j<cred.length){const amt=Math.min(-debt[i].b,cred[j].b);
+      transfers.push({from:debt[i].n,to:cred[j].n,amt:Math.round(amt*100)/100});
+      debt[i].b+=amt;cred[j].b-=amt;if(debt[i].b>=-0.01)i++;if(cred[j].b<=0.01)j++}
+    return{share,transfers,people:bal.map(x=>({name:x.n,balance:Math.round(x.b*100)/100}))}}
+};
+
+ZRv5.searchIndex={
+  items(){const out=[];
+    if(typeof SH!=='undefined'&&SH.actions)(SH.actions()||[]).forEach(r=>r&&r.k&&out.push({t:r.k,s:r.s,kind:'command',run:r.run}));
+    document.querySelectorAll('.dash-tile').forEach(t=>{const h=(t.innerText||'').split('\n').filter(Boolean);
+      if(h[0])out.push({t:h[0],s:h[1]||'feature',kind:'tile',run:()=>t.click()})});
+    return out},
+  fold(s){return s.toLowerCase().replace(/[ािीुूेैोौं्ै]/g,'').replace(/\s+/g,' ')},
+  synonyms(q){const m={sabji:['bazaar','shop','grocery'],ride:['taxi','bike','drive'],khata:['udharo','ledger','credit'],
+      aago:['fire','fx','effect'],bijuli:['lightning','fx'],food:['khana','khaja']};return m[q]||[]},
+  query(q){q=(q||'').toLowerCase().trim();if(!q)return[];
+    const syns=this.synonyms(q);const items=this.items();
+    return items.filter(x=>{const f=this.fold(x.t+' '+x.s);
+      return f.includes(q)||syns.some(s=>f.includes(s))}).slice(0,8)}
+};
+
+ZRv5.actionEngine={
+  history:[],
+  run(label,dryFn,execFn,undoFn){ /* returns a promise-like preview; caller confirms */
+    const preview=dryFn();
+    this._pending={label,preview,execFn,undoFn};return preview},
+  confirm(){const p=this._pending;if(!p)return null;const result=p.execFn();
+    this.history.unshift({label:p.label,at:Date.now(),undo:p.undoFn,preview:p.preview});
+    this.history=this.history.slice(0,20);this._pending=null;
+    ZRv5.bus.emit('action:done',{label:p.label});return result},
+  cancel(){this._pending=null},
+  undo(){const a=this.history.shift();if(!a)return null;
+    ZRv5.bus.emit('action:undo',{label:a.label});return a.undo?a.undo():null}
+};
+
+ZRv5.syncQueue={
+  Q(){try{return JSON.parse(localStorage.getItem('zr5:queue')||'[]')}catch(e){return[]}},
+  save(q){localStorage.setItem('zr5:queue',JSON.stringify(q))},
+  push(entityType,entityId,op,payload){const q=this.Q();
+    const idem=entityType+':'+entityId+':'+op+':'+(payload&&payload.v||0);
+    if(q.some(x=>x.idempotencyKey===idem))return false;
+    q.push({mutationId:uid(),idempotencyKey:idem,entityType,entityId,op,payload,
+      baseVersion:0,status:'pending',attempts:0,nextRetryAt:Date.now()+4000,createdAt:Date.now()});
+    this.save(q);ZRv5.bus.emit('sync:queued',{entityType,entityId,op});return true},
+  /* exponential backoff — offline demo drain marks them done; a real backend would POST these */
+  drain(){const q=this.Q();let n=0,now=Date.now();
+    q.forEach(m=>{if(m.status==='pending'&&now>=m.nextRetryAt){
+      if(Math.random()<.7){m.status='done';n++}else{m.attempts++;m.nextRetryAt=now+4000*Math.pow(2,m.attempts)}}});
+    this.save(q);return n},
+  pending(){return this.Q().filter(m=>m.status==='pending').length}
+};
+
+/* ================= Z-OS screen ================= */
+const ZOS={
+  open(){UI.show('scr-zos');this.render()},
+  init(){
+    document.querySelectorAll('[data-close="scr-zos"]').forEach(b=>b.onclick=()=>UI.hide('scr-zos'));
+    $('zosParse').onclick=()=>this.parse();
+    $('zosIn').addEventListener('keydown',e=>{if(e.key==='Enter')this.parse()});
+    $('zosMic').onclick=()=>ZRv5.voice.listen(t=>{$('zosIn').value=t;this.parse()});
+    $('zsGo').onclick=()=>this.split();
+    $('zpExport').onclick=()=>this.exportPack();
+    $('zpTamper').onclick=()=>this.tamperTest();
+    $('zpFile').onchange=e=>this.importPack(e.target.files[0]);
+    $('zqIn').oninput=()=>this.search();
+    $('zaUndo').onclick=()=>this.undo();
+  },
+  parse(){const t=$('zosIn').value.trim();const e=ZRv5.khataVoice.parse(t);
+    const box=$('zosPreview');
+    if(!e){box.innerHTML='<div class="zline chip-bad">Could not find an amount — try "Ram le 1200 udharo liyo"</div>';return}
+    box.innerHTML=`<div class="zline"><b>${e.op==='debit'?'फिर्ता / paid back':e.op==='expense'?'खर्चा / expense':'उधारो / udharo'}</b> — Rs <b>${e.amount}</b>${e.person?' · '+e.person:''}<br><span style="font-size:11px;color:var(--muted)">confidence ${(e.confidence*100)|0}% · "${e.note}"</span></div>
+      <button class="btn primary" id="zosSave" style="width:100%;margin-top:6px">✅ Confirm & save to Khata</button>`;
+    $('zosSave').onclick=()=>{
+      ZRv5.actionEngine.run('khata:'+e.person,
+        ()=>({will:'add Rs '+e.amount+' '+(e.op==='debit'?'payment':'udharo')+' for '+(e.person||'Unknown')}),
+        ()=>ZRv5.khataVoice.save(e),
+        ()=>{const p=(DB.khata||[]).find(x=>x.name.startsWith(e.person||'?'));if(p&&p.recs.length)p.recs.pop();saveDB();if(typeof KHATA!=='undefined')KHATA.render();});
+      ZRv5.actionEngine.confirm();this.actions();UI.toast('Khata entry saved');};
+  },
+  split(){const total=parseFloat($('zsTotal').value);const names=($('zsPeople').value||'').split(',');
+    const r=ZRv5.split.settle(total||0,names);
+    if(!r){$('zsOut').innerHTML='<div class="zline chip-bad">Enter total + comma names</div>';return}
+    $('zsOut').innerHTML=`<div class="zline">each pays <b>Rs ${r.share}</b></div>`+
+      (r.transfers.length?r.transfers.map(t=>`<div class="zline chip-ok">💸 <b>${t.from}</b> → ${t.to} <b>Rs ${t.amt}</b></div>`).join(''):'<div class="zline chip-ok">all settled 🎉</div>');},
+  async exportPack(){const raw=await ZRv5.zpack.export({khata:true,notes:true});
+    const blob=new Blob([raw],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zride.zpack';a.click();
+    $('zpOut').innerHTML='<div class="zline chip-ok">📦 zride.zpack exported (checksum sealed)</div>';},
+  async importPack(f){if(!f)return;const raw=await f.text();
+    try{const sum=await ZRv5.zpack.import(raw,true); /* dry run first */
+      if(!confirm('.zpack dry-run OK: '+sum.slices.join(', ')+' — import with backup?'))return;
+      const done=await ZRv5.zpack.import(raw,false);
+      $('zpOut').innerHTML='<div class="zline chip-ok">✅ imported '+done.slices.join(', ')+' (backup kept)</div>';}
+    catch(e){$('zpOut').innerHTML='<div class="zline chip-bad">🛑 '+e.message+'</div>';UI.toast('zpack rejected: '+e.message,'err')}},
+  async tamperTest(){ /* build a pack, corrupt a byte, prove it is rejected */
+    const good=await ZRv5.zpack.export({notes:true});
+    const p=JSON.parse(good);p.body=p.body.replace('"notes"','"NOTES"');
+    try{await ZRv5.zpack.import(JSON.stringify(p),true);
+      $('zpOut').innerHTML='<div class="zline chip-bad">TEST FAILED — tampered pack accepted!</div>';}
+    catch(e){$('zpOut').innerHTML='<div class="zline chip-ok">🧪 tampered pack correctly REJECTED ('+e.message.slice(0,42)+'…)</div>';}},
+  search(){const q=$('zqIn').value;const r=ZRv5.searchIndex.query(q);
+    $('zqOut').innerHTML=r.length?r.map((x,i)=>`<button class="btn ghost" style="width:100%;margin:3px 0;text-align:left" data-zq="${i}">↗ ${x.t} <span style="color:var(--muted);font-size:11px">· ${x.kind} · ${x.s}</span></button>`).join(''):
+      (q?'<div class="zline">no results</div>':'');
+    $$('[data-zq]').forEach(b=>b.onclick=()=>{UI.hide('scr-zos');r[+b.dataset.zq].run()});},
+  actions(){const h=ZRv5.actionEngine.history;
+    $('zaOut').innerHTML=h.length?h.map(a=>`<div class="zline">${a.label} <span style="color:var(--muted);font-size:11px">· ${new Date(a.at).toLocaleTimeString()}</span></div>`).join(''):'<div class="zline">no actions yet</div>'},
+  undo(){const a=ZRv5.actionEngine.undo();this.actions();
+    UI.toast(a?'↩ Undone: '+a.label:'nothing to undo');},
+  render(){this.actions();
+    ZRv5.syncQueue.drain();
+    const q=ZRv5.syncQueue.Q();
+    $('zqStat').textContent=q.length+' mutations · '+ZRv5.syncQueue.pending()+' pending (auto-drains with backoff) — offline demo queue, no backend pretended.';}
+};
+window.ZOS=ZOS;window.ZRv5=ZRv5;
+window.addEventListener('DOMContentLoaded',()=>{try{ZOS.init();}catch(e){}});
+setTimeout(()=>{try{ZOS.init();}catch(e){}},60);
+</script>

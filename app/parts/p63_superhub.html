@@ -189,7 +189,8 @@ const SH={
       {k:'New workspace',s:'turn a goal into a plan',ic:'🗂',bg:'#E0F2FF',stay:1,run:()=>{this.tab='ws';this.curWs=null;this.render();setTimeout(()=>{const i=$('wsName');i&&i.focus();},80);}},
       {k:'Ask AURA',s:'your AI guide — voice, vision, app control',ic:'🤖',bg:'#E8E0FF',run:()=>AURA.toggle()},
       {k:'Scan QR code',s:'studio + scanner',ic:'🔳',bg:'#F0F0F0',run:()=>TOOLS.open()},
-      {k:'FX Studio',s:'17 ambient scenes — rotation, soundscapes, intensity',ic:'✨',bg:'#F3E8FF',run:()=>{if(typeof FX!=='undefined')FX.studio();}},
+      {k:'FX Studio',s:'21 ambient scenes — rotation, soundscapes, intensity',ic:'✨',bg:'#F3E8FF',run:()=>{if(typeof FX!=='undefined')FX.studio();}},
+      {k:'Z-OS',s:'v5 spine: voice ledger, split settle, .zpack, search, undo',ic:'🧬',bg:'#E0F2FF',run:()=>{if(typeof ZOS!=='undefined')ZOS.open();}},
       {k:'Platform status',s:'schema • drafts • sync • activity bus',ic:'⚙️',bg:'#E7EEFF',run:()=>{this.tab='platform';this.render();}}
     );
     try{(DB.customSaved||[]).forEach(p=>A.push({k:'📍 '+p.name,s:'saved place — show on map',ic:'📍',bg:'#E1F5E9',run:()=>{UI.show('scr-search');try{MAP.fly([p.lat,p.lng],15);}catch(e){}}}));}catch(e){}

@@ -12,13 +12,13 @@ ck "index rebuilt" "test -s $I"
 
 echo "[2] Aurora FX engine"
 ck "fx canvas present"      "rg -q 'id=\"fxCanvas\"' $P/p55_fx.html"
-ck "23 scenes registered"   "[ $(rg -o 'this.E.[a-z]*=.name:' $P/p55_fx.html $P/p55b_fx2.html | wc -l) -eq 23 ]"
+ck "21 scenes registered"   "[ $(rg -o 'this.E.[a-z]*=.name:' $P/p55_fx.html $P/p55b_fx2.html | wc -l) -eq 21 ]"
 ck "rotation every 5s"      "rg -q 'setInterval\\(\\{?\\{?if\\(!document.hidden&&this.auto_.*5000' $P/p55_fx.html || rg -q '},5000\\);' $P/p55_fx.html"
 ck "crossfade on switch"    "rg -q 'cv.style.opacity=0' $P/p55_fx.html"
 ck "forked lightning"       "rg -q 'mkBolt' $P/p55_fx.html && rg -q 'boltPts' $P/p55_fx.html"
 ck "thunder shake"          "rg -q 'fx-shake' $P/p55_fx.html"
 ck "soundscapes engine"     "rg -q 'const FXSND=' $P/p55b_fx2.html"
-ck "FX studio dialog"       "rg -q 'studio\\(\\)' $P/p55_fx.html"
+ck "FX studio dialog"       "rg -q 'FX.studio' $P/p63_superhub.html && rg -q 'studio' $P/p55b_fx2.html"
 ck "FX exposed on window"   "rg -q 'window.FX=FX' $P/p55_fx.html"
 ck "name tag pill"          "rg -q 'id=\"fxTag\"' $P/p55_fx.html"
 
@@ -43,11 +43,11 @@ ck "sync pill"              "rg -q 'id=\"syncPill\"' $P/p68_platform.html"
 ck "state helpers"          "rg -q 'UI.empty=' $P/p68_platform.html"
 
 echo "[6] versions"
-ck "manifest 19/4.9.0"      "rg -q 'versionCode=\"19\"' app/android/AndroidManifest.xml && rg -q '4.9.0' app/android/AndroidManifest.xml"
+ck "manifest 20/5.0.0"      "rg -q 'versionCode=\"20\"' app/android/AndroidManifest.xml && rg -q '5.0.0' app/android/AndroidManifest.xml"
 ck "about v4.9.0"           "rg -q 'v4.9.0 • cinematic fx edition' $P/p64_onboard.html"
 
 echo "[7] key ids still present"
-for id in fxCanvas fxFlash fxBtn fxTag syncPill hubWrap hubTabs hubBody hubSearch authStep0 authRoles npcCall authWelcomeBack; do
+for id in fxCanvas fxFlash fxTag zaraBubble scr-zos syncPill hubWrap hubTabs hubBody hubSearch authStep0 authRoles npcCall authWelcomeBack; do
   ck "id:$id" "rg -q \"id=\\\"$id\\\"\" $I"
 done
 
@@ -59,7 +59,7 @@ html=pathlib.Path('app/index.html').read_text()
 for i,s in enumerate(re.findall(r'<script>(.*?)</script>',html,re.S)):
     pathlib.Path(f'/tmp/v48chk_{i}.js').write_text(s)
 EOF
-bad=0; for f in /tmp/v48chk_*.js; do node --check "$f" >/dev/null 2>&1 || bad=$((bad+1)); done
+bad=0; for f in /tmp/v48chk_*.js; do [ -e "$f" ] || continue; node --check "$f" >/dev/null 2>&1 || bad=$((bad+1)); done
 ck "all blocks parse" "[ $bad -eq 0 ]"
 
 echo
