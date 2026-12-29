@@ -1,3 +1,26 @@
+# PROJECT STATUS — Zride v5.1.0 (ZARA talks + FX squares edition)
+
+> Latest: **v5.1.0** (2026-12-30) — **quiet FX rotation**: the `#fxTag` scene-name pill and ZARA's
+> per-scene callouts ("aile lightning vaayeko xa") are gone; the 21 scenes now crossfade silently
+> every 5s. **ZARA TALKS at real events**: ride booked → **driver accepted** ("तपाईंले बुक गरेको राइड
+> ड्राइभरले accept गरिसकेको छ र तपाईंको location मा आउँदैछ" / "Tapaile book gareko ride driver le
+> accept gari sakeko xa rw tapaiko location ma audai xa") → trip started → arrived+rate, plus
+> food-order stages (confirmed/preparing/on-way/delivered), wallet top-up/low, driver order
+> accepted, ride scheduled, OTP sent — 20+ curated Devanagari+romanized+English lines, wired via
+> `ZRv5.bus.emit('say')` in the ride flow (p06) + a widened toast→voice map (14 patterns).
+> **FXSQ squares** (the boss's 🟧 request): `.fxsq` badges with living lightning / burning fire /
+> aurora / plasma / ice INSIDE, text on top — on the splash wordmark, both ZRIDE brand chips, the
+> three welcome-carousel headlines, all 8 Account-Galaxy card titles, the Everything Hub hero,
+> the FX Studio title, Z-OS title and the wallet balance (with a `.wv` span so JS updates don't
+> destroy the layers); auto-upgraded by a MutationObserver so any future `data-fxsq` element is
+> squared. **v5.1 beauty layer**: CTA sheen sweep on `.btn.yellow`, tile hover lift on pointer:fine.
+> Stale v4.4/v4.9 version stamps replaced (About dialog, drawer footer, map footers); FX Studio
+> copy no longer mentions the removed ⚡ button. VLM full-page review: 8.4/10, all squares render
+> with living FX + readable text ("ship-ready"); zero console errors across boot→auth→galaxy→
+> master→hub→wallet→Z-OS. New `scripts/test_v51.sh` 43 green; test_v50 40, test_v49 44, test_v48
+> 41, test_v43 + test_v42 flows green (stale v4.9 checks updated in-file). APK 21/5.1.0.
+> Beauty roadmap: docs/BEAUTY_PLAN.md. Previous: v5.0.0 ZARA Voice OS (below).
+
 # PROJECT STATUS — Zride v5.0.0 (ZARA Voice OS edition)
 
 > Latest: **v5.0.0** (2026-12-29) — ZRv5 backbone (`bus`, `store`, `ZR_FLAGS`, `perfLevel`) +

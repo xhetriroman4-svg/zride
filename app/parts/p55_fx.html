@@ -31,13 +31,6 @@
 body.fx-shake{animation:fxshake .55s cubic-bezier(.36,.07,.19,.97)}
 @keyframes fxshake{10%{transform:translate(-7px,3px)}20%{transform:translate(6px,-5px)}30%{transform:translate(-5px,-2px)}
   45%{transform:translate(4px,3px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}100%{transform:none}}
-/* effect name tag */
-#fxTag{position:fixed;left:70px;bottom:calc(var(--bsh,0px) + 88px);z-index:239;padding:8px 16px;border-radius:999px;
-  font-weight:800;font-size:13px;letter-spacing:.3px;color:#fff;pointer-events:none;white-space:nowrap;
-  background:linear-gradient(135deg,rgba(20,10,45,.92),rgba(46,20,90,.92));
-  box-shadow:0 0 0 1.5px rgba(180,140,255,.35),0 10px 26px rgba(120,60,255,.4);
-  opacity:0;transform:translateY(10px) scale(.9);transition:opacity .3s,transform .3s}
-#fxTag.show{opacity:1;transform:none}
 /* ===== FX STUDIO ===== */
 .fxgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .fxchip{border:1.5px solid rgba(0,0,0,.08);background:var(--surface2,#f4f5f7);border-radius:14px;padding:10px 4px;
@@ -107,13 +100,13 @@ h1,h2,h3,.h1,.h2,.h3,.sec-title,.screen-title,.fx-studio-title{font-family:'Orbi
 </style>
 <canvas id="fxCanvas"></canvas>
 <div class="fx-flash" id="fxFlash"></div>
-<div id="fxTag"></div>
 <div id="zcur"></div><div id="zcurDot"></div>
 
 <script>
 /* ================= AURORA FX v2 — the cinematic living-weather engine =================
-   23 scenes on one canvas. Rotation: every 5s the next scene crossfades in.
-   The ⚡ button is a pure on/off switch (long-press opens the FX Studio).
+   23 scenes on one canvas. Rotation: every 5s the next scene crossfades in — silently,
+   with no name tags and no announcements (v5.1 quiet mode).
+   No ⚡ button (v5.0) — the FX Studio lives in the Command Hub.
    No haptics anywhere. Optional synthesized soundscapes — zero files, zero APIs. */
 const FX={
   ORDER:['snow','fire','lightning','thunder','rain','storm','meteor','comet','crack','stars','aurora','fireworks','explosion','magic','fireflies','petals','bubbles','embers','confetti','jellyfish','butterfly'],
@@ -148,7 +141,7 @@ const FX={
   mode(m){
     if(m===null||m==='auto'){this.auto_=true;this.apply(this.last_&&this.E[this.last_]?this.last_:this.ORDER[0]);}
     else if(m==='off'){this.auto_=false;this.mode_='off';this.stop();FXSND.setMode('off');
-      this.cv.style.opacity=0;this.save();this.tag('⚡ Effects OFF');return;}
+      this.cv.style.opacity=0;this.save();return;}
     else{this.auto_=false;this.apply(m);}
     this.save();
   },
@@ -172,12 +165,10 @@ const FX={
       this.spawn();this.cv.style.opacity=1;},360);
     this.resume();
     FXSND.setMode(m);
-    this.tag(this.E[m].emoji+' '+this.E[m].name);
     this.save();
   },
   save(){if(typeof AURA!=='undefined'){const c=AURA.cfg();c.fx=this.auto_?'auto':(this.mode_==='off'?'off':this.mode_);saveDB();}},
-  tag(txt){const t=$('fxTag');t.textContent=txt;t.classList.add('show');
-    clearTimeout(this._tg);this._tg=setTimeout(()=>t.classList.remove('show'),1500);},
+  /* v5.1: the scene-name pill is gone — rotation is completely silent */
   rotate(){clearInterval(this.ri);this.ri=setInterval(()=>{if(!document.hidden&&this.auto_&&this.mode_!=='off')this.next(true);},5000);},
   pause(){cancelAnimationFrame(this.raf);this.raf=0;FXSND.duck(true);},
   resume(){cancelAnimationFrame(this.raf);clearInterval(this.ri);this.rotate();

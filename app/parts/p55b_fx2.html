@@ -191,9 +191,9 @@ FX.studio=function(){
   const chips=this.ORDER.map(k=>{const e=this.E[k];
     return `<button class="fxchip ${k===cur?'on':''}" data-fxk="${k}"><b>${e.emoji}</b>${e.name}</button>`;}).join('');
   DIALOGS.generic('✨ Effects',`
-    <h3 class="fx-studio-title tx-fire">Ambient FX Studio</h3>
+    <h3 class="fx-studio-title" data-fxsq="fire">Ambient FX Studio</h3>
     <p class="small muted">${this.ORDER.length} living scenes — they rotate on their own every 5s.
-    The ⚡ button is a pure on/off switch; long-press it for this studio.</p>
+    Pin a favourite scene here, adjust the intensity, or turn them off.</p>
     <div class="fxgrid">${chips}</div>
     <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
       <button class="btn ghost" id="fxAutoBtn">${this.auto_?'⏱ Rotation: ON':'⏸ Rotation: OFF'}</button>

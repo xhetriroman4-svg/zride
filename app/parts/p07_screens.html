@@ -90,7 +90,7 @@ const DIALOGS={
 const Screens={
   /* ---- wallet ---- */
   wallet(silent){
-    $('walletBal').textContent=fmt(DB.wallet);
+    {const w=$('walletBal');const v=w&&w.querySelector('.wv');(v||w).textContent=fmt(DB.wallet);}
     const pms=[{id:'cash',t:'Cash',s:'Default — pay the driver',ic:'i-cash'},
       {id:'wallet',t:'Zride Wallet',s:'Use balance first',ic:'i-wallet'},
       ...DB.cards.map((c,i)=>({id:'card:'+i,t:`${c.brand} ${c.num.slice(-4)}`,s:'Expires '+c.exp,ic:'i-card'}))];

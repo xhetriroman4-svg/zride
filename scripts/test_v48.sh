@@ -20,7 +20,7 @@ ck "thunder shake"          "rg -q 'fx-shake' $P/p55_fx.html"
 ck "soundscapes engine"     "rg -q 'const FXSND=' $P/p55b_fx2.html"
 ck "FX studio dialog"       "rg -q 'FX.studio' $P/p63_superhub.html && rg -q 'studio' $P/p55b_fx2.html"
 ck "FX exposed on window"   "rg -q 'window.FX=FX' $P/p55_fx.html"
-ck "name tag pill"          "rg -q 'id=\"fxTag\"' $P/p55_fx.html"
+ck "quiet rotation (no name pill)" "! rg -q 'fxTag' $P/p55_fx.html"
 
 echo "[3] dark mode default"
 ck "dbDefault dark:true"    "rg -q 'settings:\\{dark:true' $P/p04_core.html"
@@ -43,11 +43,11 @@ ck "sync pill"              "rg -q 'id=\"syncPill\"' $P/p68_platform.html"
 ck "state helpers"          "rg -q 'UI.empty=' $P/p68_platform.html"
 
 echo "[6] versions"
-ck "manifest 20/5.0.0"      "rg -q 'versionCode=\"20\"' app/android/AndroidManifest.xml && rg -q '5.0.0' app/android/AndroidManifest.xml"
-ck "about v4.9.0"           "rg -q 'v4.9.0 • cinematic fx edition' $P/p64_onboard.html"
+ck "manifest 21/5.1.0"      "rg -q 'versionCode=\"21\"' app/android/AndroidManifest.xml && rg -q '5.1.0' app/android/AndroidManifest.xml"
+ck "about v5.1.0"           "rg -qF 'v5.1.0 • zara talks + fx squares edition' $P/p64_onboard.html"
 
 echo "[7] key ids still present"
-for id in fxCanvas fxFlash fxTag zaraBubble scr-zos syncPill hubWrap hubTabs hubBody hubSearch authStep0 authRoles npcCall authWelcomeBack; do
+for id in fxCanvas fxFlash zaraBubble scr-zos syncPill hubWrap hubTabs hubBody hubSearch authStep0 authRoles npcCall authWelcomeBack; do
   ck "id:$id" "rg -q \"id=\\\"$id\\\"\" $I"
 done
 

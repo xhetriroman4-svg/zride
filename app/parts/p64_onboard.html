@@ -193,7 +193,7 @@ const GALAXY={
     /* ---------- 8. About version + BRAIN verbs ---------- */
     const _vi=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){const arr=_vi(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v5.0.0 • zara voice OS edition • Kathmandu';});return arr;};
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v5.1.0 • zara talks + fx squares edition • Kathmandu';});return arr;};
     try{
       const _bi=BRAIN.intents.bind(BRAIN);
       BRAIN.intents=function(){const a=_bi();
@@ -242,7 +242,7 @@ const GALAXY={
       return `<button class="gcard" data-role="${r}" id="rc-${r}">
         <span class="gc-info" data-info="${r}" aria-label="About ${d.t}">i</span>
         <div class="gc-ic" style="background:${d.bg}">${d.ic}</div>
-        <h4 class="b">${d.t}</h4><p class="muted">${d.s}</p></button>`;}).join('')+`</div>
+        <h4 class="b" data-fxsq="aurora">${d.t}</h4><p class="muted">${d.s}</p></button>`;}).join('')+`</div>
       <p class="foot-note" style="margin-top:2px">One account — switch or upgrade anytime from the ☰ menu. Master unlocks every module.</p></div>`;
     $$('#authRoles .gcard').forEach(c=>c.onclick=e=>{
       if(e.target.closest('.gc-info')){e.stopPropagation();GALAXY.detail(e.target.closest('.gc-info').dataset.info);return;}
