@@ -17,14 +17,14 @@ ck "no duplicate static ids" "python3 scripts/check_dup_ids.py"
 
 echo "[2] FX v2.1 — no FAB, no UI-hiding backdrops, 21 scenes, perfGuard"
 ck "fx button removed"    "! rg -q 'id=\"fxBtn\"' $I"
-ck "21 scenes"            "[ \$(rg -o 'this.E.[a-z]*=.name:' $P/p55_fx.html $P/p55b_fx2.html | wc -l) -eq 21 ]"
+ck "15 scenes (6 fakes cut)" "[ \$(rg -o 'this.E.[a-z]*=.name:' $P/p55_fx.html $P/p55b_fx2.html | wc -l) -eq 15 ]"
 ck "no scene backdrops"   "! rg -q \"bg:'night'|bg:'sea'|bg:'meadow'|bg:'city'\" $P/p55_fx.html $P/p55b_fx2.html"
 ck "galaxy+rainglass cut" "! rg -q 'this.E.galaxy=|this.E.rainglass=' $P/p55_fx.html $P/p55b_fx2.html"
 ck "perfGuard in FX"      "rg -q 'perf\\(\\)' $P/p55_fx.html && rg -q 'qScale' $P/p55_fx.html"
 
 echo "[3] ZARA voice guide"
 ck "ZRv5 backbone"       "rg -q 'window.ZRv5=' $P/p70_zr5.html && rg -q 'ZRv5.bus' $P/p70_zr5.html"
-ck "girl voice engine"    "rg -q 'pitch=1.28' $P/p70_zr5.html"
+ck "girl voice engine"    "rg -q 'pitch=1.15' $P/p70_zr5.html"
 ck "driver-arrival line"  "rg -q 'Tapaiko driver' $P/p70_zr5.html && rg -q 'आइसक्यो' $P/p70_zr5.html"
 ck "welcome Nepali line"  "rg -q 'स्वागत' $P/p70_zr5.html"
 ck "8 role explanations"  "[ \$(rg -o 'r_(customer|driver|worker|business|emergency|entertainment|aitools|master):' $P/p70_zr5.html | wc -l) -eq 8 ]"
@@ -47,8 +47,8 @@ agent-browser open "http://localhost:8862/index.html" >/dev/null 2>&1
 agent-browser set viewport 390 844 >/dev/null 2>&1
 agent-browser wait 2400 >/dev/null 2>&1
 agent-browser wait --fn "typeof ZRv5!=='undefined'&&typeof SH!=='undefined'&&typeof FX!=='undefined'&&FX.E&&FX.E.snow" --timeout 15000 >/dev/null 2>&1 || true
-br "ZRv5 loaded"          "typeof ZRv5==='object'&&ZRv5.ver==='5.1.0'"
-br "FX running, 21 scenes" "FX.ORDER.length===21&&FX.mode_!=='off'"
+br "ZRv5 loaded"          "typeof ZRv5==='object'&&ZRv5.ver==='5.2.0'"
+br "FX running, 15 scenes" "FX.ORDER.length===15&&FX.mode_!=='off'"
 br "no fxBtn in DOM"      "!document.getElementById('fxBtn')"
 br "ZARA avatar image"    "!!document.querySelector('#auraAvatar img.zara')"
 br "parse: udharo"        "(function(){var e=ZRv5.khataVoice.parse('Ram le 1200 udharo liyo');return e&&e.amount===1200&&e.person==='Ram'&&e.op==='credit'})()"

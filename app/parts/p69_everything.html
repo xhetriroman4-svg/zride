@@ -165,7 +165,7 @@ const EVERY={
     $$('.brand-chip').forEach(el=>{el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();this.open();});});
     /* drawer: version stamp (last override wins) + Everything Hub entry */
     try{const _items=DRAWER.items.bind(DRAWER);DRAWER.items=function(role){const arr=_items(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v5.1.0 • zara talks + fx squares edition • Kathmandu';});
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v5.2.0 • beauty engine + BS calendar edition • Kathmandu';});
       if(!arr.some(it=>it.id==='everything'))arr.unshift({id:'everything',ic:'i-spark',t:'Everything Hub',s:'All modules on one page'});
       return arr;};DRAWER.render&&DRAWER.render();}catch(e){}
     /* capture-phase click so the drawer's own handler can't swallow it */

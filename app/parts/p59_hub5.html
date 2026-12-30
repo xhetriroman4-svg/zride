@@ -56,7 +56,7 @@ const HUB5={
           DIALOGS.generic('✨ Ambient FX',`
             <p class="tiny muted">18 living scenes rotate every 5s — pick one to pin it (long-press the ✨ button for the full FX Studio)</p>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
-              ${['auto','snow','fire','lightning','thunder','rain','storm','magic','meteor','explosion','crack','fireworks','aurora','fireflies','stars','petals','bubbles','embers','confetti','off'].map(m=>`<button class="btn sm yellow" data-fxm="${m}">${m}</button>`).join('')}
+              ${['auto','snow','fire','lightning','thunder','rain','storm','meteor','comet','stars','aurora','fireworks','magic','fireflies','bubbles','embers','off'].map(m=>`<button class="btn sm yellow" data-fxm="${m}">${m}</button>`).join('')}
             </div>`);
           $$('[data-fxm]').forEach(b=>b.onclick=()=>{FX.mode(b.dataset.fxm==='auto'?null:b.dataset.fxm==='off'?'off':b.dataset.fxm);UI.closeDialog();});
         };
@@ -73,7 +73,7 @@ const HUB5={
       if(/discover|showcase|3d/.test(v)){$('assistInput').value='';DISCOVER.open();return;}
       if(/arcade|new games|whack|mines|pong/.test(v)){$('assistInput').value='';ARCADE.open();return;}
       if(/notes|calculator|pomodoro|focus timer|memo|torch/.test(v)){$('assistInput').value='';APPS.open(v.includes('note')?'notes':v.includes('calc')?'calc':v.includes('pomo')||v.includes('focus')?'pomo':v.includes('memo')?'memo':v.includes('torch')?'torch':'notes');return;}
-      if(/snow|fire|lightning|thunder|rain|storm|magic|meteor|explosion|firework|aurora|firefl|petal|bubble|ember|confetti|crack|shatter|effect|weather on/.test(v)){$('assistInput').value='';
+      if(/snow|fire|lightning|thunder|rain|storm|magic|meteor|comet|star|firework|aurora|firefl|bubble|ember|effect|weather on/.test(v)){$('assistInput').value='';
         const m=/snow/.test(v)?'snow':/fire(?!works)|fireworks?/.test(v)?'fire':/lightning/.test(v)?'lightning':/thunder/.test(v)?'thunder':/storm/.test(v)?'storm':/rain/.test(v)?'rain':/meteor/.test(v)?'meteor':/explosion|boom/.test(v)?'explosion':/crack|shatter/.test(v)?'crack':/fireworks/.test(v)?'fireworks':/aurora/.test(v)?'aurora':/firefl/.test(v)?'fireflies':/petal|sakura/.test(v)?'petals':/bubble/.test(v)?'bubbles':/ember/.test(v)?'embers':/confetti/.test(v)?'confetti':/magic|sparkle/.test(v)?'magic':'auto';
         if(typeof FX!=='undefined')FX.mode(m==='auto'?null:m);return;}
       _send();

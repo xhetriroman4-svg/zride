@@ -40,7 +40,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
         # v4.9.0 — Everything Hub (all-modules icons homepage, brand-chip FX)
         'p69_everything.html',
         # v5.0.0 — ZRv5 backbone + ZARA voice guide + Z-OS pack
-        'p70_zr5.html','p71_os.html']
+        'p70_zr5.html','p71_os.html',
+        # v5.2.0 — beauty pass 2
+        'p72_beauty2.html']
 
 def vendor(name):
     return (V/name).read_text()

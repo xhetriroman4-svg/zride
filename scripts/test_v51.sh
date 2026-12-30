@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zride v5.1.0 "ZARA talks + FX squares" — quiet FX rotation, event voice, FXSQ badges
+# Zride v5.2.0 "ZARA talks + FX squares" — quiet FX rotation, event voice, FXSQ badges
 set -e
 cd "$(dirname "$0")/.."
 P=app/parts; I=app/index.html
@@ -18,7 +18,7 @@ echo "[2] quiet FX — no scene-name texts anywhere, rotation intact"
 ck "no fxTag element"      "! rg -q 'fxTag' $P/p55_fx.html $P/p70_zr5.html $I"
 ck "no FX callout in ZARA" "! rg -q 'prabhav' $P/p70_zr5.html"
 ck "tag() removed"         "! rg -q 'this\.tag\(' $P/p55_fx.html"
-ck "21 scenes still live"  "[ \$(rg -o 'this.E.[a-z]*=.name:' $P/p55_fx.html $P/p55b_fx2.html | wc -l) -eq 21 ]"
+ck "15 scenes live, 6 fakes cut"  "[ \$(rg -o 'this.E.[a-z]*=.name:' $P/p55_fx.html $P/p55b_fx2.html | wc -l) -eq 15 ]"
 ck "5s rotation kept"     "rg -q 'this.ri=setInterval' $P/p55_fx.html"
 
 echo "[3] ZARA talks at real events (corpus + wiring)"
@@ -40,7 +40,7 @@ ck "bolt+fire+aurora+plasma css" "rg -q 'fx-bolt' $P/p70_zr5.html && rg -q 'fx-f
 ck "auto-upgrade observer" "rg -q 'MutationObserver' $P/p70_zr5.html"
 ck "splash wordmark sq"    "rg -q 'data-fxsq=\"bolt\">Z<b>ride' $P/p02_body1.html"
 ck "brand chips sq"        "[ \$(rg -c 'data-fxsq=\"bolt\"' $P/p02_body1.html $P/p03_body2.html | awk -F: '{s+=\$2}END{print s}') -ge 3 ]"
-ck "carousel fx words"     "rg -q 'data-fxsq=\"fire\">whole city' $P/p02_body1.html && rg -q 'data-fxsq=\"aurora\">world' $P/p02_body1.html"
+ck "carousel fx words"     "rg -q 'fxkey.*data-fxsq=\"fire\"' $P/p02_body1.html && rg -q 'data-fxsq=\"aurora\">8 WORLDS' $P/p02_body1.html && rg -q 'data-fxsq=\"plasma\">100% OFFLINE' $P/p02_body1.html"
 ck "galaxy card titles sq" "rg -qF 'data-fxsq=\"aurora\">\${d.t}' $P/p64_onboard.html"
 ck "hub hero fire sq"      "rg -q 'data-fxsq=\"fire\">Everything Hub' $P/p69_everything.html"
 ck "wallet balance sq"     "rg -qF 'id=\"walletBal\" data-fxsq=\"aurora\"' $P/p03_body2.html && rg -q '\\.wv' $P/p07_screens.html"
@@ -48,9 +48,9 @@ ck "Z-OS plasma sq"        "rg -q 'data-fxsq=\"plasma\">Z-OS' $P/p71_os.html"
 ck "beauty layer"          "rg -q 'ctaSheen' $P/p70_zr5.html"
 
 echo "[5] versions"
-ck "ZRv5 5.1.0"            "rg -q \"ver:'5.1.0'\" $P/p70_zr5.html"
-ck "manifest 21/5.1.0"     "rg -q 'versionCode=\"21\"' app/android/AndroidManifest.xml && rg -q '5.1.0' app/android/AndroidManifest.xml"
-ck "about line v5.1.0"     "rg -qF 'v5.1.0 • zara talks + fx squares edition' $P/p64_onboard.html"
+ck "ZRv5 5.2.0"            "rg -q \"ver:'5.2.0'\" $P/p70_zr5.html"
+ck "manifest 22/5.2.0"     "rg -q 'versionCode=\"22\"' app/android/AndroidManifest.xml && rg -q '5.2.0' app/android/AndroidManifest.xml"
+ck "about line v5.2.0"     "rg -qF 'v5.2.0 • beauty engine + BS calendar edition' $P/p64_onboard.html"
 
 echo "[6] live browser verification"
 cd app && (python3 -m http.server 8863 >/tmp/t51srv.log 2>&1 &) && cd .. && sleep 1
@@ -58,8 +58,8 @@ agent-browser open "http://localhost:8863/index.html" >/dev/null 2>&1
 agent-browser set viewport 390 844 >/dev/null 2>&1
 agent-browser wait 2400 >/dev/null 2>&1
 agent-browser wait --fn "typeof ZRv5!=='undefined'&&typeof FX!=='undefined'&&FX.E&&FX.E.snow&&typeof FXSQ!=='undefined'" --timeout 15000 >/dev/null 2>&1 || true
-br "ZRv5 5.1.0 loaded"       "typeof ZRv5==='object'&&ZRv5.ver==='5.1.0'"
-br "FX running, 21 scenes"    "FX.ORDER.length===21&&FX.mode_!=='off'"
+br "ZRv5 5.2.0 loaded"       "typeof ZRv5==='object'&&ZRv5.ver==='5.2.0'"
+br "FX running, 15 scenes"    "FX.ORDER.length===15&&FX.mode_!=='off'"
 br "no fxTag pill in DOM"     "!document.getElementById('fxTag')"
 br "FXSQ upgraded on splash"  "document.querySelectorAll('.fxsq').length>=3"
 br "galaxy titles squared"    "document.querySelectorAll('#authRoles .fxsq').length>=8"
