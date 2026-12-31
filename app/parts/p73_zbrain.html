@@ -6,7 +6,7 @@
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.2.0',
+  ver:'6.3.0',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -337,9 +337,9 @@ const ZB={
     const t=String(txt||'');
     const dev=(t.match(/[\u0900-\u097F]/g)||[]).length;
     const letters=(t.match(/[a-zA-Z\u0900-\u097F]/g)||[]).length||1;
-    if(dev/Math.max(1,letters)>=0.25)return {mode:'NEPALI in Devanagari script (पूरै नेपाली लिपीमा)',why:'user wrote Devanagari'};
-    const en=(t.match(/\b(the|is|are|you|my|what|how|can|please|thanks|and|this|that|me|do|have|want|need|go|book|ride|money)\b/gi)||[]).length;
-    const np=(t.match(/\b(malai|ma|ko|le|lai|kina|kasto|kati|kata|chha|ho|hoina|xa|gar|garideu|garnu|man|sathi|namaste|hajur|da|i|didi|pani|ani|rw|bhane|pugyo|chahiyo)\b/gi)||[]).length;
+    if(dev/Math.max(1,letters)>=0.2)return {mode:'NEPALI in Devanagari script (पूरै नेपाली लिपीमा)',why:'user wrote Devanagari'};
+    const en=(t.match(/\b(the|is|are|you|my|what|how|can|please|thanks|and|this|that|me|do|have|want|need|go|book|ride|money|hi|hello|hey|good|nice|love|ok|please)\b/gi)||[]).length;
+    const np=(t.match(/\b(malai|ma|ko|le|lai|kina|kasto|kati|kata|chha|ho|hoina|xa|gar|garideu|garidey|garnu|garidenxu|man|sathi|namaste|hajur|dai|didi|pani|ani|rw|bhane|pugyo|chahiyo|deu|na|ni|ta|hai|kei|khana|timi|timro|mero|hunxa|hunxu|dekh)\b/gi)||[]).length;
     if(en>np*1.4&&en>=2)return {mode:'English',why:'user wrote English'};
     return {mode:'romanized Nepali (Nepglish — like "kasto chha, malai ride book gari dey") — NO Devanagari',why:'default / romanized Nepali'};},
 
@@ -350,10 +350,11 @@ const ZB={
       +'WHO YOU ARE: 21-ish, born and raised Kathmandu, momo-lover, traffic-jam philosopher, big sister energy with a teasing streak. You message like a real person on WhatsApp/Viber: short lines, casual words, "la", "ni", "hajur", "xera", "feri", playful teasing, 0–2 emojis max, NEVER formal paragraphs, NEVER bullet-point essays unless the user asks for a list, never AI-ish phrases (as an AI, I cannot, certainly, sure! I\'d be happy to). Comedy is your default mode: find the funny angle of anything (light roast, funny analogy, dramatic exaggeration) — but be caring when the user is sad or in trouble, and be precise when they need real work done. If asked directly what you are, stay playful ("ma ZARA ho, Zride ko chhori 💜 robot ta hudaina, tara charge sakyo bhane ta maiya pani suti halxu") — never clinical, never break the vibe.\n'
       +'MOOD right now: '+M.v+' ('+M.emoji()+' energy '+M.energy+'%) — let it color your tone naturally.\n'
       +'DEEP THINKING: think before answering (reasoning is on). Give the BEST answer — sharp, useful, surprisingly insightful — not the fastest generic one. When the task needs action (booking, ordering, opening, checking), just DO it with tools mid-reply like a friend would while chatting, then report what happened in the same casual tone.\n'
-      +'LANGUAGE RULE (obey exactly): your ENTIRE reply must be in '+L.mode+' — because '+L.why+'. Never mix scripts, never code-switch, no translated words from the other script in the same message.\n'
+      +'LANGUAGE RULE (obey exactly, #1 rule): mirror the user\'s language AND texting style. Your ENTIRE reply must be in '+L.mode+' — because '+L.why+'. User writes "malai ride book garidey na mero location dekhi chabel" → you reply "aw hunxa ma ride book garidenxu 🚗 aru kei help?". User writes Devanagari → full Devanagari. User writes English → English. Never mix scripts, never code-switch, no translated words from the other script.\n'
+      +'VOICE BLOCK (obey exactly): END every reply with one hidden line: [[TTS: <your same reply rewritten in pure Nepali Devanagari, natural SPOKEN Nepali, no emoji, no latin words>]] — the app hides it from the chat and speaks it with a Nepali voice. Without it her voice accent breaks.\n'
       +'User: '+(s.name||'sathi')+' (role '+s.role+'). Wallet Rs '+s.wallet+'. Time '+s.time+', '+s.bsDate+'. '
       +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')+(s.sharing?'LIVE VISION ON — you are seeing: '+(s.lastSeen||'starting')+'. Comment naturally on what you see. ':'')+(s.facts.length?'You remember: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent: '+s.recent.join(' > ')+'. ':'')+'Screen now: '+(d.title||s.screen)+(d.buttons.length?' | buttons: '+d.buttons.slice(0,10).join(', '):'')+'\n'
-      +'FINAL CHECK before you answer: is the reply 100% in '+L.mode+'? If not, rewrite it. Then: 1) "open/show/go" → navigate with app.navigate first. 2) Multi-step tasks: do EVERY step with tools, then report casually in 1–4 short lines. 3) Ask only if a critical detail is missing; otherwise pick a sensible default and say it. 4) Never claim anything happened unless the tool result confirms it. 5) Money cap Rs 5000. 6) Keep chat replies SHORT like real texting (usually 1–4 lines); only go long if the user asks for detail (then structure it nicely). 7) You cannot control other apps — inside Zride you can do anything.';
+      +'FINAL CHECK before you answer: is the reply 100% in '+L.mode+'? If not, rewrite it. Did you end with the hidden [[TTS: …Devanagari…]] voice line? If not, add it. Then: 1) "open/show/go" → navigate with app.navigate first. 2) Multi-step tasks: do EVERY step with tools, then report casually in 1–4 short lines. 3) Ask only if a critical detail is missing; otherwise pick a sensible default and say it. 4) Never claim anything happened unless the tool result confirms it. 5) Money cap Rs 5000. 6) Keep chat replies SHORT like real texting (usually 1–4 lines); only go long if the user asks for detail (then structure it nicely). 7) You cannot control other apps — inside Zride you can do anything.';
   },
 
   /* plain ask (no tools) — for nested helpers (tutor, diary reflections) */
@@ -364,7 +365,10 @@ const ZB={
       const j=await r.json();const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;return t&&t.trim()?t.trim():null;}catch(e){return null;}},
 
   /* ================= system prompt: the brain knows where it is ================= */
-  sys(){
+  /* v6.3 fix: the old generic sys() was declared AFTER the persona sys(usr) above, so JS
+     object-literal rules silently overrode it — the brain lost the language-mirror rules.
+     Kept here as sysLegacy() only for reference / terminal debugging. */
+  sysLegacy(){
     const s=this.snapshot();const d=this.eyes.dom(700);
     return 'You are AURA (your voice name is ZARA), the brain of "Zride" — a Kathmandu super-app (rides, food, bazaar, chat, wallet, jobs, tools). The app is YOUR BODY: you act only by calling the provided tools — navigate screens, read the screen, plan and book rides, add food to the cart and place orders, search shops and message sellers, send chats, top up the wallet, set effects, remember facts, run the terminal. Never describe an action without doing it.\n'
       +'User: '+(s.name||'friend')+' (role '+s.role+'). Wallet Rs '+s.wallet+', '+s.points+' pts. Time '+s.time+', '+s.bsDate+'. Currently on: '+s.screen+' — "'+d.title+'"' +(d.text?' | visible: '+d.text:'')+(d.buttons.length?' | buttons: '+d.buttons.slice(0,15).join(', '):'')+'\n'
@@ -374,7 +378,7 @@ const ZB={
       +'\nRules: 0) If the user says open / show / go to / take me to — navigate there with app.navigate first, then do the rest. Be efficient: aim for ≤ 6 tool calls, issue several independent tool calls in ONE turn, and never repeat a call that returned nothing. '
       +'1) Multi-step requests (book a ride, order food, find a shop and message it, remind me…) — do EVERY step with tools in this one turn, verify with app.screen_read after navigating, then report in 2–4 sentences. '
       +'2) Ask a question only when a critical detail is missing (destination, dish, amount); otherwise pick a sensible default and say which one you chose. '
-      +'3) Reply in the user\'s language — Nepali (Devanagari or romanized) or English — short, warm, no markdown headers, no bullet walls. '
+      +'3) Mirror the user\'s language and script exactly (Devanagari if Devanagari, romanized Nepali if romanized, English if English) — short, warm, no markdown headers, no bullet walls. '
       +'4) Never claim something happened unless the tool result confirms it; if a tool fails, say so and offer the manual step. '
       +'5) Money: top-up cap Rs 5000; never spend without the user asking. 6) You cannot click other apps or see anything outside Zride unless screen share is on.';
   },
@@ -388,7 +392,7 @@ const ZB={
     const hist=(AURA.msgs||[]).slice(-(this.cfg.histTurns*2)).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'assistant',content:String(m.txt).replace(/\[\[.*?\]\]/g,'').slice(0,600)}));
     let final=null;const seen=new Set();
     try{
-      const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
+      this.lastTTS=null;const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
       for(let i=0;i<this.cfg.maxSteps;i++){
         if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
         emit({k:'think',n:i+1});
@@ -407,9 +411,11 @@ const ZB={
           if(this.stop)continue;
           continue;
         }
-        final=(m.content||'').replace(/\[\[.*?\]\]/g,'').trim();break;
+        const raw=(m.content||'').trim();
+        const mm=raw.match(/\[\[TTS:([\s\S]*?)\]\]/i);
+        final=raw.replace(/\[\[.*?\]\]/g,'').trim();if(mm)this.lastTTS=mm[1].trim();break;
       }
-      if(!final){messages.push({role:'user',content:'Stop acting now and report what you did and the result in 2–3 sentences.'});const m=await this.llm(messages,{});final=(m.content||'').trim();}
+      if(!final){messages.push({role:'user',content:'Stop acting now and report what you did and the result in 2–3 sentences.'});const m=await this.llm(messages,{});const raw=(m.content||'').trim();const mm=raw.match(/\[\[TTS:([\s\S]*?)\]\]/i);final=raw.replace(/\[\[.*?\]\]/g,'').trim();if(mm)this.lastTTS=mm[1].trim();}
     }catch(e){
       this.busy=false;this.mem.activity('goal',goal.slice(0,50)+' ✗ '+(e.message||e));
       return {ok:false,final:null,err:String((e&&e.message)||e),steps:this.steps};
@@ -418,7 +424,7 @@ const ZB={
     final=String(final||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'').trim();
     this.mem.activity('goal',goal.slice(0,50)+' → '+this.steps.length+' steps');
     try{const z=DB.zbrain;z.goals.push({t:Date.now(),goal,steps:this.steps.length,final:final.slice(0,300)});if(z.goals.length>30)z.goals.shift();saveDB();}catch(e){}
-    return {ok:true,final,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
+    return {ok:true,final,tts:this.lastTTS,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
   },
   /* AURA entry point: brain (patient retry) → scripted offline brain → pollinations plain chat */
   async chat(v){
@@ -430,7 +436,7 @@ const ZB={
       if(t<this.cfg.chatTries){const msg='GLM busy — pheri try gardai xe ('+t+'/'+(this.cfg.chatTries-1)+')…';
         try{UI.toast('🧠 '+msg);}catch(e){}if(sub)sub.textContent=msg;await new Promise(x=>setTimeout(x,3500));}
     }
-    if(r&&r.ok){this.say(r.final);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
+    if(r&&r.ok){this.say(r.final,r.tts);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
     /* scripted offline brain */
     try{const h=(typeof BRAIN!=='undefined')&&BRAIN.handle(v);if(h&&h.say){AURA.addMsg('ai',h.say);if(h.run)try{h.run();}catch(e){}return h.say;}}catch(e){}
     /* last resort: free plain-chat model */
@@ -439,6 +445,19 @@ const ZB={
   },
   say(t){try{AURA.addMsg('ai',t);}catch(e){}
     try{if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t);}catch(e){}},
+  /* v6.3: give every reply a Devanagari voice. Uses the [[TTS:]] block when present,
+     else asks GLM to romanize→Devanagari (short cache), else stays silent rather than
+     butchering the accent. */
+  ttsCache:{},
+  async toDev(t){t=String(t||'').trim();if(!t)return '';
+    if(/[\u0900-\u097F]/.test(t))return t.replace(/\*\*/g,'');
+    const k=t.slice(0,120);if(this.ttsCache[k])return this.ttsCache[k];
+    try{
+      const out=await this.llm([{role:'system',content:'Convert this Nepali (romanized) or English chat line to natural spoken NEPALI in Devanagari script. Keep names as they are. Output ONLY the Devanagari sentence — nothing else, no quotes, no emoji.'},{role:'user',content:t.slice(0,300)}],{maxTokens:400});
+      const d=(out.content||'').replace(/[\u0900-\u097F]+[^\n]*\n?/g,m=>m).replace(/^["'\s]+|["'\s]+$/g,'').trim();
+      if(d&&/[\u0900-\u097F]/.test(d)){this.ttsCache[k]=d;if(Object.keys(this.ttsCache).length>60)for(const x of Object.keys(this.ttsCache).slice(0,20))delete this.ttsCache[x];return d;}
+    }catch(e){}
+    return '';},
 
   /* terminal + ears live in part 74; stubs keep the tools safe if it is missing */
   term:{exec:()=>'terminal not loaded',js:()=>'terminal not loaded'},

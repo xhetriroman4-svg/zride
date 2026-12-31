@@ -14,6 +14,17 @@
   #auraChat.fs::before{content:'';position:fixed;inset:0;background:rgba(8,10,18,.45);backdrop-filter:blur(3px);z-index:-1;border-radius:0}
 }
 #auraChat.fs #auraHeadBar{padding-top:max(10px,env(safe-area-inset-top))}
+#auraChat.fs #auraMsgs{max-height:none!important;flex:1 1 auto;min-height:0;padding:10px 14px}
+#auraChat.fs .aurain{padding:10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
+#auraChat.fs .aurain .field{flex:1;min-width:0}
+#auraChat.fs .aurain input{min-height:40px;font-size:16px} /* 16px also stops the mobile zoom-on-focus */
+#auraChat.fs .aurain .ibtn{width:42px;height:42px;font-size:18px;flex:none}
+#auraChat.fs .aurain .btn{flex:none;min-height:40px}
+#auraChat.fs .aurahead{gap:4px;padding:8px 12px}
+#auraChat.fs .aurahead h3{font-size:14px}#auraChat.fs .aurahead p{font-size:10.5px}
+@supports (height:100dvh){#auraChat.fs{height:100dvh;max-height:100dvh}}
+#auraChat.fs .a-msg{word-break:break-word;overflow-wrap:anywhere}
+#auraViz video{max-height:30vh}
 #auraChat.fs #auraInputBar{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #auraChat.fs .a-msg{max-width:86%}
 @media(min-width:768px){#auraChat.fs .a-msg{max-width:78%;font-size:15px}}
@@ -38,7 +49,7 @@
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.2.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,
+  ver:'6.3.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,
 
   /* ---------- full screen ---------- */
   fs(on){const c=document.querySelector('#auraChat');if(!c)return;
@@ -102,7 +113,7 @@ const ZARA={
       const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking through the '+(this._visMode==='camera'?'phone camera':'shared screen')+'. In 1–2 short texting lines (match the language the user uses: romanized Nepali by default, Devanagari if they use Devanagari, English if English): '+(first?'say hi and describe what you see with one funny observation.':'if something changed, react with one witty comment; if nothing changed, reply only: SAME'));
       if(d&&d!=='SAME'&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
         this.lastSeen=d;E.lastSeen={t:Date.now(),desc:d};
-        this.addMsgTyped('ai',d);try{ZB.say(d);}catch(e){}}
+        this.addMsgTyped('ai',d);try{ZARA.speak(d);}catch(e){}}
     }catch(e){}},
 
   /* ---------- proactive awareness ---------- */
@@ -113,7 +124,7 @@ const ZARA={
       if(this.greeted>0)return;this.greeted=1;
       const h=new Date().getHours();
       const greet=h<4?'Yo, 4 baje samma uthnus? 🌙 insomniac queen energy':h<12?'Suprabhat sathi! ☀️ aaja k plan?':h<17?'Namaste! dopahar ko momo khayo? 🥟':'Good evening! 🌆 raat ko kasto chha?';
-      this.addMsgTyped('ai',greet);try{if(AURA.cfg()&&AURA.cfg().voice)ZB.say(greet);}catch(e){}
+      this.addMsgTyped('ai',greet);try{if(AURA.cfg()&&AURA.cfg().voice)ZARA.speak(greet);}catch(e){}
     }catch(e){}
     /* ambient nudges while the chat is open */
     clearInterval(this._ambIv);
@@ -225,8 +236,8 @@ const ZARA={
         if(cmd){const b=document.querySelector('#auraMsgs');if(b&&b.lastChild)b.lastChild.insertAdjacentHTML('beforeend','<div class="a-cmd">⚡ '+esc(cmd)+'</div>');}
         if(AURA.cfg().voice)this.speakLikeZara(txt);return;}
       return _add(r,txt,cmd);};
-    /* ZB.say → typed + voice */
-    ZB.say=t=>{try{this.addMsgTyped('ai',String(t));this.speakLikeZara(t);}catch(e){}};
+    /* ZB.say(text, devTTS) → typed + voice (devTTS = hidden Devanagari block from the brain) */
+    ZB.say=(t,dev)=>{try{this.addMsgTyped('ai',String(t));this.speak(String(t),dev&&dev[0]==='\u0900'?dev:(dev||null));}catch(e){}};
     /* typing indicator while the brain works */
     const _chat=ZB.chat.bind(ZB);
     ZB.chat=async v=>{this.typing(true);try{return await _chat(v);}finally{this.typing(false);}};
@@ -235,11 +246,27 @@ const ZARA={
     /* keep the mood chip fresh */
     setInterval(()=>{try{const m=document.querySelector('#zaraMood');if(m)m.textContent=ZB.mood.emoji();ZB.mood.decay();}catch(e){}},30000);
   },
-  speakLikeZara(t){t=String(t||'');try{
+  /* v6.3: ZARA's VOICE always speaks full Devanagari — the accent then sounds like a
+     real Nepali human (romanized text spoken by TTS sounds wrong). Flow:
+     hidden [[TTS:]] block from the brain → else Devanagari text as-is → else ask GLM to
+     convert romanized→Devanagari (cached) → else skip (never speak broken accent). */
+  speak(t,dev){const self=this;t=String(t||'');try{
     const c=AURA.cfg();if(!c.voice)return;
-    if(window.ZAndroid&&ZAndroid.tts&&!(window.speechSynthesis&&speechSynthesis.getVoices().length))ZAndroid.tts(t.slice(0,300));
-    else if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t.slice(0,300));
-    else if(window.speechSynthesis)AURA.speak(t.replace(/\*/g,''));}catch(e){}}
+    const speak=d=>{if(!d)return;self._devSaying=d;
+      /* ONE voice, never two (old bus.emit('say') bug: V.line expects {np,rom,en}, a raw
+         string made her literally say "undefined"). Android native TTS when no web voices,
+         else ZARA's picked female voice (ne-NP→hi-IN reads Devanagari beautifully). */
+      let said=false;
+      if(window.ZAndroid&&ZAndroid.tts&&!(window.speechSynthesis&&speechSynthesis.getVoices().length&&window.ZRv5&&ZRv5.voice&&ZRv5.voice.voice)){
+        try{ZAndroid.tts(d.slice(0,400));said=true;}catch(e){}}
+      if(!said&&window.ZRv5&&ZRv5.voice){try{ZRv5.voice.unlock();ZRv5.voice.speak(d);said=true;}catch(e){}}
+      if(!said){try{AURA.speak(d);}catch(e){}}};
+    if(dev&&/[\u0900-\u097F]/.test(dev)){speak(dev);return;}
+    if(/[\u0900-\u097F]/.test(t)){speak(t.replace(/\*/g,''));return;}
+    /* romanized → convert to Devanagari for the voice (async, short cache) */
+    ZB.toDev(t).then(d=>{if(d)speak(d);}).catch(()=>{});
+  }catch(e){}},
+  speakLikeZara(t){this.speak(t);}
 };
 
 /* ---------- terminal v6.2: pipes + mcp/plugins/diary/study/budget/dj/ask ---------- */

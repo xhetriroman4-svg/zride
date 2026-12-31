@@ -13,7 +13,7 @@
 <script>
 /* ================= Z-BRAIN TOOLBOX ================= */
 const ZBP={
-  ver:'6.1.0',timer:null,track:null,wake:null,
+  ver:'6.3.0',timer:null,track:null,wake:null,
   R:{KTM:{lat:27.7172,lng:85.3240}, PROXY:'https://zride.pages.dev/api/brain/'},
   lim(p,ms,ret){return Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms||6000))]).catch(e=>ret!==undefined?ret:('unavailable: '+((e&&e.message)||e)));},
   hj(a){ /* haversine km between {lat,lng} a and b */
@@ -198,7 +198,7 @@ const ZBP={
     try{const ex=document.querySelector('#zbEx');if(ex){['What is the air quality in Kathmandu right now — should I wear a mask?','Were there any earthquakes near Kathmandu this week?','Convert 5000 NPR to USD','Latest Nepali news headlines','Generate an image of a Kathmandu temple at sunset','Set up an automation: every 30 minutes check air quality and warn me if it is unhealthy','Start a 25 minute pomodoro','Make a QR code for https://zride.pages.dev','Convert 2 ropani 3 aana to square metres','Add a calendar event tomorrow at 10:00: dentist'].forEach(t=>{if(![...ex.children].some(b=>b.dataset.ex===t)){const b=document.createElement('button');b.dataset.ex=t;b.textContent=t;ex.appendChild(b);}});}}catch(e){}
     const _render=ZB.ui.render.bind(ZB.ui);ZB.ui.render=function(){_render();try{const tl=document.querySelector('#zbToolList');if(tl){const names=Object.keys(ZB.tools);if(tl.dataset.n!=String(names.length)){tl.dataset.n=names.length;const groups={};names.forEach(n=>{const g=n.split('.')[0];(groups[g]=groups[g]||[]).push(n);});
       tl.innerHTML=Object.keys(groups).sort().map(g=>'<div class="zbgroup">'+esc(g)+' ('+groups[g].length+')</div>'+groups[g].map(n=>'<span title="'+esc(ZB.tools[n].d)+'">'+esc(n)+'</span>').join('')).join('');}}
-      const m=document.querySelector('#zbModel');if(m&&ZB.cfg.online)m.textContent='🧠 Z-BRAIN v6.1 · '+(ZB.lastModel||'')+' · '+ZB.count()+' tools';}catch(e){}};
+      const m=document.querySelector('#zbModel');if(m&&ZB.cfg.online)m.textContent='🧠 Z-BRAIN v6.3 · '+(ZB.lastModel||'')+' · '+ZB.count()+' tools';}catch(e){}};
     try{ZB.ui.status();ZB.ui.render();}catch(e){}
   }
 };

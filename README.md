@@ -4,7 +4,7 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v6.2.0 "ZARA Live"** (versionCode 25) · **75 parts** · ZARA: a human-like GLM-powered AI (comedy default, deep thinking, romanized-Nepali mirroring, live camera/screen vision, 127 tools, MCP + plugins) (AQI, earthquakes, routes, FX, Nepali news, Wikipedia, AI images, camera, QR, calendar, automations…) (see `docs/ZBRAIN_PLAN.md`) · up to 42
+**Current version: v6.3.0 "Zride Cupid & Live"** (versionCode 26) · **77 parts** · ZARA: a human-like GLM-powered AI (comedy default, deep thinking, language mirroring — romanized/Devanagari/English, **real-time voice/video/screen AI calls**, Devanagari TTS accent, 135 tools, MCP + plugins) · **Zride Cupid**: AI-persona dating — tinder-style swipe with photos + filters (gender/age/area/interests), superlike, profile walls + comments, matches, crush radar, love meter, roses, **Video Roulette** (nearest-person AI video chat with skip), **Live Rooms** (public rooms: 10-seat stage with camera/screenshare/voice + unlimited viewers texting, AI locals who host & talk, hearts, raise-hand, cross-tab sync) (see `docs/ZBRAIN_PLAN.md`) · up to 42
 dashboard tiles · **8 account types** (Customer / Driver / Worker / Business / Emergency /
 Entertainment / AI Tools / **Master**) — every account gets its own role-scoped dashboard
 

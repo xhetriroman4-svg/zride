@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void tts(String text) { speakNative(text); }
         @JavascriptInterface
-        public String version() { return "6.2.0"; }
+        public String version() { return "6.3.0"; }
     }
 
     private void js(final String code) {

@@ -1,3 +1,37 @@
+# PROJECT STATUS — Zride v6.3.0 (ZRIDE CUPID & LIVE — dating AI + real-time AI calls)
+
+> Latest: **v6.3.0** (2027-01-01) — the dating app gets a real heart and the AI gets a voice line.
+> **LANGUAGE MIRRORING FIXED** (the "replies only in Nepali script" bug): the persona prompt with the
+> language rules was being silently overridden by an older duplicate `sys()` declared later in the same
+> object literal — removed; the brain now mirrors the user exactly (romanized in → "aw hunxa ma ride book
+> garidenxu" out, Devanagari in → Devanagari out, English in → English out) and the reply NEVER mixes scripts.
+> **VOICE ALWAYS NEPALI-DEVANAGARI**: every spoken line goes through the hidden `[[TTS:]]` block or the new
+> `ZB.toDev()` converter (romanized→Devanagari, cached) before TTS — the accent now sounds like a real
+> Nepali human. Also fixed a real "speaks undefined" bug (the old code passed a string to `V.line()` which
+> expects `{np,rom,en}`); ZARA now speaks through one single voice path (ZAndroid.tts / V.speak female
+> ne-NP→hi-IN / speechSynthesis). **REAL-TIME AI CALLS (AICALL)**: voice / video / screen-share calls where
+> the AI actually hears you (continuous speech recognition with ne-NP→hi-IN→en-IN fallback), thinks (persona
+> GLM with call history + what she currently sees), and talks back (Devanagari TTS + subtitles + in-call text
+> chat). In video/screen mode she SEES you (frame → vision model every 9 s) and comments live; quiet-call
+> small-talk keeps it alive. Available from the ZARA chat header (📞 📹) and every dating chat. **ZRIDE CUPID**:
+> the dating hub (Swipe / Matches / Radar) with AI-generated profile photos (pollinations, seeded so photos
+> stay stable), 40 personas (28 + 12 new), filters (gender / age range / area / interests), like / superlike /
+> nope / comment / message, profile WALLS with posts + comments the persona answers, matches with unread
+> badges + unmatch, crush radar (distance-sorted nearest singles with live blips), love meter (GLM chemistry %
+> + funny reason), send-a-rose (Rs 99 from the wallet), verified badges, dating safety tips; the old v4 deck
+> stays as "classic". **LOVE ENGINE**: dating personas now reply through GLM with a strict human identity
+> (short bubbles, typing delays + read times via the NPCB pacing engine, mirror language, own opinions, memory
+> of the match) with the scripted engine as offline fallback — hooked into the real CHAT messenger.
+> **VIDEO ROULETTE**: "find someone near me" radar search like ride booking → connects the nearest person
+> (filters: girls/boys/anyone + age) into a live AI video call; skip re-rolls; after-call rating + auto-match.
+> **LIVE ROOMS**: public rooms anyone can create or join — a stage with up to 10 seats (camera, screen share,
+> voice via TTS), unlimited viewers who text chat, AI locals who join/talk on stage, hearts, raise-hand with
+> host invite, viewer counts, BroadcastChannel sync (two tabs = two real participants). **Responsive fixes**:
+> the ZARA chat box now really fills the screen in full-screen mode (the messages list was capped at 46vh —
+> "opens only half"), 40px touch-sized input (16px font = no mobile zoom-on-focus), safe-area padding, and a
+> Leaflet double-init guard. Brain: 135 tools (new: love.swipe / love.match / love.message / love.roulette /
+> love.rooms / love.room_join / ai.call / cupid.status). APK 26/6.3.0. Test: `scripts/test_v63.sh`.
+
 # PROJECT STATUS — Zride v6.2.0 (ZARA LIVE — the AI becomes a person)
 
 > Latest: **v6.2.0** (2026-12-31) — the brain reports fixed (the free GLM pool 429s/1305s in waves: the chain now

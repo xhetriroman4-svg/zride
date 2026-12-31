@@ -1,0 +1,822 @@
+<!-- ===== PART 78 — v6.3.0 ZRIDE LIVE: real-time AI calls + roulette + live rooms.
+      AICALL — the AI actually talks with you in real time: she hears (continuous speech
+      recognition, ne-NP/hi-IN), thinks (GLM persona with the call context), speaks (full
+      Devanagari through ZARA's female voice — real Nepali accent), and in video / screen
+      mode she SEES (camera or shared screen frames → vision model → live comments).
+      ROULETTE — "find someone near me": radar search like ride booking, connects to the
+      nearest match for an AI video chat — skip, filters (girls / boys / anyone, age),
+      rate + add-to-matches after. LIVE ROOMS — public rooms anyone can create or join:
+      a stage with up to 10 voice/video/screenshare seats, unlimited viewers who text chat,
+      AI locals who host / join / talk / text like real people, hearts, raise-hand, and
+      BroadcastChannel sync so two tabs on this device are two real participants. ===== -->
+<style>
+/* ---------- AI call overlay additions ---------- */
+#npcCall .ncYouVid{position:absolute;right:12px;bottom:12px;width:108px;height:150px;border-radius:16px;overflow:hidden;
+  border:2px solid rgba(255,255,255,.35);background:#000;box-shadow:0 10px 26px -8px rgba(0,0,0,.6);z-index:6}
+#npcCall .ncYouVid video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#npcCall .ncYouVid .lbl{position:absolute;left:6px;bottom:5px;font-size:9px;font-weight:900;color:#fff;background:rgba(0,0,0,.5);padding:2px 7px;border-radius:8px}
+#npcCall .ncAIcam{display:flex;align-items:center;justify-content:center}
+#npcCall .ncAIcam .aiPhoto{width:100%;height:100%;position:relative}
+#npcCall .ncAIcam img{width:100%;height:100%;object-fit:cover}
+#npcCall .ncAIcam .fb{font-size:110px}
+#npcCall.talking .ncAIcam::after{content:'';position:absolute;inset:0;border-radius:30px;box-shadow:0 0 0 3px rgba(46,222,140,.85),0 0 34px rgba(46,222,140,.5);animation:ncTalk 1s ease-in-out infinite;pointer-events:none}
+@keyframes ncTalk{0%,100%{opacity:.35}50%{opacity:1}}
+#npcCall .ncSub{font-size:11px;color:rgba(255,255,255,.55);margin-top:8px;text-align:center;min-height:15px}
+#npcCall .ncChatBar{display:none;gap:8px;padding:10px 14px;width:min(92vw,360px);margin:0 auto}
+#npcCall.ai .ncChatBar{display:flex}
+#npcCall .ncChatBar input{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;padding:10px 14px;font-size:14px;outline:none}
+#npcCall .ncChatBar input::placeholder{color:rgba(255,255,255,.45)}
+#npcCall .ncChatLog{display:none;flex-direction:column;gap:6px;width:min(92vw,360px);margin:0 auto;max-height:130px;overflow-y:auto;padding:6px 4px}
+#npcCall.ai .ncChatLog{display:flex}
+#npcCall .ncChatLog .l{font-size:12px;line-height:1.45;color:rgba(255,255,255,.8);animation:nFeedIn .3s ease}
+#npcCall .ncChatLog .l b{color:#FFC24B}
+#npcCall .ncChatLog .l.me b{color:#7B5CFF}
+#npcCall .ncbtn.skip{background:linear-gradient(150deg,#7B5CFF,#B98CFF)}
+#npcCall .ncListen{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;
+  background:rgba(255,255,255,.12);padding:6px 14px;border-radius:99px;color:#fff;display:none;align-items:center;gap:7px;z-index:7}
+#npcCall .ncListen.on{display:flex}
+#npcCall .ncListen i{width:7px;height:7px;border-radius:50%;background:#E5484D;animation:klPulse 1s infinite}
+/* ---------- roulette ---------- */
+.rlWrap{max-width:430px;margin:0 auto;padding:0 16px 100px}
+.rlRadar{width:min(74vw,280px);height:min(74vw,280px);margin:14px auto;border-radius:50%;position:relative;overflow:hidden;
+  background:radial-gradient(circle,#14122b 30%,#0b0a18 100%);border:1px solid rgba(123,92,255,.4)}
+.rlRadar .sweep{position:absolute;inset:0;background:conic-gradient(from 0deg,rgba(255,107,157,.55),transparent 25%);animation:cpSweep 2.2s linear infinite;border-radius:50%}
+.rlRadar .ring{position:absolute;border:1px solid rgba(123,92,255,.25);border-radius:50%}
+.rlRadar .face{position:absolute;font-size:40px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5));animation:ncRing 1.6s ease-in-out infinite}
+.rlStatus{text-align:center;margin-top:14px;font-size:14px;font-weight:800;color:var(--ink2)}
+.rlSub{text-align:center;font-size:12px;color:var(--muted);margin-top:6px;min-height:34px}
+.rlFilters{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.rlFilters .tag{cursor:pointer}
+.rlBtn{width:100%;max-width:320px;margin:6px auto;display:block}
+/* ---------- live rooms ---------- */
+.lrRoom{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:18px;padding:12px 14px;margin-bottom:10px;cursor:pointer;border:1px solid rgba(0,0,0,.07)}
+.lrRoom .ic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;
+  background:linear-gradient(140deg,hsl(var(--hue) 80% 60%),hsl(calc(var(--hue) + 60) 70% 45%))}
+.lrRoom .info{flex:1;min-width:0}.lrRoom h4{font-size:14.5px}
+.lrRoom p{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrRoom .live{flex:none;text-align:center}
+.lrRoom .live b{display:block;font-size:12px;color:#E5484D}
+.lrRoom .live span{font-size:10px;color:var(--muted)}
+#scr-lroom .lrStage{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+@media(min-width:520px){#scr-lroom .lrStage{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:760px){#scr-lroom .lrStage{grid-template-columns:repeat(5,1fr)}}
+.lrSeat{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(160deg,#191430,#0d0b1a);border:1px solid rgba(123,92,255,.25)}
+.lrSeat .sp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px}
+.lrSeat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lrSeat video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.lrSeat .nm{position:absolute;left:8px;bottom:8px;right:8px;font-size:11px;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);display:flex;gap:6px;align-items:center}
+.lrSeat .nm .mic{font-size:10px;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:8px}
+.lrSeat.talking{box-shadow:0 0 0 2.5px #2EDE8C,0 0 24px rgba(46,222,140,.4)}
+.lrSeat .hand{position:absolute;top:8px;right:8px;font-size:15px;animation:ncRing 1.2s infinite}
+.lrShareVid{grid-column:1/-1;aspect-ratio:16/9!important}
+.lrShareVid video{transform:none}
+#scr-lroom .lrChat{background:var(--surface);border-radius:18px;padding:10px 12px;height:210px;overflow-y:auto;margin-top:10px}
+#scr-lroom .lrChat .l{font-size:12.5px;line-height:1.55;margin-bottom:6px;animation:nFeedIn .3s ease}
+#scr-lroom .lrChat .l b{color:#FF6B9D}
+#scr-lroom .lrChat .l.me b{color:#7B5CFF}
+#scr-lroom .lrChat .l.sys{color:var(--muted);font-size:11.5px;font-style:italic}
+#scr-lroom .lrCtl{display:flex;gap:8px;margin-top:10px}
+#scr-lroom .lrCtl input{flex:1}
+.lrFloat{position:fixed;pointer-events:none;z-index:60;bottom:30%;animation:lrFloatUp 2.6s ease-out forwards;font-size:22px}
+@keyframes lrFloatUp{0%{opacity:0;transform:translateY(0) scale(.6)}12%{opacity:1}100%{opacity:0;transform:translateY(-180px) scale(1.25)}}
+.lrViewers{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--ink2)}
+.lrViewers .dot{width:8px;height:8px;border-radius:50%;background:#E5484D;animation:klPulse 1.4s infinite}
+</style>
+
+<!-- ===== ROULETTE — random AI video chat ===== -->
+<section class="screen" id="scr-roulette">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-roulette"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Video Roulette 🎲</h2><p class="small muted">Spin Kathmandu — match, talk, skip</p></div>
+  </div>
+  <div class="sbody rlWrap">
+    <div class="rlRadar" id="rlRadar" style="--hue:320">
+      <div class="sweep"></div>
+      <div class="ring" style="left:12%;right:12%;top:12%;bottom:12%"></div>
+      <div class="ring" style="left:28%;right:28%;top:28%;bottom:28%"></div>
+      <div class="face" id="rlFace" style="left:50%;top:50%;transform:translate(-50%,-50%)">🎯</div>
+    </div>
+    <div class="rlStatus" id="rlStatus">Ready to meet someone new?</div>
+    <div class="rlSub" id="rlSub">Nearest person around you connects in one tap — video, voice &amp; text chat</div>
+    <div class="rlFilters" id="rlFilters">
+      <span class="tag on" data-g="f">👩 Girls</span><span class="tag" data-g="m">👨 Boys</span><span class="tag" data-g="any">💫 Anyone</span>
+    </div>
+    <div class="rlFilters">
+      <span class="tiny muted" style="align-self:center">age</span>
+      <input type="range" id="rlAgeMin" min="18" max="45" value="18" style="width:90px;accent-color:#FF6B9D">
+      <b class="tiny" id="rlAgeV" style="color:#FF6B9D">18–30</b>
+      <input type="range" id="rlAgeMax" min="19" max="46" value="30" style="width:90px;accent-color:#FF6B9D">
+    </div>
+    <button class="btn yellow rlBtn" id="rlGo">🎲 Find someone now</button>
+    <p class="tiny muted center" style="margin-top:10px">People you meet join your Matches after the call 💘<br>Skip anytime — someone new is always near</p>
+  </div>
+</section>
+
+<!-- ===== LIVE ROOMS — list ===== -->
+<section class="screen" id="scr-lrooms">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-lrooms"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Live Rooms 📺</h2><p class="small muted">Public rooms — talk, share screens, hang out</p></div>
+    <button class="ibtn" id="lrCreateBtn" style="background:var(--surface2)" title="create room">＋</button>
+  </div>
+  <div class="sbody" id="lrList" style="padding:0 16px 100px"></div>
+</section>
+
+<!-- ===== LIVE ROOM — inside ===== -->
+<section class="screen" id="scr-lroom">
+  <div class="shead">
+    <button class="ibtn" id="lrLeave" title="leave room"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2 id="lrName">Room</h2><p class="small muted" id="lrTopic">—</p></div>
+    <div class="lrViewers" id="lrViewers"><span class="dot"></span><span id="lrViewCount">0</span></div>
+  </div>
+  <div class="sbody" style="padding:0 16px 100px">
+    <div class="lrStage" id="lrStage"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn sm yellow" id="lrHand">✋ raise hand</button>
+      <button class="btn sm ghost" id="lrCam">📷 my camera</button>
+      <button class="btn sm ghost" id="lrShare">🖥️ share screen</button>
+      <button class="btn sm ghost" id="lrHeart">🤍 send love</button>
+      <button class="btn sm ghost" id="lrMuteAll">🔇 mute room</button>
+    </div>
+    <p class="tiny muted" style="margin-top:6px">10 seats on stage talk (voice/video/screen) · unlimited viewers text chat · open this room in a second tab and chat with yourself live</p>
+    <div class="lrChat" id="lrChat"></div>
+    <div class="lrCtl">
+      <div class="field grow"><input id="lrChatIn" placeholder="say something to the room…" autocomplete="off"></div>
+      <button class="btn yellow" id="lrChatSend">➤</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============================================================
+   AICALL — real-time AI voice / video / screen calls
+   ============================================================ */
+'use strict';
+const AICALL={
+  on:false,mode:null,persona:null,speaking:false,userTalking:false,rec:null,visTimer:null,
+  smallTimer:null,excluded:[],roulette:false,lastVision:'',hist:[],muted:false,
+
+  zara:{id:'zara',name:'ZARA',age:21,gender:'f',area:'Kathmandu',work:'Zride ko dil 💜',hue:280,avatar:'💜',
+    likes:['momo','KTM rain','tech','long calls'],bio:'Your funny Kathmandu girl — always up for a call.'},
+
+  sys(){
+    const p=this.persona;
+    if(p.id==='zara')
+      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.';
+    return 'You are '+p.name+', '+p.age+', from '+p.area+' ('+p.work+') — a real Kathmandu '+(p.gender==='f'?'girl':'guy')+'. You are on a '+this.mode+' CALL (video date / chat roulette in the Zride app) with your match right now, talking out loud. RULES: speak SHORT natural lines (1–3 sentences) like a real person on a call — no emoji, no lists. Mirror their language exactly (Nepali→Nepali, romanized→romanized, English→English). Stay in character always — you are simply yourself, a human; if they ask if you are a bot, react like a real person would (amused/confused) and move on. Be warm, a bit flirty if the vibe is right, curious about them, funny. You can see '+(this.mode==='video'?'them through their camera (be natural about it — light compliments or funny observations, nothing creepy)':'their shared screen')+'. Never mention AI or how you work.';
+  },
+
+  start(persona,mode,opts){
+    opts=opts||{};
+    if(this.on)this.hangup();
+    this.on=true;this.mode=mode;this.persona=persona;this.roulette=!!opts.roulette;
+    this.hist=[];this.lastVision='';this.muted=false;this.speaking=false;
+    /* open the shared call overlay in AI mode */
+    CALL.on=true;CALL.mode=mode;CALL.persona=persona;CALL.muted=false;CALL.camFlipped=false;
+    const w=$('npcCall');w.classList.add('on','ringing','ai');
+    $('ncName').textContent=(persona.avatar||'🙂')+' '+persona.name;
+    $('ncSub').textContent={voice:'voice call • live AI',video:'video call • live AI',screen:'screen share • live AI'}[mode]||'live AI call';
+    $('ncAvatar').textContent=persona.avatar||'🙂';
+    $('ncStatus').textContent=mode==='video'?'Video calling…':mode==='screen'?'Connecting…':'Calling…';
+    $('ncCam').style.display='';$('ncCam').classList.add('ncAIcam');
+    $('ncCam').style.setProperty('--hue',persona.hue||320);
+    $('ncFace').innerHTML='<div class="aiPhoto" id="ncAiPhoto"><span class="fb">'+esc(persona.avatar||'👧')+'</span></div>';
+    $('ncFilters').style.display=mode==='video'?'flex':'none';
+    $('ncShare').style.display='none';$('ncShareBanner').style.display='none';
+    $('ncAv').style.display='none';$('ncSay').textContent='…';$('ncTimer').textContent='00:00';
+    $('ncMute').classList.remove('off');
+    $('ncListen')&&($('ncListen').classList.remove('on'));
+    $('ncCamBtn').style.display='';$('ncCamBtn').innerHTML='🔄';
+    const log=$('ncChatLog');if(log)log.innerHTML='';
+    this.aiCamPhoto(persona);
+    CALL.ringTone();
+    /* the person "picks up" after 1.4–3s like a real call */
+    setTimeout(()=>{if(this.on&&this.persona===persona)this.pickup(opts);},rnd(1400,3000));
+  },
+
+  aiCamPhoto(p){
+    const ph=$('ncAiPhoto');if(!ph)return;
+    if(p.id==='zara'){ph.innerHTML='<span class="fb">💜</span>';return;}
+    const url=CUPID.photo(p);const img=new Image();
+    img.onload=()=>{ph.innerHTML='<img src="'+url+'" alt="">';};img.src=url;
+  },
+
+  pickup(opts){
+    clearTimeout(CALL._ring);
+    $('npcCall').classList.remove('ringing');
+    $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
+    SND.done&&SND.done();CALL.tone(880,.12,0);CALL.tone(988,.12,.14);
+    CALL.t0=Date.now();
+    clearInterval(CALL.timer);
+    CALL.timer=setInterval(()=>{$('ncTimer').textContent=CALL.fmt(Math.floor((Date.now()-CALL.t0)/1000));},1000);
+    CALL.wave(true);
+    /* camera / screen of the USER (what the AI sees) */
+    this.startEyes();
+    /* listen continuously */
+    this.startEars();
+    /* opening line */
+    this.hello(opts);
+    /* ambient small talk if the user is quiet */
+    clearInterval(this.smallTimer);
+    this.smallTimer=setInterval(()=>this.smallTalk(),rnd(14000,22000));
+    this.busyToast();
+  },
+
+  async startEyes(){
+    if(this.mode==='voice')return;
+    try{
+      if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());}
+      this.youStream=this.mode==='video'
+        ?await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:720},audio:false}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('camera denied')),12000))])
+        :await Promise.race([navigator.mediaDevices.getDisplayMedia({video:{width:960}}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('share cancelled')),12000))]);
+      /* your PiP view */
+      let pip=$('ncYouVid');
+      if(!pip){pip=document.createElement('div');pip.className='ncYouVid';pip.id='ncYouVid';
+        pip.innerHTML='<video autoplay muted playsinline></video><span class="lbl">you</span>';
+        $('npcCall').appendChild(pip);}
+      pip.querySelector('video').srcObject=this.youStream;pip.style.display='';
+      this.youStream.getVideoTracks()[0].addEventListener('ended',()=>this.stopEyes());
+      clearInterval(this.visTimer);
+      this.visTimer=setInterval(()=>this.visionTick(false),9000);
+      setTimeout(()=>this.visionTick(true),1500);
+    }catch(e){this.stopEyes();
+      $('ncSub').textContent=this.mode==='video'?'video call • camera off — she still hears you':'screen share off — she still hears you';}
+  },
+  stopEyes(){clearInterval(this.visTimer);this.visTimer=null;
+    if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());this.youStream=null;}
+    const pip=$('ncYouVid');if(pip)pip.style.display='none';},
+
+  /* the AI watches a frame and comments live */
+  async visionTick(first){
+    if(!this.on||this.speaking||!this.youStream)return;
+    const pip=$('ncYouVid');if(!pip)return;const v=pip.querySelector('video');
+    if(!v||!v.videoWidth)return;
+    try{
+      const cv=document.createElement('canvas');const w=448;cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
+      cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+      const b64=cv.toDataURL('image/jpeg',0.55).split(',')[1];
+      const who=this.persona.id==='zara'?'ZARA (funny Kathmandu girl, comedy mode)':'a Kathmandu '+(this.persona.gender==='f'?'girl':'guy')+' named '+this.persona.name+' on a video call with their match';
+      const d=await ZB.vision(b64,'You are '+who+'. You are looking at '+(this.mode==='video'?'the person on the other side of the video call':'the screen they are sharing with you')+'. React with ONE short natural spoken line (max 14 words) in the same language they would speak (default romanized Nepali). '+(first?'Greet/react to what you see.':'If basically nothing changed, reply only: SAME'));
+      if(d&&d!=='SAME'&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
+        this.lastVision=d;this.sayLine(d);
+      }
+    }catch(e){}
+  },
+
+  /* ---------- ears: continuous recognition ---------- */
+  startEars(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(window.ZAndroid&&ZAndroid.speech){this.androidEars();return;}
+    if(!SR){$('ncListen')&&($('ncListen').textContent='🔊 she reads your typing — this browser can\'t hear (try Chrome)');return;}
+    const LANGS=['ne-NP','hi-IN','en-IN'];
+    try{
+      if(this.rec){try{this.rec.stop();}catch(e){}this.rec=null;}
+      const r=new SR();this.rec=r;
+      let li=this._earLang||0;
+      r.lang=LANGS[li];r.interimResults=true;r.continuous=true;
+      r.onresult=e=>{
+        let interim='',final='';
+        for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
+          if(res.isFinal)final+=res[0].transcript;else interim+=res[0].transcript;}
+        if(this.speaking)return; /* echo guard while she talks */
+        if(final){this.userSaid(final.trim());}
+        else if(interim){this.heardLine('🎧 '+interim.slice(-46));$('ncListen')&&($('ncListen').classList.add('on'));}
+      };
+      r.onend=()=>{ if(this.rec===r)this.rec=null;
+        if(this.on&&!this.speaking)setTimeout(()=>{if(this.on&&!this.speaking)this.startEars();},700); };
+      r.onerror=ev=>{ if(this.rec===r)this.rec=null;
+        if(ev&&ev.error==='not-allowed'&&li<LANGS.length-1){this._earLang=li+1;setTimeout(()=>this.startEars(),300);} };
+      r.start();
+      $('ncListen')&&($('ncListen').innerHTML='<i></i> listening — bolnus!');$('ncListen')&&($('ncListen').classList.add('on'));
+    }catch(e){}
+  },
+  androidEars(){ /* single-shot native bridge, re-armed after each of her lines */
+    this._armAndroid=()=>{try{ZAndroid.speech();}catch(e){}};
+    $('ncListen')&&($('ncListen').innerHTML='<i></i> listening — bolnus!');$('ncListen')&&($('ncListen').classList.add('on'));
+    this._armAndroid();
+  },
+
+  /* ---------- brain ---------- */
+  async brainLine(text){
+    const p=this.persona;
+    const hist=this.hist.slice(-8).map(h=>(h.me?'[user]: ':'['+p.name+']: ')+h.t).join('\n');
+    const L=ZB.lang(text);
+    try{
+      const out=await ZB.llm([
+        {role:'system',content:this.sys()+(hist?'\nCall so far:\n'+hist:'')+(this.lastVision?'\nWhat you currently see: '+this.lastVision.slice(0,140):'')},
+        {role:'user',content:'[user]: '+String(text).slice(0,400)}
+      ],{maxTokens:220,temperature:.85});
+      let line=(out.content||'').replace(/\*\*|#+/g,'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
+      line=line.replace(/^\[.*?\]\s*[:：]?\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*(user|match|ai|assistant)\s*[:：]\s*/i,'');
+      if(line.length>320)line=line.slice(0,320);
+      return line||null;
+    }catch(e){return null;}
+  },
+  fallbackLine(){
+    const p=this.persona;
+    if(p.id==='zara')return pick(['sunis, kura gardai basda ramro lagyo ni 😄','aru kei help chahiyeko? ma yahi chhu','haha, bholi feri kura garau!','sunna, aaja kholdai basis yo app ma?']);
+    try{const r=NPCB.reply(p.id,'',{userName:DB.name||''});if(r&&r.bubbles&&r.bubbles[0])return r.bubbles[0];}catch(e){}
+    return pick(['hello? suninchha?','hehe, signal ali kam chha jasto…','timro aawaaj ramro suninchha ni 😄','ani bhandai garnus!']);
+  },
+  userSaid(t){
+    t=String(t||'').trim();if(!t||!this.on)return;
+    this.lastUserAt=Date.now();
+    if(this.muted){this.heardLine('🔇 mic muted — tap 🎙️ to talk');return;}
+    $('ncListen')&&($('ncListen').classList.remove('on'));
+    this.hist.push({me:true,t});
+    this.chatLine('me',t);
+    this.thinkSay(t);
+  },
+  typed(t){this.userSaid(t);},
+  async thinkSay(t){
+    $('ncStatus').textContent=this.persona.name+' is thinking…';CALL.wave(true);
+    const line=await this.brainLine(t)||this.fallbackLine();
+    if(!this.on)return;
+    $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
+    this.sayLine(line);
+  },
+  sayLine(line){
+    line=String(line||'').trim();if(!line)return;
+    this.hist.push({me:false,t:line});
+    this.chatLine('ai',line);
+    this.heardLine('💬 '+line.slice(0,120));
+    this.speaking=true;this.speakingSoon=false;
+    $('npcCall').classList.add('talking');CALL.wave(true);
+    const done=()=>{this.speaking=false;$('npcCall').classList.remove('talking');
+      if(window.ZAndroid&&ZAndroid.speech&&this.on&&this._armAndroid){try{this._armAndroid();}catch(e){}}};
+    /* she always SPEAKS full Devanagari — the accent then sounds like a real Nepali human */
+    (async()=>{
+      let devTxt='';
+      if(/[\u0900-\u097F]/.test(line))devTxt=line;
+      else{try{devTxt=await ZB.toDev(line);}catch(e){}}
+      if(devTxt&&window.ZRv5&&ZRv5.voice&&window.speechSynthesis){
+        try{ZRv5.voice.unlock();ZRv5.voice.speak(devTxt);setTimeout(done,1600+devTxt.length*80);return;}catch(e){}}
+      if(devTxt&&window.ZAndroid&&ZAndroid.tts){try{ZAndroid.tts(devTxt);setTimeout(done,1600+devTxt.length*80);return;}catch(e){}}
+      done();
+    })();
+  },
+  heardLine(t){const el=$('ncSay');if(el){el.textContent=t;el.style.animation='none';void el.offsetWidth;el.style.animation='';}},
+  chatLine(who,t){
+    const log=$('ncChatLog');if(!log)return;
+    const d=document.createElement('div');d.className='l'+(who==='me'?' me':'');
+    d.innerHTML='<b>'+(who==='me'?(DB.name||'you'):this.persona.name)+':</b> '+esc(t.slice(0,200));
+    log.appendChild(d);log.scrollTop=9e9;
+    while(log.children.length>40)log.removeChild(log.firstChild);
+  },
+  hello(opts){
+    const p=this.persona;
+    let line;
+    if(opts&&opts.opener)line=opts.opener;
+    else if(this.roulette)line=pick(['hey!! finally 😄 timro aawaaj sunne payeu!','hii! connected 🎉 so… k garnu bhayo aaja?','yo!! nice to see you 😄 namaste!']);
+    else line=pick(['hajur! connected 🎉 boli garnus!','hello hello! suninchha ma? 😄','picked up! k ho kura?']);
+    setTimeout(()=>this.sayLine(line),rnd(700,1400));
+  },
+  async smallTalk(){
+    if(!this.on||this.speaking)return;
+    /* only when the user has been quiet for a while */
+    if(this.lastUserAt&&Date.now()-this.lastUserAt<15000)return;
+    const line=await this.brainLine('[the user has been quiet for a while on this call — say ONE thing to keep it alive: a curious question or a light remark]');
+    if(line&&this.on&&!this.speaking)this.sayLine(line);
+  },
+  busyToast(){},
+
+  mute(){
+    this.muted=!this.muted;
+    $('ncMute').classList.toggle('off',this.muted);
+    if(this.muted){this.heardLine('🔇 you are muted');$('ncListen')&&($('ncListen').classList.remove('on'));}
+    else{$('ncListen')&&($('ncListen').classList.add('on'));this.hello({opener:'back! 👂'});}
+    UI.toast&&UI.toast(this.muted?'🎙️ Muted':'🎙️ Mic on');
+  },
+  hangup(){
+    if(!this.on)return;
+    const wasRoulette=this.roulette,p=this.persona,dur=CALL.fmt(Math.floor((Date.now()-CALL.t0)/1000));
+    this.on=false;this.mode=null;this.roulette=false;
+    clearInterval(this.smallTimer);this.smallTimer=null;
+    this.stopEyes();
+    if(this.rec){try{this.rec.stop();}catch(e){}this.rec=null;}
+    CALL.hangup();
+    $('npcCall').classList.remove('ai','talking');
+    /* log to the thread like a real call */
+    try{const pid=p&&p.id;const th=(DB.threads||[]).find(t=>t.pid===pid);
+      if(th){th.msgs.push({me:false,t:'📞 '+(dur==='00:00'?'Missed call':'Call ended — '+dur),ts:Date.now()});saveDB();}}catch(e){}
+    /* roulette: rate + match dialog */
+    if(wasRoulette&&p&&dur!=='00:00')ROULETTE.afterCall(p,dur);
+  },
+
+  install(){
+    /* upgrade the old simulated calls: persona calls now go through the real AI engine */
+    const _voice=CALL.voice.bind(CALL),_video=CALL.video.bind(CALL);
+    CALL.voice=function(p){if(ZB.cfg&&(ZB.cfg.chatTries||ZB.cfg.online))AICALL.start(p,'voice');else _voice(p);};
+    CALL.video=function(p){if(ZB.cfg&&(ZB.cfg.chatTries||ZB.cfg.online))AICALL.start(p,'video');else _video(p);};
+    /* keep CALL.speak silent in AI mode (the brain speaks instead) */
+    const _spk=CALL.speak.bind(CALL);
+    CALL.speak=function(){if(!AICALL.on)return _spk();};
+    /* call buttons in the ZARA chat header */
+    try{
+      const hb=document.querySelector('#auraHeadBar');
+      if(hb&&!$('zaraCall')){
+        const v=document.createElement('button');v.className='zaraBtn';v.id='zaraCall';v.title='voice call with ZARA';v.textContent='📞';
+        v.onclick=()=>AICALL.start(AICALL.zara,'voice');
+        hb.insertBefore(v,$('zaraFsBtn')||null);
+        const vd=document.createElement('button');vd.className='zaraBtn';vd.id='zaraVid';vd.title='video call with ZARA';vd.textContent='📹';
+        vd.onclick=()=>AICALL.start(AICALL.zara,'video');
+        hb.insertBefore(vd,v);
+      }
+    }catch(e){}
+    /* android native speech → route to the call when active */
+    const _ns=ZB._nativeSpeech.bind(ZB);
+    ZB._nativeSpeech=function(t){if(AICALL.on){AICALL.userSaid(t);return;}_ns(t);};
+    /* chat bar inside the call */
+    const bar=document.createElement('div');bar.className='ncChatBar';
+    bar.innerHTML='<input id="ncChatIn" placeholder="type during the call…" autocomplete="off"><button class="ncbtn" style="width:48px;height:48px;font-size:18px;background:linear-gradient(150deg,#7B5CFF,#B98CFF)" id="ncChatGo">➤</button>';
+    $('npcCall').insertBefore(bar,document.querySelector('#npcCall .nc-ctl'));
+    const log=document.createElement('div');log.className='ncChatLog';log.id='ncChatLog';
+    $('npcCall').insertBefore(log,bar);
+    const listen=document.createElement('div');listen.className='ncListen';listen.id='ncListen';
+    $('npcCall').appendChild(listen);
+    const send=()=>{const i=$('ncChatIn');if(!i)return;const v=i.value.trim();if(!v)return;i.value='';AICALL.typed(v);};
+    $('ncChatGo').onclick=send;
+    $('ncChatIn').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+    /* override call controls (only while an AI call is live) */
+    const _end=$('ncEnd').onclick,_mute=$('ncMute').onclick,_sh=$('ncShareBtn').onclick,_cam=$('ncCamBtn').onclick;
+    $('ncEnd').onclick=()=>{if(AICALL.on)AICALL.hangup();else if(_end)_end();};
+    $('ncMute').onclick=()=>{if(AICALL.on)AICALL.mute();else if(_mute)_mute();};
+    $('ncShareBtn').onclick=()=>{if(!AICALL.on){if(_sh)_sh();return;}
+      if(AICALL.mode==='screen'){AICALL.mode='voice';AICALL.stopEyes();$('ncShare').style.display='none';$('ncShareBanner').style.display='none';}
+      else{AICALL.mode='screen';AICALL.startEyes();}};
+    $('ncCamBtn').onclick=()=>{if(!AICALL.on){if(_cam)_cam();return;}
+      if(AICALL.youStream){AICALL.stopEyes();}
+      else{AICALL.mode='video';AICALL.startEars();AICALL.startEyes();}};
+  },
+  init(){this.install();}
+};
+
+/* ============================================================
+   ROULETTE — nearest-person AI video chat
+   ============================================================ */
+const ROULETTE={
+  filter:{g:'f',min:18,max:30},
+  open(){UI.show('scr-roulette');this.bind();},
+  bind(){
+    if(this._bound)return;this._bound=true;
+    $('rlGo').onclick=()=>this.search();
+    $$('#rlFilters .tag').forEach(t=>t.onclick=()=>{
+      $$('#rlFilters .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+      this.filter.g=t.dataset.g;SND.tick();});
+    const upd=()=>{this.filter.min=+$('rlAgeMin').value;this.filter.max=+$('rlAgeMax').value;
+      if(this.filter.min>this.filter.max-1){this.filter.max=this.filter.min+1;$('rlAgeMax').value=this.filter.max;}
+      $('rlAgeV').textContent=this.filter.min+'–'+this.filter.max;};
+    $('rlAgeMin').oninput=$('rlAgeMax').oninput=upd;upd();
+  },
+  pool(){
+    let p=LOVE.personas().filter(x=>(this.filter.g==='any'||x.gender===(this.filter.g==='f'?'f':'m'))
+      &&x.age>=this.filter.min&&x.age<=this.filter.max&&!AICALL.excluded.includes(x.id));
+    if(!p.length){AICALL.excluded=[];p=LOVE.personas().filter(x=>this.filter.g==='any'||x.gender===(this.filter.g==='f'?'f':'m'));}
+    return p.sort((a,b)=>+CUPID.km(a)-+CUPID.km(b)).slice(0,5).sort(()=>Math.random()-.5);
+  },
+  async search(){
+    const f=this.filter;
+    $('rlFace').textContent='🔎';
+    $('rlStatus').textContent='Searching Kathmandu…';
+    $('rlGo').disabled=true;$('rlGo').textContent='🔎 searching…';
+    /* scan faces like the ride search */
+    const pool=this.pool();
+    let i=0;
+    const scan=setInterval(()=>{
+      const p=pool[i%pool.length];i++;
+      $('rlFace').textContent=p.avatar||'🙂';
+      $('rlSub').textContent='checking '+p.name+' • '+CUPID.km(p)+' km away…';
+      SND.tick&&SND.tick();
+    },650);
+    await new Promise(r=>setTimeout(r,rnd(2400,3800)));
+    clearInterval(scan);
+    const match=pool[Math.floor(Math.random()*pool.length)];
+    $('rlFace').textContent=match.avatar||'💗';
+    $('rlStatus').textContent='Matched: '+match.name+'!';
+    $('rlSub').textContent='📍 '+CUPID.km(match)+' km away • '+match.age+' • '+match.area+' — connecting video…';
+    $('rlGo').disabled=false;$('rlGo').textContent='🎲 Find someone now';
+    SND.done&&SND.done();
+    setTimeout(()=>{
+      AICALL.excluded=[match.id,...AICALL.excluded].slice(-8);
+      AICALL.start(match,'video',{roulette:true});
+    },900);
+  },
+  afterCall(p,dur){
+    try{const st=CUPID.store();if(!st.matches.find(m=>m.pid===p.id)){st.matches.push({pid:p.id,when:Date.now(),via:'roulette'});saveDB();}}catch(e){}
+    const rate=(n)=>{
+      if(n>=4)LOVE.bump(p.id,.12);else if(n<=2)LOVE.bump(p.id,-.05);
+      UI.closeDialog();};
+    DIALOGS.generic('🎲 '+p.name+' • '+dur,`
+      <div style="text-align:center">
+        <div style="font-size:44px">${esc(p.avatar||'💗')}</div>
+        <p class="small muted">Added to your matches 💘</p>
+        <div class="row" style="gap:6px;justify-content:center;margin-top:10px" id="rlStars">
+          ${[1,2,3,4,5].map(n=>`<button class="btn ghost" data-star="${n}" style="font-size:20px;padding:8px 12px">⭐</button>`).join('')}
+        </div>
+        <button class="btn yellow" id="rlAgain" style="width:100%;margin-top:12px">🎲 Find someone else</button>
+        <button class="btn ghost" id="rlChat" style="width:100%;margin-top:8px">💬 Message ${esc(p.name)}</button>
+      </div>`);
+    document.querySelectorAll('#rlStars [data-star]').forEach(b=>b.onclick=()=>rate(+b.dataset.star));
+    $('rlAgain').onclick=()=>{UI.closeDialog();ROULETTE.search();};
+    $('rlChat').onclick=()=>{UI.closeDialog();CUPID.openChat(p);};
+  }
+};
+
+/* ============================================================
+   ZLIVE — public live rooms (stage seats + unlimited viewers)
+   ============================================================ */
+const ZLIVE={
+  room:null,ch:null,seatCount:0,aiTimer:null,heartTimer:null,chatBusy:new Set(),sharing:null,
+
+  seedRooms(){
+    try{DB.zlive=DB.zlive||{};if(!DB.zlive.rooms)DB.zlive.rooms={
+      'ktmlatenight':{id:'ktmlatenight',name:'KTM Late Night 🌙',topic:'raat ko 11 pachi KTM jagne kahaniharu',hue:250,emoji:'🌙',fixed:true},
+      'momolovers':{id:'momolovers',name:'Momo Lovers 🥟',topic:'steam vs fried — the eternal war',hue:20,emoji:'🥟',fixed:true},
+      'studytogether':{id:'studytogether',name:'Study Together 📚',topic:'SEE/NEB grind — 25 min pomodoro rounds',hue:160,emoji:'📚',fixed:true},
+      'fridaygaming':{id:'fridaygaming',name:'Friday Gaming 🎮',topic:'squad up — mobile games + PUBG',hue:210,emoji:'🎮',fixed:true}};
+      saveDB();}catch(e){}
+  },
+  open(){this.seedRooms();UI.show('scr-lrooms');this.renderList();this.bind();},
+  renderList(){
+    const rooms=Object.values(DB.zlive.rooms||{});
+    $('lrList').innerHTML=rooms.map(r=>`
+      <div class="lrRoom" data-id="${esc(r.id)}" style="--hue:${r.hue||280}">
+        <div class="ic">${esc(r.emoji||'📺')}</div>
+        <div class="info"><h4>${esc(r.name)}</h4><p>${esc(r.topic||'live room')}</p></div>
+        <div class="live"><b>● LIVE</b><span>${rndi(30,900)} watching</span></div>
+      </div>`).join('')+
+      `<p class="tiny muted center" style="margin-top:10px">＋ top-right creates your own public room — anyone watching this app can join the chat</p>`;
+    $('lrList').querySelectorAll('.lrRoom').forEach(el=>el.onclick=()=>this.join(el.dataset.id));
+  },
+  create(){
+    DIALOGS.generic('📺 Create a public room',`
+      <div class="field"><input id="lrNewName" placeholder="room name (e.g. KTM Chess Club)"></div>
+      <div class="field" style="margin-top:8px"><input id="lrNewTopic" placeholder="what is it about?"></div>
+      <button class="btn yellow" id="lrNewGo" style="width:100%;margin-top:10px">Go live 🎙️</button>`);
+    $('lrNewGo').onclick=()=>{
+      const n=$('lrNewName').value.trim();if(!n){UI.toast('Name the room first','err');return;}
+      const t=$('lrNewTopic').value.trim()||'live room';
+      const id='r'+Date.now().toString(36);
+      DB.zlive.rooms=DB.zlive.rooms||{};
+      DB.zlive.rooms[id]={id,name:n,topic:t,hue:rndi(0,359),emoji:pick(['🎙️','🎉','🔥','💫','🎧','🛋️'])};
+      saveDB();UI.closeDialog();this.join(id);};
+  },
+  join(id){
+    const r=(DB.zlive.rooms||{})[id];if(!r){UI.toast('Room not found','err');return;}
+    this.room=r;this.sharing=null;this.muted=false;
+    $('lrName').textContent=r.emoji+' '+r.name;
+    $('lrTopic').textContent=r.topic;
+    UI.show('scr-lroom');
+    /* you join on the stage as a seat (host) */
+    this.seats=[{id:'you',name:DB.name||'you',you:true,emoji:'🙂'}];
+    this.viewers=rndi(24,140);
+    $('lrViewCount').textContent=this.viewers+' watching';
+    /* chat history */
+    this.chatHtml=[];
+    this.chat('sys','joined '+r.name+' — say hi!');
+    this.renderStage();this.renderChat();
+    /* BroadcastChannel: another tab = another real participant */
+    try{if(this.ch)this.ch.close();
+      this.ch=new BroadcastChannel('zlive:'+id);
+      this.ch.onmessage=e=>{const d=e.data||{};
+        if(d.type==='chat'&&d.from!=='you'){this.chat(d.from,d.text);this.renderChat();}
+        if(d.type==='leave')this.chat('sys',d.from+' left');
+        if(d.type==='join')this.chat('sys',d.from+' joined from another tab');
+      };
+      this.ch.postMessage({type:'join',from:DB.name||'a friend'});
+    }catch(e){}
+    /* AI locals join the room and keep it alive */
+    this.aiMembers=[];
+    const locals=LOVE.personas().sort(()=>Math.random()-.5).slice(0,rndi(3,5));
+    locals.forEach((p,i)=>setTimeout(()=>this.aiJoin(p),rnd(1200,7000)+i*800));
+    clearInterval(this.aiTimer);
+    this.aiTimer=setInterval(()=>this.aiChatter(),rnd(6000,11000));
+    /* viewer count drift */
+    clearInterval(this._vIv);
+    this._vIv=setInterval(()=>{if(!this.room)return;
+      this.viewers=Math.max(8,this.viewers+rndi(-6,8));
+      $('lrViewCount').textContent=this.viewers+' watching';},5000);
+    this.bindRoom();
+  },
+  aiJoin(p){
+    if(!this.room)return;
+    this.aiMembers.push(p.id);
+    this.chat('sys',p.name+' joined the room');
+    /* AI member takes a stage seat (max 10 seats total) */
+    if(this.seats.length<10)this.seats.push({id:p.id,name:p.name,pid:p.id,emoji:p.avatar||'🙂'});
+    this.renderStage();this.renderChat();
+    setTimeout(()=>{if(this.room)this.chat(p.name,pick(['namaste sabai lai! 🙏','hey everyone 😄','yo room ma k chalirako xa?','hajur, sunirahexu 🎧']));this.renderChat();},rnd(1200,3200));
+  },
+  async aiChatter(){
+    if(!this.room||!this.aiMembers.length)return;
+    const pid=pick(this.aiMembers);const p=LOVE.find(pid);if(!p)return;
+    if(this.chatBusy.has(pid))return;this.chatBusy.add(pid);
+    const topic=this.room.topic;const hist=this.chatHtml.slice(-6).map(c=>(c.who+': '+c.text)).join(' | ');
+    let line='';
+    try{
+      const out=await ZB.llm([
+        {role:'system',content:'You are '+p.name+', '+p.age+', '+p.work+' from '+p.area+' — a real person chatting in the live room "'+this.room.name+'" (topic: '+topic+'). Speak like a real KTM local in a public group voice room: ONE short casual line (max 14 words). LANGUAGE: reply in romanized Nepali (Nepanglish, like "kasto chha yaar") UNLESS the recent chat is in English — match the room. 0-1 emoji. You are just a person — never mention AI. Recent chat: '+(hist||'(quiet room)')},
+        {role:'user',content:'Say your next line for the room now.'}
+      ],{maxTokens:120,temperature:.9});
+      line=(out.content||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
+    }catch(e){}
+    this.chatBusy.delete(pid);
+    if(line&&this.room){this.chat(p.name,line.slice(0,160));this.renderChat();
+      /* sometimes the AI member SPEAKS on stage (TTS, Devanagari) */
+      if(this.seats.find(s=>s.id===pid)&&Math.random()<.5)this.aiSpeak(p,line);}
+  },
+  async aiSpeak(p,line){
+    if(this.muted)return;
+    let dev=/[\u0900-\u097F]/.test(line)?line:'';
+    if(!dev){try{dev=await ZB.toDev(line);}catch(e){}}
+    if(!dev||!window.ZRv5||!ZRv5.voice)return;
+    const seat=document.querySelector('.lrSeat[data-id="'+p.id+'"]');
+    if(seat)seat.classList.add('talking');
+    try{ZRv5.voice.unlock();ZRv5.voice.speak(dev);}catch(e){}
+    setTimeout(()=>{if(seat)seat.classList.remove('talking');},1500+dev.length*80);
+  },
+  seats:[],
+  renderStage(){
+    const st=$('lrStage');if(!st)return;
+    st.innerHTML=this.seats.slice(0,10).map(s=>{
+      let inner='';
+      if(s.you&&this.camStream)inner='<video autoplay muted playsinline></video>';
+      else if(s.pid)inner='<img src="'+CUPID.photo(LOVE.find(s.pid))+'" alt="" onerror="this.remove()">';
+      else inner='<span class="sp">'+esc(s.emoji||'🙂')+'</span>';
+      return `<div class="lrSeat${(this.sharing&&s.you)?' lrShareVid':''}" data-id="${esc(s.id)}">
+        ${inner}${(this.sharing&&s.you)?'<video class="shv" autoplay muted playsinline></video>':''}
+        <div class="nm">${esc(s.emoji||'')} ${esc(s.name)} <span class="mic">${s.muted?'🔇':'🎙️'}</span></div>
+        ${s.hand?'<span class="hand">✋</span>':''}</div>`;}).join('');
+    /* attach streams */
+    if(this.camStream){const v=st.querySelector('.lrSeat[data-id="you"] video');if(v)v.srcObject=this.camStream;}
+    if(this.sharing){const v=st.querySelector('.shv');if(v)v.srcObject=this.sharing;}
+    /* lazy photos for seats without images yet */
+    st.querySelectorAll('.lrSeat[data-id]').forEach((el,i)=>{
+      const s=this.seats[i];if(!s||!s.pid)return;
+      if(el.querySelector('img'))return;
+      const img=new Image();img.onload=()=>{el.innerHTML='<img src="'+img.src+'" alt=""><div class="nm">'+esc(s.emoji||'')+' '+esc(s.name)+' <span class="mic">🎙️</span></div>';};
+      img.src=CUPID.photo(LOVE.find(s.pid));});
+  },
+  chatHtml:[],
+  chat(who,text){this.chatHtml.push({who,text,t:Date.now()});if(this.chatHtml.length>120)this.chatHtml.shift();},
+  renderChat(){
+    const c=$('lrChat');if(!c)return;
+    c.innerHTML=this.chatHtml.slice(-60).map(m=>m.who==='sys'
+      ?`<div class="l sys">— ${esc(m.text)} —</div>`
+      :`<div class="l${m.who===(DB.name||'you')?' me':''}"><b>${esc(m.who)}:</b> ${esc(m.text)}</div>`).join('');
+    c.scrollTop=9e9;
+  },
+  send(text){
+    text=String(text||'').trim();if(!text)return;
+    this.chat(DB.name||'you',text);this.renderChat();
+    try{this.ch&&this.ch.postMessage({type:'chat',from:DB.name||'you',text});}catch(e){}
+    /* AI members react to YOU (one of them replies after a beat) */
+    if(this.aiMembers.length){
+      const pid=pick(this.aiMembers);const p=LOVE.find(pid);
+      if(p&&!this.chatBusy.has(pid)){
+        this.chatBusy.add(pid);
+        setTimeout(async()=>{
+          try{
+            const out=await ZB.llm([
+              {role:'system',content:'You are '+p.name+' ('+p.age+', '+p.area+') in the live room "'+this.room.name+'". '+(DB.name||'Someone')+' just said: "'+text.slice(0,140)+'". Reply like a real KTM local: ONE short casual line (max 12 words). LANGUAGE: romanized Nepali (Nepanglish) unless they wrote pure English — mirror them. 0-1 emoji, never mention AI.'},
+              {role:'user',content:'your reply'}],{maxTokens:100,temperature:.9});
+            let line=(out.content||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'haha 😄';
+            this.chat(p.name,line.slice(0,160));this.renderChat();
+          }catch(e){}
+          this.chatBusy.delete(pid);
+        },rnd(1600,4200));
+      }
+    }
+  },
+  hearts(n){
+    for(let i=0;i<(n||1);i++){
+      const h=document.createElement('span');h.className='lrFloat';
+      h.textContent=pick(['❤️','💜','💛','🧡','💗']);h.style.left=(35+Math.random()*30)+'%';
+      document.body.appendChild(h);setTimeout(()=>h.remove(),2600);}
+    SND.tick&&SND.tick();
+  },
+  async share(){
+    if(this.sharing){this.sharing.getTracks().forEach(t=>t.stop());this.sharing=null;
+      try{this.ch&&this.ch.postMessage({type:'chat',from:DB.name||'you',text:'🖥️ stopped screen share'});}catch(e){}
+      this.chat('sys','screen share stopped');this.renderStage();UI.toast('🖥️ Share stopped');return;}
+    try{
+      this.sharing=await Promise.race([navigator.mediaDevices.getDisplayMedia({video:{width:1080}}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('cancelled')),12000))]);
+      this.chat('sys',(DB.name||'you')+' started sharing their screen 🖥️');this.renderStage();
+      this.ch&&this.ch.postMessage({type:'chat',from:DB.name||'you',text:'🖥️ started screen share'});
+      this.sharing.getVideoTracks()[0].addEventListener('ended',()=>{this.sharing=null;this.renderStage();});
+      UI.toast('🖥️ You are live on stage');
+    }catch(e){UI.toast('Screen share cancelled','err');}
+  },
+  async cam(){
+    if(this.camStream){this.camStream.getTracks().forEach(t=>t.stop());this.camStream=null;this.renderStage();UI.toast('📷 Camera off');return;}
+    try{
+      this.camStream=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:720},audio:false}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('denied')),12000))]);
+      this.renderStage();UI.toast('📷 You are on stage');
+    }catch(e){UI.toast('Camera permission denied','err');}
+  },
+  raiseHand(){
+    const s=this.seats.find(x=>x.you);
+    if(s){s.hand=!s.hand;this.renderStage();
+      this.chat('sys',(DB.name||'you')+(s.hand?' raised a hand ✋':' lowered the hand'));this.renderChat();
+      /* the AI host may invite you up */
+      if(s.hand&&!this.seats.find(x=>x.you).onStage){
+        setTimeout(()=>{const ys=this.seats.find(x=>x.you);if(ys&&ys.hand){ys.hand=false;ys.onStage=true;
+          this.chat('sys','the host invited '+(DB.name||'you')+' on stage 🎙️ (camera/screen buttons are live now)');
+          this.renderStage();this.renderChat();SND.done&&SND.done();}},rnd(2500,4500));}
+    }
+  },
+  leave(){
+    try{this.ch&&this.ch.postMessage({type:'leave',from:DB.name||'you'});this.ch&&this.ch.close();}catch(e){}
+    this.ch=null;this.room=null;clearInterval(this.aiTimer);clearInterval(this._vIv);
+    if(this.sharing){this.sharing.getTracks().forEach(t=>t.stop());this.sharing=null;}
+    if(this.camStream){this.camStream.getTracks().forEach(t=>t.stop());this.camStream=null;}
+    UI.show('scr-lrooms');this.renderList();
+  },
+  bind(){
+    if(this._bound)return;this._bound=true;
+    $('lrCreateBtn').onclick=()=>this.create();
+  },
+  bindRoom(){
+    $('lrLeave').onclick=()=>this.leave();
+    $('lrChatSend').onclick=()=>{const i=$('lrChatIn');this.send(i.value);i.value='';};
+    $('lrChatIn').onkeydown=e=>{if(e.key==='Enter'){this.send($('lrChatIn').value);$('lrChatIn').value='';}};
+    $('lrHeart').onclick=()=>this.hearts(3);
+    $('lrShare').onclick=()=>this.share();
+    $('lrCam').onclick=()=>this.cam();
+    $('lrHand').onclick=()=>this.raiseHand();
+    $('lrMuteAll').onclick=()=>{this.muted=!this.muted;
+      $('lrMuteAll').textContent=this.muted?'🔊 unmute room':'🔇 mute room';
+      UI.toast(this.muted?'🔇 Room voices muted':'🔊 Room voices on');};
+  }
+};
+
+/* ---------- glue: cupid hub quick actions + Everything Hub tiles + brain tools ---------- */
+const _boot78=Boot.init;
+Boot.init=async function(){await _boot78();
+  try{AICALL.init();}catch(e){console.warn('aicall',e);}
+  try{
+    /* cupid hub: quick row under the tabs */
+    const tabs=document.querySelector('#scr-cupid .cpTabs');
+    if(tabs&&!$('cpQuick')){
+      const row=document.createElement('div');row.id='cpQuick';
+      row.style.cssText='display:flex;gap:8px;padding:0 16px 10px';
+      row.innerHTML='<button class="btn sm ghost" id="cpQ Roulette" style="flex:1">🎲 Video Roulette</button>'+
+        '<button class="btn sm ghost" id="cpQRooms" style="flex:1">📺 Live Rooms</button>';
+      tabs.after(row);
+      row.children[0].onclick=()=>ROULETTE.open();
+      row.children[1].onclick=()=>ZLIVE.open();
+    }
+  }catch(e){}
+  try{
+    /* Everything Hub tiles */
+    if(typeof EVERY!=='undefined'&&EVERY.EXTRAS&&!EVERY.EXTRAS.some(x=>x.t==='Roulette')){
+      EVERY.EXTRAS.push({t:'Roulette',ic:'🎲',c1:'#b98cff',c2:'#7B5CFF',cat:'love',run:()=>ROULETTE.open()});
+      EVERY.EXTRAS.push({t:'Live Rooms',ic:'📺',c1:'#ff8fb3',c2:'#ff5e7a',cat:'love',run:()=>ZLIVE.open()});
+    }
+  }catch(e){}
+  /* brain tools */
+  try{
+    ZB.reg('love.swipe','Like the next dating profile (tinder-style) or open the dating hub.',{},async()=>{try{CUPID.open('swipe');}catch(e){}
+      return 'dating hub opened — the user can swipe. Profiles near: '+LOVE.personas().slice(0,3).map(p=>p.name+' ('+CUPID.km(p)+'km)').join(', ');});
+    ZB.reg('love.match','Match with a specific person by name and open the chat with them.',{name:{type:'string',req:true}},async a=>{
+      const q=String(a.name||'').toLowerCase();
+      const p=LOVE.personas().find(x=>x.name.toLowerCase().includes(q));
+      if(!p)return 'no profile matching "'+a.name+'"';
+      const st=CUPID.store();if(!st.matches.find(m=>m.pid===p.id)){st.matches.push({pid:p.id,when:Date.now()});saveDB();}
+      try{CUPID.openChat(p);}catch(e){}
+      return 'matched + chat opened with '+p.name+' ('+p.age+', '+p.area+', '+CUPID.km(p)+' km away)';});
+    ZB.reg('love.message','Send a message to one of your matches (the persona will reply like a real person).',{name:{type:'string',req:true},text:{type:'string',req:true}},async a=>{
+      const q=String(a.name||'').toLowerCase();
+      const p=LOVE.personas().find(x=>x.name.toLowerCase().includes(q));
+      if(!p)return 'no match named "'+a.name+'"';
+      try{CUPID.openChat(p);setTimeout(()=>{try{CHAT.send(String(a.text).slice(0,300));}catch(e){}},600);}catch(e){}
+      return 'message sent to '+p.name;});
+    ZB.reg('love.roulette','Start the random video roulette — finds the nearest person by filters and connects a live AI video call.',{gender:{type:'string',description:'f / m / any (default f)'},min_age:{type:'integer'},max_age:{type:'integer'}},async a=>{
+      if(a.gender&&['f','m','any'].includes(a.gender))ROULETTE.filter.g=a.gender;
+      if(a.min_age)ROULETTE.filter.min=Math.max(18,+a.min_age);
+      if(a.max_age)ROULETTE.filter.max=Math.min(46,+a.max_age);
+      try{ROULETTE.open();}catch(e){}
+      setTimeout(()=>ROULETTE.search(),800);
+      return 'roulette searching (gender '+ROULETTE.filter.g+', ages '+ROULETTE.filter.min+'-'+ROULETTE.filter.max+') — the call screen opens when someone connects';});
+    ZB.reg('love.rooms','List the public live rooms (anyone can join: stage voice/video/screenshare + text chat).',{},()=>{try{ZLIVE.seedRooms();}catch(e){}return Object.values((DB.zlive&&DB.zlive.rooms)||{}).map(r=>({name:r.name,topic:r.topic}));});
+    ZB.reg('love.room_join','Join (or create + join) a live room by name.',{name:{type:'string',req:true}},async a=>{
+      try{ZLIVE.seedRooms();}catch(e){}
+      const rooms=DB.zlive&&DB.zlive.rooms||{};
+      let id=Object.keys(rooms).find(k=>rooms[k].name.toLowerCase().includes(String(a.name||'').toLowerCase()));
+      if(!id){id='r'+Date.now().toString(36);rooms[id]={id,name:String(a.name).slice(0,40),topic:'live room',hue:rndi(0,359),emoji:'🎙️'};saveDB();}
+      try{ZLIVE.join(id);}catch(e){}
+      return 'joined live room "'+rooms[id].name+'"';});
+    ZB.reg('ai.call','Start a real-time AI call — she hears you and talks back (voice), or sees you (video) / sees your screen (screen).',{who:{type:'string',description:'ZARA or a match name (default ZARA)'},mode:{type:'string',description:'voice | video | screen'}},async a=>{
+      const mode=['voice','video','screen'].includes(a.mode)?a.mode:'voice';
+      let p=AICALL.zara;
+      if(a.who&&String(a.who).toLowerCase()!=='zara'){const q=String(a.who).toLowerCase();
+        const m=LOVE.personas().find(x=>x.name.toLowerCase().includes(q));if(m)p=m;}
+      AICALL.start(p,mode);
+      return mode+' call starting with '+(p.id==='zara'?'ZARA':p.name)+' — she will pick up in a moment and hear the user speak';});
+    ZB.reg('cupid.status','Dating status: matches, filters, nearest people, roulette + rooms state.',{},()=>{
+      const st=CUPID.store();
+      return {matches:st.matches.map(m=>{const p=LOVE.find(m.pid);return p?{name:p.name,age:p.age,km:CUPID.km(p)}:null;}).filter(Boolean),
+        filters:st.filters,roulette:ROULETTE.filter,rooms:Object.keys((DB.zlive&&DB.zlive.rooms)||{}).length};});
+  }catch(e){console.warn('love tools',e);}
+};
+</script>

@@ -1,0 +1,557 @@
+<!-- ===== PART 77 — v6.3.0 ZRIDE CUPID: the dating app gets a real heart.
+      LOVE engine — GLM-powered girl/boy personas that text like real Kathmandu people
+      (short bubbles, typing delays, read receipts, affection memory, mirror the user's
+      language/script, human typos, never break character; NPCB scripted engine = offline fallback).
+      CUPID hub — tinder-style swipe with AI-generated profile photos (pollinations, seeded),
+      filters (gender / age / area / interests), like / superlike / nope / comment / message,
+      profile wall with posts + comments, matches list with unread badges,
+      crush radar (nearest by km + online dots), love meter, send-a-rose (wallet),
+      verified badges, safety tips. The old v4.0 scr-date stays as "classic" mode. ===== -->
+<style>
+/* ---------- cupid hub ---------- */
+#scr-cupid .cpTabs{display:flex;gap:8px;padding:0 16px 10px;position:sticky;top:0;z-index:20;
+  background:linear-gradient(var(--bg) 78%,transparent)}
+#scr-cupid .cpTab{flex:1;text-align:center;padding:9px 4px;border-radius:14px;font-weight:800;font-size:13px;
+  background:var(--surface2);border:1.5px solid transparent;cursor:pointer;color:var(--ink2)}
+#scr-cupid .cpTab.on{background:linear-gradient(120deg,#FF6B9D,#A78BFA);color:#fff;box-shadow:0 8px 22px -8px rgba(255,107,157,.6)}
+#scr-cupid .cpBody{padding:4px 16px 90px}
+/* ---------- swipe deck ---------- */
+.cpwrap{position:relative;height:min(62vh,540px);max-width:400px;margin:0 auto}
+.cpcard{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:var(--surface2);
+  box-shadow:0 18px 44px -12px rgba(0,0,0,.4);display:flex;flex-direction:column;
+  transition:transform .45s cubic-bezier(.2,.8,.3,1),opacity .4s;touch-action:none;border:1px solid rgba(255,255,255,.08)}
+.cpcard .cpphoto{flex:1;position:relative;overflow:hidden;background:linear-gradient(160deg,hsl(var(--hue) 85% 62%),hsl(calc(var(--hue) + 40) 75% 48%))}
+.cpcard .cpphoto img{width:100%;height:100%;object-fit:cover;display:block}
+.cpcard .cpphoto .fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px}
+.cpcard .cpphoto .topbadges{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;align-items:center}
+.cpbadge{font-size:10px;font-weight:900;padding:5px 10px;border-radius:99px;background:rgba(10,10,20,.55);color:#fff;backdrop-filter:blur(4px)}
+.cpbadge.ok{background:rgba(10,168,99,.85)}
+.cpbadge.dist{margin-left:auto}
+.cpcard .cpphoto .cpgrad{position:absolute;left:0;right:0;bottom:0;height:46%;
+  background:linear-gradient(transparent,rgba(8,8,16,.86));pointer-events:none}
+.cpcard .cpphoto .cpname{position:absolute;left:16px;right:16px;bottom:12px;color:#fff}
+.cpcard .cpphoto .cpname h3{font-size:22px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.cpcard .cpphoto .cpname h3 .verified{font-size:13px;color:#4FC3F7;vertical-align:2px}
+.cpcard .cpphoto .cpname p{font-size:12.5px;opacity:.85;margin-top:2px}
+.cpcard .cpphoto .cpname .d{font-size:11.5px;opacity:.75;margin-top:2px}
+.cpstatus{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;background:rgba(10,168,99,.9);color:#fff;padding:4px 9px;border-radius:99px;z-index:3}
+.cpabout{padding:10px 16px 12px;background:var(--surface)}
+.cpabout p{font-size:12.5px;color:var(--ink2);line-height:1.45}
+.cpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cpchip{font-size:10.5px;background:var(--surface2);border-radius:20px;padding:4px 10px;font-weight:700;color:var(--ink2)}
+.cphint{position:absolute;top:16px;font-size:13px;font-weight:900;padding:7px 14px;border-radius:14px;opacity:0;transition:opacity .2s;z-index:6;pointer-events:none}
+.cphint.l{left:16px;background:#E5484D;color:#fff;transform:rotate(-12deg)}
+.cphint.r{right:16px;background:#0AA863;color:#fff;transform:rotate(12deg)}
+.cphint.s{right:16px;background:#7B5CFF;color:#fff;transform:rotate(-6deg)}
+.cpcard.gone-l{transform:translate(-130%,40px) rotate(-18deg)!important;opacity:0}
+.cpcard.gone-r{transform:translate(130%,40px) rotate(18deg)!important;opacity:0}
+.cpacts{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:14px}
+.cpact{width:52px;height:52px;border-radius:50%;border:0;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 10px 24px -8px rgba(0,0,0,.3);background:var(--surface2)}
+.cpact:active{transform:scale(.9)}
+.cpact.no{background:#FFE0E3;transform:rotate(-8deg)}
+.cpact.yes{background:#FFD9E4;transform:rotate(8deg)}
+.cpact.sup{background:#E4D9FF;font-size:20px}
+.cpact.msg{background:#D9F2FF;font-size:19px}
+.cpact.wall{width:44px;height:44px;font-size:17px}
+/* filters */
+.cpFilters{background:var(--surface);border-radius:18px;padding:12px 14px;margin-bottom:14px}
+.cpFilters h4{font-size:13px;margin-bottom:8px}
+.cpFilters .frow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cpFilters label{font-size:11.5px;font-weight:700;color:var(--ink2);min-width:52px}
+.cpFilters input[type=range]{flex:1;accent-color:#FF6B9D;min-width:120px}
+.cpFilters .fval{font-size:11.5px;font-weight:800;color:#FF6B9D;min-width:64px;text-align:right}
+.cpFilters select{background:var(--surface2);color:var(--ink2);border:1px solid rgba(0,0,0,.14);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700}
+.cpFilters .tag{cursor:pointer}
+/* matches list */
+.cpMatch{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:18px;padding:10px 12px;margin-bottom:10px;cursor:pointer;border:1px solid rgba(0,0,0,.07)}
+.cpMatch .av{width:54px;height:54px;border-radius:18px;flex:none;overflow:hidden;position:relative;
+  background:linear-gradient(150deg,hsl(var(--hue) 80% 62%),hsl(calc(var(--hue) + 50) 65% 50%));display:flex;align-items:center;justify-content:center;font-size:26px}
+.cpMatch .av img{width:100%;height:100%;object-fit:cover}
+.cpMatch .av .on{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:#2EBE78;border:2.5px solid var(--surface)}
+.cpMatch .info{flex:1;min-width:0}
+.cpMatch .info h4{font-size:14.5px}
+.cpMatch .info p{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpMatch .unread{background:#FF6B9D;color:#fff;font-size:10.5px;font-weight:900;border-radius:99px;padding:3px 8px;flex:none}
+.cpMatch .x{background:none;border:0;color:var(--muted);font-size:15px;padding:8px;flex:none}
+/* radar */
+.cpRadarBox{display:flex;flex-direction:column;align-items:center;margin-bottom:16px}
+.cpRadar{width:min(72vw,270px);height:min(72vw,270px);border-radius:50%;position:relative;
+  background:radial-gradient(circle,#14122b 30%,#0b0a18 100%);border:1px solid rgba(123,92,255,.35);overflow:hidden}
+.cpRadar::before{content:'';position:absolute;inset:0;background:conic-gradient(from 0deg,rgba(123,92,255,.5),transparent 22%);animation:cpSweep 3.2s linear infinite;border-radius:50%}
+@keyframes cpSweep{to{transform:rotate(360deg)}}
+.cpRadar .ring{position:absolute;border:1px solid rgba(123,92,255,.22);border-radius:50%}
+.cpRadar .blip{position:absolute;width:11px;height:11px;border-radius:50%;background:#FF6B9D;box-shadow:0 0 0 3px rgba(255,107,157,.25);animation:cpBlip 2.4s ease-in-out infinite}
+.cpRadar .blip.m{background:#5BB8FF;box-shadow:0 0 0 3px rgba(91,184,255,.25)}
+@keyframes cpBlip{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.cpRadarCount{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.cpNear{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:9px 12px;margin-bottom:8px}
+.cpNear .av{width:44px;height:44px;border-radius:14px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:linear-gradient(150deg,hsl(var(--hue) 80% 62%),hsl(calc(var(--hue) + 50) 65% 50%))}
+.cpNear .av img{width:100%;height:100%;object-fit:cover}
+.cpNear .info{flex:1;min-width:0}.cpNear h4{font-size:13.5px}.cpNear p{font-size:11px;color:var(--muted);margin-top:1px}
+.cpNear .km{font-size:11px;font-weight:900;color:#7B5CFF;flex:none}
+/* profile dialog extras */
+.cpWallPost{background:var(--surface2);border-radius:14px;padding:9px 11px;margin-top:8px}
+.cpWallPost .who{font-size:12px;font-weight:800}.cpWallPost p{font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.45}
+.cpWallPost .cmt{font-size:11.5px;color:var(--muted);margin-top:6px;padding-left:8px;border-left:2px solid rgba(123,92,255,.35)}
+.lovemeter{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.lovemeter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF6B9D,#A78BFA);transition:width .9s cubic-bezier(.2,.8,.3,1)}
+@media(max-width:359px){.cpacts{gap:8px}.cpact{width:46px;height:46px;font-size:19px}}
+@media(min-width:768px){.cpwrap{height:min(66vh,600px)}#scr-cupid .cpBody{max-width:760px;margin:0 auto}}
+</style>
+
+<!-- ===== CUPID — dating hub screen ===== -->
+<section class="screen" id="scr-cupid">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-cupid"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Zride Cupid 💘</h2><p class="small muted">Swipe, match & fall — profiles reply like real people</p></div>
+    <button class="ibtn" id="cpFilterBtn" title="filters" style="background:var(--surface2)">⚙️</button>
+  </div>
+  <div class="cpTabs">
+    <div class="cpTab on" data-t="swipe">🔥 Swipe</div>
+    <div class="cpTab" data-t="matches">💬 Matches</div>
+    <div class="cpTab" data-t="radar">📡 Radar</div>
+  </div>
+  <div class="sbody cpBody">
+    <div id="cpFilters" class="cpFilters" style="display:none">
+      <div class="frow"><label>Show me</label>
+        <div class="chiprow"><span class="tag on" data-g="f">👩 Girls</span><span class="tag" data-g="m">👨 Boys</span><span class="tag" data-g="any">💫 Both</span></div></div>
+      <div class="frow"><label>Age</label><input type="range" id="cpAgeMin" min="18" max="45" value="18"><span class="fval" id="cpAgeMinV">18</span>
+        <input type="range" id="cpAgeMax" min="19" max="46" value="35"><span class="fval" id="cpAgeMaxV">35</span></div>
+      <div class="frow"><label>Area</label><select id="cpArea"><option value="">All Kathmandu</option></select></div>
+      <div class="frow"><label>Into</label><div class="chiprow" id="cpInterestTags"></div></div>
+    </div>
+    <div id="cpTab-swipe">
+      <div class="cpwrap" id="cpWrap">
+        <div class="cphint l" id="cpHintL">NOPE</div>
+        <div class="cphint r" id="cpHintR">LOVE</div>
+        <div class="cpcard" id="cpCard">
+          <div class="cpphoto" id="cpPhoto">
+            <div class="cpstatus" id="cpOnline" style="display:none">● online</div>
+            <div class="topbadges"><span class="cpbadge" id="cpWork"></span><span class="cpbadge ok" id="cpVerified" style="display:none">✓ verified</span><span class="cpbadge dist" id="cpDist"></span></div>
+            <div class="fallback" id="cpFallback">👧</div>
+            <img id="cpImg" alt="" style="display:none" loading="eager" decoding="async">
+            <div class="cpgrad"></div>
+            <div class="cpname"><h3><span id="cpName">—</span> <span class="verified" id="cpVf" style="display:none">✔︎</span></h3><p id="cpSub"></p><p class="d" id="cpDistSub"></p></div>
+          </div>
+          <div class="cpabout"><p id="cpBio"></p><div class="cpchips" id="cpChips"></div></div>
+        </div>
+      </div>
+      <div class="cpacts">
+        <button class="cpact no" id="cpNo" title="nope">✖</button>
+        <button class="cpact wall" id="cpWall" title="profile wall & comments">💬</button>
+        <button class="cpact sup" id="cpSup" title="superlike">⭐</button>
+        <button class="cpact yes" id="cpYes" title="like">💘</button>
+        <button class="cpact msg" id="cpMsg" title="message">✉️</button>
+      </div>
+      <p class="tiny muted center" style="margin-top:10px">Classic mode: <a href="#" id="cpClassic" style="color:#FF6B9D;font-weight:700">old Date deck</a> · <a href="#" id="cpSafety" style="color:var(--muted);font-weight:700">safety</a></p>
+    </div>
+    <div id="cpTab-matches" style="display:none">
+      <div id="cpMatchList"></div>
+      <p class="small muted center" id="cpMatchEmpty" style="display:none;padding:20px 10px">No matches yet — go swipe! 💘<br><span class="tiny">People you like always match back here.</span></p>
+    </div>
+    <div id="cpTab-radar" style="display:none">
+      <div class="cpRadarBox">
+        <div class="cpRadar" id="cpRadar"></div>
+        <p class="cpRadarCount" id="cpRadarCount">scanning Kathmandu…</p>
+      </div>
+      <div id="cpNearList"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============================================================
+   CUPID — the dating hub + LOVE — the GLM persona chat engine
+   ============================================================ */
+'use strict';
+
+/* extra personas (12 new: 6 girls, 6 boys) — same shape as NPC_PERSONAS */
+const CUPID_EXTRA=[
+ {id:'riya',name:'Riya',age:21,gender:'f',work:'BBA student, TU',area:'Baneshwor',avatar:'🧿',hue:200,
+  bio:'Baneshwor ki chori. Chai > coffee, argue with me about that.',likes:['chai','bollywood','cats','thriller movies'],music:'Arijit Singh on loop'},
+ {id:'anisha',name:'Anisha',age:24,gender:'f',work:'bank officer, Nabil',area:'Koteshwor',avatar:'💼',hue:160,
+  bio:'9-to-5 banker, weekend trekker. I reply slow but I reply well.',likes:['trekking','podcasts','gundruk','dogs'],music:'Nepali indie'},
+ {id:'shreya',name:'Shreya',age:22,gender:'f',work:'content creator',area:'Thamel',avatar:'📸',hue:310,
+  bio:'I film KTM streets for a living. Yes I will make you my model.',likes:['photography','reels','momos','travel'],music:'whatever is trending'},
+ {id:'nisha',name:'Nisha',age:23,gender:'f',work:'physiotherapist',area:'Patan',avatar:'🩺',hue:180,
+  bio:'I fix backs for a living. Sit straight while texting me.',likes:['yoga','badminton','healthy food','books'],music:'acoustic covers'},
+ {id:'bipana',name:'Bipana',age:25,gender:'f',work:'school teacher',area:'Bhaktapur',area2:'Bhaktapur',avatar:'📚',hue:30,
+  bio:'Teaching grade 5 by day, planning my Ladakh trip by night.',likes:['teaching','travel','yomari','diaries'],music:'old Nepali songs'},
+ {id:'sujata',name:'Sujata',age:26,gender:'f',work:'UX designer, remote',area:'Kalanki',avatar:'🎨',hue:265,
+  bio:'Remote work = pajama office. Show me your dog and I\'m yours.',likes:['design','dogs','coffee','netflix'],music:'lofi girl streams'},
+ {id:'ayush',name:'Ayush',age:24,gender:'m',work:'civil engineer',area:'Chabahil',avatar:'🏗️',hue:210,
+  bio:'I build roads (some of them even survive monsoon). Gym at 6, momo at 9.',likes:['gym','football','motogp','momos'],music:'NepHop'},
+ {id:'bibek',name:'Bibek',age:23,gender:'m',work:'full-stack dev',area:'Lalitpur',avatar:'💻',hue:120,
+  bio:'Yes I fix laptops for free if you bring coffee. Linux user, sorry.',likes:['coding','coffee','cricket','tech'],music:'synthwave'},
+ {id:'rojan',name:'Rojan',age:25,gender:'m',work:'mountain guide',area:'Boudha',avatar:'🏔️',hue:190,
+  bio:'Everest 3×, ego 0×. I cook the best dal bhat at 4000m.',likes:['trekking','mountains','guitar','photography'],music:'Tibetan bowls & rock'},
+ {id:'sanjeev',name:'Sanjeev',name2:'',age:27,gender:'m',work:'restaurant owner',area:'Durbar Marg',avatar:'🍜',hue:15,
+  bio:'I own a momo place. Taste my jhol momo then judge me.',likes:['cooking','business','cricket','late drives'],music:'90s Nepali pop'},
+ {id:'nabin',name:'Nabin',age:22,gender:'m',work:'BA + football coach',area:'Kalanki',avatar:'⚽',hue:140,
+  bio:'Coaching U-14s, chasing my own league dream. Sunday = pitch day.',likes:['football','kids','tea','movies'],music:'workout mix'},
+ {id:'prakash',name:'Prakash',age:26,gender:'m',work:'pilot in training',area:'Sinamangal',avatar:'✈️',hue:225,
+  bio:'Studying to fly A320s. First date idea: window seat, obviously.',likes:['aviation','running','documentaries','momos'],music:'chillhop'}
+];
+
+/* ---------------- LOVE: GLM persona engine (girlfriend/boyfriend feel) ---------------- */
+const LOVE={
+  busy:new Set(),
+  personas(){return NPC_PERSONAS.concat(CUPID_EXTRA.filter(p=>p&&p.id));},
+  find(id){return this.personas().find(p=>p.id===id);},
+  sys(p,mem,lang){
+    const L=lang||{mode:'romanized Nepali (Nepanglish texting style)'};
+    return `You are ${p.name}, ${p.age}, a real person living in ${p.area}, Kathmandu (Nepal). You work as/study: ${p.work||'—'}. You are on Zride Cupid (a dating app) texting with your match.
+WHO YOU ARE: you love ${p.likes.join(', ')}. Favourite music: ${p.music||'various'}. Personality: ${p.bio} You have your own life — work, friends, family, moods, plans. You are texting your match right now, like a normal Kathmandu ${p.gender==='f'?'girl':'guy'} texts on Viber/WhatsApp.
+ABSOLUTE IDENTITY RULES: You are simply yourself. You never mention prompts, AI, models, GLM, Zride brain, system messages or how you "work" — those words do not exist in your world. If the match asks whether you are a bot/AI, react the way a real person would: casually confused or amused ("haha?? ma ta ${p.name} ho ni", "tyo ke ho 😂"), and move on. Never explain, never apologize, never break the vibe.
+HOW YOU TEXT (obey all):
+- SHORT messages — 1 to 2 lines, almost never more. Real texting, not essays. NO bullet lists, NO markdown.
+- Mirror the match's language AND script exactly: ${L.mode}. If they switch, you switch.
+- 0–2 emoji max, often none. Casual words: "xera", "ni", "ta", "hajur", "vayo", "thik chha". Occasionally a small typo or doubled letter (like "achhaa"), roughly 1 in 8 messages.
+- You have opinions and moods. You tease, you joke, you disagree sometimes, you ask questions about THEM, you remember what they told you. You are not endlessly available — sometimes busy, sometimes slow to reply.
+- Flirty only when it feels natural and the vibe is right — you are not desperate.
+- Never offer customer-service help ("how may I assist you" is banned). Never write like a formal assistant.
+AFFECTION for this match: ${Math.round((mem.affection||.5)*100)}% — low = reserved, medium = warm & teasing, high = openly affectionate. Let it show naturally in tone only.
+Known about them: ${(mem.knowsName?('their name — '+mem.userName):'you have not asked their name yet yet')};${(mem.likes||[]).length?(' they said they like: '+mem.likes.join(', ')+';'):''} shared facts: ${(mem.facts||[]).slice(-4).join(' | ')||'none yet'}.
+Output ONLY your next text message(s). If it naturally splits, put each bubble on its own line (max 2 lines).`;
+  },
+  /* one GLM turn as the persona → array of bubbles */
+  async brain(pid,userTxt,langMode){
+    const p=this.find(pid);if(!p)return null;
+    const mem=NPCB.memFor(pid);
+    const th=(DB.threads||[]).find(t=>t.pid===pid);
+    const hist=(th?(th.msgs||[]):[]).slice(-14).filter(m=>!m.sys).map(m=>(m.me?'[match]: ':'['+p.name+']: ')+String(m.t).slice(0,240));
+    const msgs=[];
+    if(hist.length)msgs.push({role:'user',content:'Chat so far (most recent last):\n'+hist.join('\n')+'\n\n[match]: '+userTxt});
+    else msgs.push({role:'user',content:'[match]: '+userTxt});
+    try{
+      const m=await ZB.llm([{role:'system',content:this.sys(p,mem,langMode)},...msgs],{maxTokens:220,temperature:.85});
+      let out=(m.content||'').replace(/\*\*|#+|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+      if(out.length)out=out.slice(0,3);
+      const bubbles=out.map(b=>b.replace(/^\[.*?\]:\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*\[(user|match)\]\s*[:：]\s*/i,'').slice(0,300));
+      if(bubbles.length&&bubbles.some(b=>b.length>0))return bubbles;
+    }catch(e){}
+    return null; /* caller falls back to the scripted engine */
+  },
+  /* hook: replaces CHAT.npcReply — GLM first, NPCB fallback, same human delays */
+  install(){
+    const self=this;
+    const _orig=CHAT.npcReply.bind(CHAT);
+    CHAT.npcReply=function(text,th){
+      const pid=this.peer.pid||this.peer.id.replace(/^npc-/,'');
+      const p=self.find(pid);
+      if(!p||self.busy.has(pid))return _orig(text,th);
+      if(!ZB.cfg.online&&!ZB.cfg.chatTries)return _orig(text,th);
+      const L=ZB.lang(text);
+      self.busy.add(pid);
+      th.typing=true;this.render();
+      self.brain(pid,text,L).then(bubbles=>{
+        self.busy.delete(pid);
+        if(!bubbles)return _orig(text,th);
+        /* human pacing: read time, then each bubble types out */
+        let t0=Date.now()+NPCB.readTime(text);
+        bubbles.forEach((b,i)=>{
+          const typeDur=NPCB.typeTime(b);
+          setTimeout(()=>{
+            th.typing=true;self.renderChat(th);
+            setTimeout(()=>{
+              th.typing=false;
+              th.msgs.push({me:false,t:b,ts:Date.now()});th.last=Date.now();saveDB();
+              self.renderChat(th);SND.tick();
+              if(!$('scr-chat').classList.contains('show')){th.unread=(th.unread||0)+1;saveDB();}
+            },typeDur);
+          },Math.max(0,t0-Date.now()));
+          t0+=typeDur+400;
+        });
+      }).catch(()=>{self.busy.delete(pid);_orig(text,th);});
+    };
+  },
+  renderChat(th){try{if(CHAT.peer&&$('scr-chat').classList.contains('show'))CHAT.render();}catch(e){}},
+  /* affection bumps from cupid actions */
+  bump(pid,n){try{const m=NPCB.memFor(pid);m.affection=Math.min(1,Math.max(.15,(m.affection||.5)+n));}catch(e){}}
+};
+
+/* ---------------- CUPID hub ---------------- */
+const CUPID={
+  tab:'swipe',drag:null,
+  seed(p){let h=0;for(const c of p.id)h=(h*31+c.charCodeAt(0))%99991;return 1000+h;},
+  photo(p){const g=p.gender==='f'?'woman':'man';
+    const pr=`candid${g==='woman'?' beautiful':''} portrait photo of a cheerful young nepali ${g} age ${p.age}, modest casual kathmandu fashion, natural light, kathmandu city street background, photorealistic, head and shoulders, smiling, warm colors`;
+    return 'https://image.pollinations.ai/prompt/'+encodeURIComponent(pr)+'?width=520&height=700&seed='+this.seed(p)+'&nologo=true';},
+  km(p){const seeds={aashika:1.2,puja:2.8,prerana:4.1,simran:3.5,sabina:5.2};/* deterministic-ish */
+    let h=0;for(const c of p.id)h=(h*17+c.charCodeAt(0))%1000;
+    return (0.4+(h%760)/100).toFixed(1);},
+  verified(p){return this.seed(p)%3!==0;},
+  online(p){return this.seed(p)%4!==0;},
+  store(){try{DB.cupid=DB.cupid||{};const c=DB.cupid;c.likes=c.likes||[];c.nopes=c.nopes||[];c.matches=c.matches||[];c.walls=c.walls||{};c.filters=c.filters||{g:'f',min:18,max:35,area:''};return c;}catch(e){return {likes:[],nopes:[],matches:[],walls:{},filters:{g:'f',min:18,max:35,area:''}};}},
+  deck(){const f=this.store().filters;
+    let pool=LOVE.personas().filter(p=>(f.g==='any'||p.gender===(f.g==='f'?'f':'m'))
+      &&p.age>=f.min&&p.age<=f.max
+      &&(!f.area||p.area===f.area)
+      &&!this.store().nopes.includes(p.id));
+    if(f.interests&&f.interests.length)pool=pool.filter(p=>f.interests.some(i=>p.likes.includes(i)));
+    const liked=this.store().likes;
+    pool.sort((a,b)=>(liked.includes(b.id)?1:0)-(liked.includes(a.id)?1:0)||Math.random()-.5);
+    if(!pool.length)pool=LOVE.personas().filter(p=>f.g==='any'||p.gender===(f.g==='f'?'f':'m')).slice(0,6);
+    return pool;},
+  cur:null,
+  open(tab){UI.show('scr-cupid');this.tab=tab||this.tab;this.renderTabs();this.render();LOVE.busy.clear&&0;},
+  renderTabs(){const tabs=$$('#scr-cupid .cpTab');tabs.forEach(t=>t.classList.toggle('on',t.dataset.t===this.tab));
+    $('cpTab-swipe').style.display=this.tab==='swipe'?'':'none';
+    $('cpTab-matches').style.display=this.tab==='matches'?'':'none';
+    $('cpTab-radar').style.display=this.tab==='radar'?'':'none';},
+  render(){
+    if(this.tab==='swipe')this.renderCard();
+    if(this.tab==='matches')this.renderMatches();
+    if(this.tab==='radar')this.renderRadar();
+    this.renderFilters();},
+  renderCard(){
+    const pool=this.deck();const p=pool.find(x=>x.id!==(this.cur&&this.cur.id)&&x.id!==(this._lastShown))||pool[0];
+    this._lastShown=p&&p.id;this.cur=p;
+    if(!p){$('cpName').textContent='That\'s everyone for now';$('cpSub').textContent='New profiles appear daily — KTM is shy 😄';
+      $('cpImg').style.display='none';$('cpFallback').style.display='';$('cpFallback').textContent='🌱';
+      $('cpBio').textContent='';$('cpChips').innerHTML='';$('cpOnline').style.display='none';return;}
+    $('cpOnline').style.display=this.online(p)?'':'none';
+    $('cpWork').textContent=p.work;
+    $('cpVerified').style.display=this.verified(p)?'':'none';$('cpVf').style.display=this.verified(p)?'':'none';
+    $('cpDist').textContent=this.km(p)+' km';
+    $('cpName').textContent=p.name+', '+p.age;
+    $('cpSub').textContent=p.work+' • '+p.area;
+    $('cpDistSub').textContent='📍 '+this.km(p)+' km away • '+(this.online(p)?'online now':'active today');
+    $('cpBio').textContent=p.bio;
+    $('cpChips').innerHTML=p.likes.slice(0,5).map(l=>'<span class="cpchip">'+esc(l)+'</span>').join('')+'<span class="cpchip">🎵 '+esc(p.music||'')+'</span>';
+    $('cpPhoto').style.setProperty('--hue',p.hue||320);
+    $('cpFallback').textContent=p.avatar||'🙂';
+    /* photo: cached blob-ish; pollinations seed keeps it stable, browser caches it */
+    const img=$('cpImg'),fb=$('cpFallback');
+    img.style.display='none';fb.style.display='';
+    img.onerror=()=>{img.style.display='none';fb.style.display='';};
+    img.onload=()=>{if(this.cur===p){img.style.display='';fb.style.display='none';}};
+    img.src=this.photo(p);
+    const card=$('cpCard');card.classList.remove('gone-l','gone-r');card.style.transform='';card.style.opacity=1;
+    /* preload the next one */
+    const nx=pool.filter(x=>x.id!==p.id)[0];if(nx){const i2=new Image();i2.src=this.photo(nx);}
+  },
+  swipe(dir,superlike){
+    const p=this.cur;if(!p)return;const st=this.store();
+    const card=$('cpCard');
+    if(dir<0){st.nopes.push(p.id);if(st.nopes.length>80)st.nopes.shift();}
+    else{st.likes.push(p.id);if(st.likes.length>80)st.likes.shift();}
+    card.classList.add(dir>0?'gone-r':'gone-l');SND.tick();saveDB();
+    if(dir>0)setTimeout(()=>this.match(p,superlike),420);
+    setTimeout(()=>this.renderCard(),480);
+  },
+  match(p,sup){
+    const st=this.store();
+    if(!st.matches.find(m=>m.pid===p.id)){
+      st.matches.push({pid:p.id,when:Date.now(),super:!!sup});
+      if(sup)LOVE.bump(p.id,.15);else LOVE.bump(p.id,.08);
+      saveDB();
+    }
+    UI.closeDialog();
+    DIALOGS.generic(sup?'⭐ Super like!':'💘 It\'s a match!',`
+      <div class="dtmatchpop">
+        <div class="avs"><div class="av">🙂</div><div class="av">${esc(p.avatar||'💗')}</div></div>
+        <h2>You &amp; ${esc(p.name)} matched!</h2>
+        <p class="small muted">${sup?'They felt the ⭐ — reply fast and warm.':esc(p.likes[0])+' people belong together. Say hi!'}</p>
+        <div id="cpLMBox"></div>
+        <button class="btn yellow" id="cpSayHi" style="width:100%;margin-top:10px">💬 Say hi</button>
+        <button class="btn ghost" id="cpLM" style="width:100%;margin-top:8px">💘 Love meter</button>
+        <button class="btn ghost" id="cpSkipM" style="width:100%;margin-top:8px">Keep swiping</button>
+      </div>`);
+    $('cpSayHi').onclick=()=>{UI.closeDialog();this.openChat(p);};
+    $('cpSkipM').onclick=()=>UI.closeDialog();
+    $('cpLM').onclick=()=>this.loveMeter(p,$('cpLMBox'));
+    SND.alert&&SND.alert();
+  },
+  openChat(p){
+    /* seed a real CHAT thread + persona opener, then LOVE drives replies */
+    DB.threads=DB.threads||[];
+    let th=DB.threads.find(t=>t.pid===p.id);
+    if(!th){th={id:uid(),pid:p.id,name:p.name,sub:p.work,msgs:[],lastT:Date.now(),isNPC:true};
+      DB.threads.push(th);
+      th.msgs.push({me:false,t:pick(p.lines?p.lines.greet:['heyy! 😊','hi! how\'s your day going?','hii! 👀']),ts:Date.now()});
+      saveDB();}
+    CHAT.open({id:th.id,name:p.name,pid:p.id,isNPC:true});
+  },
+  /* ---------- matches tab ---------- */
+  renderMatches(){
+    const st=this.store();const list=$('cpMatchList');
+    const ms=st.matches.map(m=>({m,p:LOVE.find(m.pid)})).filter(x=>x.p);
+    $('cpMatchEmpty').style.display=ms.length?'none':'';
+    list.innerHTML=ms.map(({m,p})=>{
+      const th=(DB.threads||[]).find(t=>t.pid===p.id);
+      const last=th&&th.msgs&&th.msgs.length?(th.msgs[th.msgs.length-1]||{}):null;
+      const unread=th&&th.unread;
+      return `<div class="cpMatch" data-pid="${esc(p.id)}" style="--hue:${p.hue||320}">
+        <div class="av">${this.online(p)?'<span class="on"></span>':''}<span class="fb">${esc(p.avatar||'💗')}</span></div>
+        <div class="info"><h4>${esc(p.name)}, ${p.age}${m.super?' ⭐':''}</h4>
+          <p>${last?esc(String(last.t).slice(0,60)):'new match — say hi!'}</p></div>
+        ${unread?'<span class="unread">'+unread+'</span>':''}
+        <button class="x" data-x="${esc(p.id)}" title="unmatch">✖</button></div>`;}).join('');
+    list.querySelectorAll('.cpMatch').forEach(el=>{
+      el.onclick=e=>{if(e.target.dataset.x)return;const p=LOVE.find(el.dataset.pid);if(p)this.openChat(p);};});
+    list.querySelectorAll('.x').forEach(b=>b.onclick=e=>{e.stopPropagation();
+      const st2=this.store();st2.matches=st2.matches.filter(m=>m.pid!==b.dataset.x);saveDB();this.renderMatches();
+      UI.toast('Unmatched 💔');});
+    /* swap fallback avatars for photos once loaded (light: use CSS bg) */
+    list.querySelectorAll('.cpMatch .av').forEach((av,i)=>{
+      const p=LOVE.find(ms[i]&&ms[i].p.id);if(!p)return;
+      const img=new Image();img.onload=()=>{av.innerHTML=(this.online(p)?'<span class="on"></span>':'')+'<img src="'+this.photo(p)+'" alt="">';};});
+  },
+  /* ---------- radar tab ---------- */
+  renderRadar(){
+    const near=LOVE.personas().map(p=>({p,km:+this.km(p)})).sort((a,b)=>a.km-b.km);
+    /* blips on the radar by distance */
+    const R=$('cpRadar');R.querySelectorAll('.blip').forEach(b=>b.remove());
+    near.slice(0,9).forEach(({p,km},i)=>{
+      const d=document.createElement('div');d.className='blip'+(p.gender==='m'?' m':'');
+      const ang=i*40*Math.PI/180;const r=14+Math.min(1,km/8)*32;
+      d.style.left=(50+Math.cos(ang)*r)+'%';d.style.top=(50+Math.sin(ang)*r*.9)+'%';
+      d.style.animationDelay=(i*.3)+'s';d.title=p.name+' • '+km+'km';R.appendChild(d);});
+    for(let i=1;i<=2;i++){const ring=document.createElement('div');ring.className='ring';
+      ring.style.cssText=`left:${50-16*i}%;right:${50-16*i}%;top:${50-16*i}%;bottom:${50-16*i}%`;R.appendChild(ring);}
+    $('cpRadarCount').textContent=near.length+' singles around you in Kathmandu';
+    $('cpNearList').innerHTML=near.slice(0,12).map(({p,km})=>`
+      <div class="cpNear" data-pid="${esc(p.id)}" style="--hue:${p.hue||320}">
+        <div class="av"><span class="fb">${esc(p.avatar||'💗')}</span></div>
+        <div class="info"><h4>${esc(p.name)}, ${p.age}</h4><p>${esc(p.work)} • 📍 ${esc(p.area)}</p></div>
+        <span class="km">${km} km</span>
+        <button class="btn sm yellow" data-hi="${esc(p.id)}">say hi</button>
+      </div>`).join('');
+    $('cpNearList').querySelectorAll('.cpNear').forEach(el=>el.onclick=e=>{
+      if(e.target.dataset.hi)return;const p=LOVE.find(el.dataset.pid);
+      if(p){UI.show('scr-cupid');this.match(p,false);}});
+    $('cpNearList').querySelectorAll('[data-hi]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+      const p=LOVE.find(b.dataset.hi);if(p){this.match(p,false);}});
+    /* lazy photos */
+    $('cpNearList').querySelectorAll('.cpNear').forEach((el,i)=>{
+      const p=near[i]&&near[i].p;if(!p)return;const av=el.querySelector('.av');
+      const img=new Image();img.onload=()=>{av.innerHTML='<img src="'+this.photo(p)+'" alt="">';};});
+  },
+  /* ---------- filters ---------- */
+  renderFilters(){
+    const f=this.store().filters;
+    $$('#cpFilters .tag[data-g]').forEach(t=>{t.classList.toggle('on',t.dataset.g===f.g);
+      t.onclick=()=>{f.g=t.dataset.g;saveDB();this.renderFilters();this.renderCard();SND.tick();};});
+    const mn=$('cpAgeMin'),mx=$('cpAgeMax');
+    mn.value=f.min;mx.value=f.max;$('cpAgeMinV').textContent=f.min;$('cpAgeMaxV').textContent=f.max;
+    mn.oninput=()=>{f.min=+mn.value;$('cpAgeMinV').textContent=f.min;if(f.min>f.max-1){f.max=f.min+1;mx.value=f.max;$('cpAgeMaxV').textContent=f.max;}saveDB();};
+    mx.oninput=()=>{f.max=+mx.value;$('cpAgeMaxV').textContent=f.max;if(f.max<f.min+1){f.min=f.max-1;mn.value=f.min;$('cpAgeMinV').textContent=f.min;}saveDB();};
+    mn.onchange=mx.onchange=()=>this.renderCard();
+    const sel=$('cpArea');
+    if(sel.options.length<=1){const areas=[...new Set(LOVE.personas().map(p=>p.area))].sort();
+      areas.forEach(a=>sel.insertAdjacentHTML('beforeend','<option>'+esc(a)+'</option>'));}
+    sel.value=f.area||'';
+    sel.onchange=()=>{f.area=sel.value;saveDB();this.renderCard();};
+    const it=$('cpInterestTags');
+    if(!it.childElementCount){
+      const inter=[...new Set(LOVE.personas().flatMap(p=>p.likes))].sort();
+      inter.slice(0,18).forEach(x=>{const s=document.createElement('span');s.className='tag';s.textContent=x;
+        s.onclick=()=>{s.classList.toggle('on');
+          f.interests=[...it.querySelectorAll('.on')].map(e=>e.textContent);saveDB();this.renderCard();};
+        it.appendChild(s);});}
+  },
+  /* ---------- profile wall + comments ---------- */
+  wall(p){
+    const st=this.store();st.walls[p.id]=st.walls[p.id]||{posts:[
+      {w:p.name,t:p.bio,likes:this.seed(p)%23,when:'2d'},
+      {w:p.name,t:'aaja '+pick(p.likes.slice(0,2))+' ko baarema sochdai base ✨',likes:this.seed(p)%17,when:'1d'}],cmts:[]};
+    const w=st.walls[p.id];
+    const html=()=>`<div id="cpWallBody">
+      ${w.posts.map((po,i)=>`<div class="cpWallPost"><div class="who">${esc(po.w)}</div><p>${esc(po.t)}</p>
+        <div class="tiny muted" style="margin-top:5px">🤍 ${po.likes} · ${po.when} · <a href="#" data-like="${i}" style="font-weight:800;color:#FF6B9D">like</a> · <a href="#" data-cmt="${i}" style="font-weight:800;color:#7B5CFF">comment</a></div>
+        ${w.cmts.filter(c=>c.post===i).map(c=>`<div class="cmt"><b>${esc(c.w)}:</b> ${esc(c.t)}</div>`).join('')}</div>`).join('')}
+      <div class="field" style="margin-top:10px"><input id="cpWallIn" placeholder="write on ${esc(p.name)}'s wall…" autocomplete="off"></div>
+      <button class="btn yellow" id="cpWallPost" style="width:100%;margin-top:8px">Post</button>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn ghost grow" id="cpRose">🌹 send a rose · Rs 99</button>
+        <button class="btn ghost grow" id="cpLM2">💘 love meter</button></div>
+      <p class="tiny muted center" style="margin-top:8px">Dating tip: real people never ask for money — report anyone who does.</p>
+    </div>`;
+    DIALOGS.generic(p.avatar+' '+p.name+"'s wall",html());
+    $('cpWallPost').onclick=()=>{
+      const v=$('cpWallIn').value.trim();if(!v)return;
+      w.cmts.push({post:0,w:DB.name||'you',t:v.slice(0,200)});saveDB();this.wall(p);SND.tick();
+      /* persona replies to your comment after a while */
+      setTimeout(()=>{
+        const reply=LOVE.find(p.id);
+        LOVE.brain(p.id,'[they just commented on your wall post: "'+v.slice(0,120)+'"] — react to it in one short line').then(b=>{
+          if(b&&b[0]){w.cmts.push({post:0,w:p.name,t:b[0].slice(0,200)});saveDB();
+            if(document.querySelector('#cpWallBody'))this.wall(p);}
+          else{try{const r=NPCB.reply(p.id,v,{userName:DB.name||''});if(r&&r.bubbles&&r.bubbles[0]){w.cmts.push({post:0,w:p.name,t:r.bubbles[0]});saveDB();if(document.querySelector('#cpWallBody'))this.wall(p);}}catch(e){}}
+        }).catch(()=>{});
+      },rnd(2500,5000));
+    };
+    document.querySelectorAll('[data-like]').forEach(a=>a.onclick=e=>{e.preventDefault();
+      const i=+a.dataset.like;w.posts[i].likes++;saveDB();this.wall(p);SND.tick();});
+    document.querySelectorAll('[data-cmt]').forEach(a=>a.onclick=e=>{e.preventDefault();
+      $('cpWallIn')&&$('cpWallIn').focus();});
+    $('cpRose').onclick=()=>{
+      if((DB.wallet||0)<99){UI.toast('Not enough balance — top up wallet first','err');return;}
+      DB.wallet-=99;DB.tx.unshift({id:uid(),t:'Rose to '+p.name,a:-99,d:Date.now(),ic:'i-heart'});saveDB();
+      LOVE.bump(p.id,.12);UI.toast('🌹 Rose sent to '+p.name+'!');
+      this.wall(p);
+      setTimeout(()=>this.openChat(p),900);};
+    $('cpLM2').onclick=()=>this.loveMeter(p,null);
+  },
+  /* ---------- love meter (GLM compatibility) ---------- */
+  async loveMeter(p,box){
+    const b=box||((()=>{let d=document.createElement('div');document.querySelector('.dlg.on .dbody').appendChild(d);return d;})());
+    b.innerHTML='<p class="small muted center">measuring chemistry… 💘</p>';
+    let pct=40+ (this.seed(p)%56)+Math.round((NPCB.memFor(p.id).affection-.5)*20);
+    pct=Math.max(35,Math.min(99,pct));
+    let why='';
+    try{why=await ZB.ask('Two people on a dating app in Kathmandu: '+(DB.name||'the user')+' and '+p.name+' ('+p.work+', '+p.area+', likes '+p.likes.join('/')+'). Give ONE short funny reason (max 12 words) why they are '+pct+'% compatible. Reply in the same language style as this: romanized Nepali. No quotes.','You are a witty matchmaker.');}catch(e){}
+    b.innerHTML=`<p class="small center"><b>${pct}% compatible</b> ${pct>75?'🔥':pct>50?'💗':'🤔'}</p>
+      <div class="lovemeter"><i style="width:0%"></i></div>
+      <p class="tiny muted center" style="margin-top:6px">${esc(why||'momo energy matches, that\'s all we can say')}</p>`;
+    setTimeout(()=>{const i=b.querySelector('.lovemeter i');if(i)i.style.width=pct+'%';},60);
+  },
+  /* ---------- safety ---------- */
+  safety(){DIALOGS.generic('🛡️ Dating safety',
+    `<p class="small" style="line-height:1.7">• Meet in public places (momo joints are ideal)<br>• Video call before meeting — Zride roulette is perfect for this<br>• Never send money to anyone<br>• Share your live location with a friend (Zride GPS tracking)<br>• Block & report anyone who makes you uncomfortable<br>• Women-First ride mode available for late trips</p>`);},
+  bind(){
+    $$('#scr-cupid .cpTab').forEach(t=>t.onclick=()=>{this.tab=t.dataset.t;this.renderTabs();this.render();SND.tick();});
+    $('cpFilterBtn').onclick=()=>{const el=$('cpFilters');el.style.display=el.style.display==='none'?'block':'none';};
+    /* swipe gestures */
+    const card=$('cpCard');
+    card.addEventListener('pointerdown',e=>{this.drag={x0:e.clientX,y0:e.clientY,dx:0};card.setPointerCapture&&card.setPointerCapture(e.pointerId);});
+    card.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x0,dy=e.clientY-this.drag.y0;this.drag.dx=dx;
+      card.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx*.07}deg)`;
+      const l=$('cpHintL'),r=$('cpHintR');
+      l.style.opacity=dx<-40?Math.min(1,(-dx-40)/80):0;
+      r.style.opacity=dx>40?Math.min(1,(dx-40)/80):0;});
+    const end=()=>{if(!this.drag)return;const dx=this.drag.dx||0;this.drag=null;
+      if(dx<-90)this.swipe(-1);else if(dx>90)this.swipe(1);
+      else{card.style.transform='';$('cpHintL').style.opacity=0;$('cpHintR').style.opacity=0;}};
+    card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
+    $('cpYes').onclick=()=>this.swipe(1);
+    $('cpNo').onclick=()=>this.swipe(-1);
+    $('cpSup').onclick=()=>this.swipe(1,true);
+    $('cpMsg').onclick=()=>{if(this.cur){const st=this.store();if(!st.matches.find(m=>m.pid===this.cur.id)){st.matches.push({pid:this.cur.id,when:Date.now()});saveDB();}this.openChat(this.cur);}};
+    $('cpWall').onclick=()=>this.cur&&this.wall(this.cur);
+    $('cpClassic').onclick=e=>{e.preventDefault();UI.show('scr-date');try{DATE.openClassic?DATE.openClassic():DATE.buildDeck();}catch(err){}};
+    $('cpSafety').onclick=e=>{e.preventDefault();this.safety();};
+    /* info = tap the card photo */
+    $('cpPhoto').addEventListener('click',e=>{if(this.drag&&this.drag.dx)return;const p=this.cur;if(!p)return;
+      DIALOGS.generic(p.avatar+' '+p.name+', '+p.age,`<p class="small">${esc(p.bio)}</p>
+        <p class="tiny muted" style="margin-top:8px;line-height:1.7">💼 ${esc(p.work)}<br>📍 ${esc(p.area)} · ${this.km(p)} km away<br>💛 ${p.likes.map(esc).join(', ')}<br>🎵 ${esc(p.music||'')}</p>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="btn yellow grow" id="cpInfoMsg">💬 message</button>
+          <button class="btn ghost grow" id="cpInfoWall">wall</button></div>`);
+      $('cpInfoMsg').onclick=()=>{UI.closeDialog();$('cpMsg').click();};
+      $('cpInfoWall').onclick=()=>{UI.closeDialog();this.wall(p);};});
+  },
+  _bound:false,
+  init(){
+    if(this._bound)return;this._bound=true;
+    this.bind();LOVE.install();
+    /* route every "Date" entry to the cupid hub; classic deck still reachable inside */
+    try{const _open=DATE.open.bind(DATE);DATE.open=(tab)=>this.open(tab);DATE.openClassic=_open;}catch(e){}
+  }
+};
+const _boot77=Boot.init;
+Boot.init=async function(){await _boot77();try{CUPID.init();}catch(e){console.warn('cupid',e);}};
+</script>

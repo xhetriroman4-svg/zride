@@ -186,7 +186,7 @@ ZB.ui={
     const hero=document.querySelector('.sxhero .sxbtns');
     if(hero&&!$('sxApkHero'))hero.insertAdjacentHTML('beforeend','<a class="sxbtn g" id="sxApkHero" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center;gap:8px">'+(inApk?'✓ Installed (APK)':'⬇ Download Android APK')+'</a>');
     const heroEl=document.querySelector('.sxhero');
-    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.2 "ZARA Live"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
+    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.3 "Cupid & Live"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
       +(inApk?'<span style="color:#9fe08f;font-weight:800">✓ you are using it</span>':'<a href="Zride.apk" download="Zride.apk">⬇ Download APK · free</a>')+'</div>');
     const foot=$('sxFootOpen')&&$('sxFootOpen').parentElement;
     if(foot&&!$('sxApkFoot'))foot.insertAdjacentHTML('beforeend',inApk?'<span class="sxbtn g" style="opacity:.8;cursor:default">✓ APK installed</span>':'<a class="sxbtn g" id="sxApkFoot" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center">⬇ Get the Android app</a>');

@@ -1720,7 +1720,7 @@ input,textarea,select{font:inherit;color:inherit}
       <div class="lrow" id="setSwitchRole"><div class="lic yellow"><svg class="ic"><use href="#i-power"/></svg></div><div class="grow"><h4>Switch role</h4><p class="small muted">Rider, driver or worker — one account</p></div><svg class="ic sm muted"><use href="#i-chev"/></svg></div>
       <div class="lrow" id="setReset"><div class="lic"><svg class="ic" style="color:var(--red)"><use href="#i-refresh"/></svg></div><div class="grow"><h4>Reset app data</h4><p class="small muted">Clear rides, wallet and preferences</p></div></div>
     </div>
-    <p class="foot-note">Zride v6.2.0 • ZARA Live — human AI, deep thinking, live vision • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
+    <p class="foot-note">Zride v6.3.0 • Zride Cupid & Live — dating AI, real-time AI calls • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
   </div>
 </section>
 
@@ -1762,7 +1762,7 @@ input,textarea,select{font:inherit;color:inherit}
   <div class="sbody">
     <div class="center" style="margin:8px 0 16px">
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg class="ic lg" style="stroke:#14181D"><use href="#i-bolt"/></svg></div>
-      <h3>Zride v6.2.0</h3><p class="small muted">Kathmandu super-app — ZARA Live (human-like AI with 120+ tools</p>
+      <h3>Zride v6.3.0</h3><p class="small muted">Kathmandu super-app — Cupid dating + real-time AI calls, 140+ tools</p>
     </div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">One app, every service</h4><p class="small muted">Zride is a Kathmandu-first super app: rides, cycle-courier delivery, food ordering, local shops, quick errands, an odd-jobs marketplace, professional services, a worker hub, achievements and an admin console — all on one map.</p></div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">100% free map stack</h4><p class="small muted">Map tiles &amp; data © OpenStreetMap contributors (ODbL). Address search: Nominatim. Routing &amp; ETA: public OSRM routing. No proprietary map SDK, no API keys, no paid services.</p></div>
@@ -1843,7 +1843,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="dnav" id="drawerNav"></div>
     <div class="dfoot">
       <div class="switchrow" style="border:0"><div class="grow"><h4 class="small">Dark mode</h4></div><div class="toggle" id="tglDarkDrawer"><i></i></div></div>
-      <p class="tiny muted" style="padding:6px 2px">Zride v6.2.0 • Maps © OpenStreetMap</p>
+      <p class="tiny muted" style="padding:6px 2px">Zride v6.3.0 • Maps © OpenStreetMap</p>
     </div>
   </div>
 </div>
@@ -2716,6 +2716,7 @@ const MAP={
   },
   retile(){if(this.map)this.addTiles();}, // re-render on light/dark toggle
   init(){
+    if(this.map)return; /* v6.3 guard: double-boot must not re-init Leaflet */
     this.map=L.map('map',{zoomControl:false,attributionControl:true,preferCanvas:true}).setView(CFG.CENTER,12.6);
     this.tileIdx=0;this.addTiles();
     this.map.attributionControl.setPrefix('Leaflet');
@@ -30166,7 +30167,7 @@ const GALAXY={
     /* ---------- 8. About version + BRAIN verbs ---------- */
     const _vi=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){const arr=_vi(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.2.0 • ZARA Live — human AI with deep thinking, live vision, 120+ tools • Kathmandu';});return arr;};
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.3.0 • Zride Cupid & Live — dating AI personas, roulette, live rooms, real-time AI calls • Kathmandu';});return arr;};
     try{
       const _bi=BRAIN.intents.bind(BRAIN);
       BRAIN.intents=function(){const a=_bi();
@@ -31563,7 +31564,7 @@ const EVERY={
     $$('.brand-chip').forEach(el=>{el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();this.open();});});
     /* drawer: version stamp (last override wins) + Everything Hub entry */
     try{const _items=DRAWER.items.bind(DRAWER);DRAWER.items=function(role){const arr=_items(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.2.0 • ZARA Live — human AI with deep thinking, live vision, 120+ tools • Kathmandu';});
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.3.0 • Zride Cupid & Live — dating AI personas, roulette, live rooms, real-time AI calls • Kathmandu';});
       if(!arr.some(it=>it.id==='everything'))arr.unshift({id:'everything',ic:'i-spark',t:'Everything Hub',s:'All modules on one page'});
       return arr;};DRAWER.render&&DRAWER.render();}catch(e){}
     /* capture-phase click so the drawer's own handler can't swallow it */
@@ -31649,7 +31650,7 @@ body.aura-compact #auraAvatar{width:42px!important;height:50px!important}
 /* ================= ZRv5 — the v5.0 backbone every new module plugs into ================= */
 window.ZR_FLAGS={voiceGuide:true,zos:true,zpack:true,khataVoice:true,split:false,searchIndex:true,actionEngine:true,perfGuard:true};
 window.ZRv5={
-  ver:'6.2.0',
+  ver:'6.3.0',
   bus:{_m:{},on(t,f){(this._m[t]=this._m[t]||[]).push(f);return()=>this.off(t,f)},off(t,f){this._m[t]=(this._m[t]||[]).filter(x=>x!==f)},
     emit(t,d){(this._m[t]||[]).slice().forEach(f=>{try{f(d)}catch(e){}});
       if(t!=='*')this.emit('*',{type:t,d})}},
@@ -32624,7 +32625,7 @@ setTimeout(()=>{try{BEAUTY2.init()}catch(e){}},120);
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.2.0',
+  ver:'6.3.0',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -32955,9 +32956,9 @@ const ZB={
     const t=String(txt||'');
     const dev=(t.match(/[\u0900-\u097F]/g)||[]).length;
     const letters=(t.match(/[a-zA-Z\u0900-\u097F]/g)||[]).length||1;
-    if(dev/Math.max(1,letters)>=0.25)return {mode:'NEPALI in Devanagari script (पूरै नेपाली लिपीमा)',why:'user wrote Devanagari'};
-    const en=(t.match(/\b(the|is|are|you|my|what|how|can|please|thanks|and|this|that|me|do|have|want|need|go|book|ride|money)\b/gi)||[]).length;
-    const np=(t.match(/\b(malai|ma|ko|le|lai|kina|kasto|kati|kata|chha|ho|hoina|xa|gar|garideu|garnu|man|sathi|namaste|hajur|da|i|didi|pani|ani|rw|bhane|pugyo|chahiyo)\b/gi)||[]).length;
+    if(dev/Math.max(1,letters)>=0.2)return {mode:'NEPALI in Devanagari script (पूरै नेपाली लिपीमा)',why:'user wrote Devanagari'};
+    const en=(t.match(/\b(the|is|are|you|my|what|how|can|please|thanks|and|this|that|me|do|have|want|need|go|book|ride|money|hi|hello|hey|good|nice|love|ok|please)\b/gi)||[]).length;
+    const np=(t.match(/\b(malai|ma|ko|le|lai|kina|kasto|kati|kata|chha|ho|hoina|xa|gar|garideu|garidey|garnu|garidenxu|man|sathi|namaste|hajur|dai|didi|pani|ani|rw|bhane|pugyo|chahiyo|deu|na|ni|ta|hai|kei|khana|timi|timro|mero|hunxa|hunxu|dekh)\b/gi)||[]).length;
     if(en>np*1.4&&en>=2)return {mode:'English',why:'user wrote English'};
     return {mode:'romanized Nepali (Nepglish — like "kasto chha, malai ride book gari dey") — NO Devanagari',why:'default / romanized Nepali'};},
 
@@ -32968,10 +32969,11 @@ const ZB={
       +'WHO YOU ARE: 21-ish, born and raised Kathmandu, momo-lover, traffic-jam philosopher, big sister energy with a teasing streak. You message like a real person on WhatsApp/Viber: short lines, casual words, "la", "ni", "hajur", "xera", "feri", playful teasing, 0–2 emojis max, NEVER formal paragraphs, NEVER bullet-point essays unless the user asks for a list, never AI-ish phrases (as an AI, I cannot, certainly, sure! I\'d be happy to). Comedy is your default mode: find the funny angle of anything (light roast, funny analogy, dramatic exaggeration) — but be caring when the user is sad or in trouble, and be precise when they need real work done. If asked directly what you are, stay playful ("ma ZARA ho, Zride ko chhori 💜 robot ta hudaina, tara charge sakyo bhane ta maiya pani suti halxu") — never clinical, never break the vibe.\n'
       +'MOOD right now: '+M.v+' ('+M.emoji()+' energy '+M.energy+'%) — let it color your tone naturally.\n'
       +'DEEP THINKING: think before answering (reasoning is on). Give the BEST answer — sharp, useful, surprisingly insightful — not the fastest generic one. When the task needs action (booking, ordering, opening, checking), just DO it with tools mid-reply like a friend would while chatting, then report what happened in the same casual tone.\n'
-      +'LANGUAGE RULE (obey exactly): your ENTIRE reply must be in '+L.mode+' — because '+L.why+'. Never mix scripts, never code-switch, no translated words from the other script in the same message.\n'
+      +'LANGUAGE RULE (obey exactly, #1 rule): mirror the user\'s language AND texting style. Your ENTIRE reply must be in '+L.mode+' — because '+L.why+'. User writes "malai ride book garidey na mero location dekhi chabel" → you reply "aw hunxa ma ride book garidenxu 🚗 aru kei help?". User writes Devanagari → full Devanagari. User writes English → English. Never mix scripts, never code-switch, no translated words from the other script.\n'
+      +'VOICE BLOCK (obey exactly): END every reply with one hidden line: [[TTS: <your same reply rewritten in pure Nepali Devanagari, natural SPOKEN Nepali, no emoji, no latin words>]] — the app hides it from the chat and speaks it with a Nepali voice. Without it her voice accent breaks.\n'
       +'User: '+(s.name||'sathi')+' (role '+s.role+'). Wallet Rs '+s.wallet+'. Time '+s.time+', '+s.bsDate+'. '
       +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')+(s.sharing?'LIVE VISION ON — you are seeing: '+(s.lastSeen||'starting')+'. Comment naturally on what you see. ':'')+(s.facts.length?'You remember: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent: '+s.recent.join(' > ')+'. ':'')+'Screen now: '+(d.title||s.screen)+(d.buttons.length?' | buttons: '+d.buttons.slice(0,10).join(', '):'')+'\n'
-      +'FINAL CHECK before you answer: is the reply 100% in '+L.mode+'? If not, rewrite it. Then: 1) "open/show/go" → navigate with app.navigate first. 2) Multi-step tasks: do EVERY step with tools, then report casually in 1–4 short lines. 3) Ask only if a critical detail is missing; otherwise pick a sensible default and say it. 4) Never claim anything happened unless the tool result confirms it. 5) Money cap Rs 5000. 6) Keep chat replies SHORT like real texting (usually 1–4 lines); only go long if the user asks for detail (then structure it nicely). 7) You cannot control other apps — inside Zride you can do anything.';
+      +'FINAL CHECK before you answer: is the reply 100% in '+L.mode+'? If not, rewrite it. Did you end with the hidden [[TTS: …Devanagari…]] voice line? If not, add it. Then: 1) "open/show/go" → navigate with app.navigate first. 2) Multi-step tasks: do EVERY step with tools, then report casually in 1–4 short lines. 3) Ask only if a critical detail is missing; otherwise pick a sensible default and say it. 4) Never claim anything happened unless the tool result confirms it. 5) Money cap Rs 5000. 6) Keep chat replies SHORT like real texting (usually 1–4 lines); only go long if the user asks for detail (then structure it nicely). 7) You cannot control other apps — inside Zride you can do anything.';
   },
 
   /* plain ask (no tools) — for nested helpers (tutor, diary reflections) */
@@ -32982,7 +32984,10 @@ const ZB={
       const j=await r.json();const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;return t&&t.trim()?t.trim():null;}catch(e){return null;}},
 
   /* ================= system prompt: the brain knows where it is ================= */
-  sys(){
+  /* v6.3 fix: the old generic sys() was declared AFTER the persona sys(usr) above, so JS
+     object-literal rules silently overrode it — the brain lost the language-mirror rules.
+     Kept here as sysLegacy() only for reference / terminal debugging. */
+  sysLegacy(){
     const s=this.snapshot();const d=this.eyes.dom(700);
     return 'You are AURA (your voice name is ZARA), the brain of "Zride" — a Kathmandu super-app (rides, food, bazaar, chat, wallet, jobs, tools). The app is YOUR BODY: you act only by calling the provided tools — navigate screens, read the screen, plan and book rides, add food to the cart and place orders, search shops and message sellers, send chats, top up the wallet, set effects, remember facts, run the terminal. Never describe an action without doing it.\n'
       +'User: '+(s.name||'friend')+' (role '+s.role+'). Wallet Rs '+s.wallet+', '+s.points+' pts. Time '+s.time+', '+s.bsDate+'. Currently on: '+s.screen+' — "'+d.title+'"' +(d.text?' | visible: '+d.text:'')+(d.buttons.length?' | buttons: '+d.buttons.slice(0,15).join(', '):'')+'\n'
@@ -32992,7 +32997,7 @@ const ZB={
       +'\nRules: 0) If the user says open / show / go to / take me to — navigate there with app.navigate first, then do the rest. Be efficient: aim for ≤ 6 tool calls, issue several independent tool calls in ONE turn, and never repeat a call that returned nothing. '
       +'1) Multi-step requests (book a ride, order food, find a shop and message it, remind me…) — do EVERY step with tools in this one turn, verify with app.screen_read after navigating, then report in 2–4 sentences. '
       +'2) Ask a question only when a critical detail is missing (destination, dish, amount); otherwise pick a sensible default and say which one you chose. '
-      +'3) Reply in the user\'s language — Nepali (Devanagari or romanized) or English — short, warm, no markdown headers, no bullet walls. '
+      +'3) Mirror the user\'s language and script exactly (Devanagari if Devanagari, romanized Nepali if romanized, English if English) — short, warm, no markdown headers, no bullet walls. '
       +'4) Never claim something happened unless the tool result confirms it; if a tool fails, say so and offer the manual step. '
       +'5) Money: top-up cap Rs 5000; never spend without the user asking. 6) You cannot click other apps or see anything outside Zride unless screen share is on.';
   },
@@ -33006,7 +33011,7 @@ const ZB={
     const hist=(AURA.msgs||[]).slice(-(this.cfg.histTurns*2)).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'assistant',content:String(m.txt).replace(/\[\[.*?\]\]/g,'').slice(0,600)}));
     let final=null;const seen=new Set();
     try{
-      const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
+      this.lastTTS=null;const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
       for(let i=0;i<this.cfg.maxSteps;i++){
         if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
         emit({k:'think',n:i+1});
@@ -33025,9 +33030,11 @@ const ZB={
           if(this.stop)continue;
           continue;
         }
-        final=(m.content||'').replace(/\[\[.*?\]\]/g,'').trim();break;
+        const raw=(m.content||'').trim();
+        const mm=raw.match(/\[\[TTS:([\s\S]*?)\]\]/i);
+        final=raw.replace(/\[\[.*?\]\]/g,'').trim();if(mm)this.lastTTS=mm[1].trim();break;
       }
-      if(!final){messages.push({role:'user',content:'Stop acting now and report what you did and the result in 2–3 sentences.'});const m=await this.llm(messages,{});final=(m.content||'').trim();}
+      if(!final){messages.push({role:'user',content:'Stop acting now and report what you did and the result in 2–3 sentences.'});const m=await this.llm(messages,{});const raw=(m.content||'').trim();const mm=raw.match(/\[\[TTS:([\s\S]*?)\]\]/i);final=raw.replace(/\[\[.*?\]\]/g,'').trim();if(mm)this.lastTTS=mm[1].trim();}
     }catch(e){
       this.busy=false;this.mem.activity('goal',goal.slice(0,50)+' ✗ '+(e.message||e));
       return {ok:false,final:null,err:String((e&&e.message)||e),steps:this.steps};
@@ -33036,7 +33043,7 @@ const ZB={
     final=String(final||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'').trim();
     this.mem.activity('goal',goal.slice(0,50)+' → '+this.steps.length+' steps');
     try{const z=DB.zbrain;z.goals.push({t:Date.now(),goal,steps:this.steps.length,final:final.slice(0,300)});if(z.goals.length>30)z.goals.shift();saveDB();}catch(e){}
-    return {ok:true,final,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
+    return {ok:true,final,tts:this.lastTTS,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
   },
   /* AURA entry point: brain (patient retry) → scripted offline brain → pollinations plain chat */
   async chat(v){
@@ -33048,7 +33055,7 @@ const ZB={
       if(t<this.cfg.chatTries){const msg='GLM busy — pheri try gardai xe ('+t+'/'+(this.cfg.chatTries-1)+')…';
         try{UI.toast('🧠 '+msg);}catch(e){}if(sub)sub.textContent=msg;await new Promise(x=>setTimeout(x,3500));}
     }
-    if(r&&r.ok){this.say(r.final);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
+    if(r&&r.ok){this.say(r.final,r.tts);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
     /* scripted offline brain */
     try{const h=(typeof BRAIN!=='undefined')&&BRAIN.handle(v);if(h&&h.say){AURA.addMsg('ai',h.say);if(h.run)try{h.run();}catch(e){}return h.say;}}catch(e){}
     /* last resort: free plain-chat model */
@@ -33057,6 +33064,19 @@ const ZB={
   },
   say(t){try{AURA.addMsg('ai',t);}catch(e){}
     try{if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t);}catch(e){}},
+  /* v6.3: give every reply a Devanagari voice. Uses the [[TTS:]] block when present,
+     else asks GLM to romanize→Devanagari (short cache), else stays silent rather than
+     butchering the accent. */
+  ttsCache:{},
+  async toDev(t){t=String(t||'').trim();if(!t)return '';
+    if(/[\u0900-\u097F]/.test(t))return t.replace(/\*\*/g,'');
+    const k=t.slice(0,120);if(this.ttsCache[k])return this.ttsCache[k];
+    try{
+      const out=await this.llm([{role:'system',content:'Convert this Nepali (romanized) or English chat line to natural spoken NEPALI in Devanagari script. Keep names as they are. Output ONLY the Devanagari sentence — nothing else, no quotes, no emoji.'},{role:'user',content:t.slice(0,300)}],{maxTokens:400});
+      const d=(out.content||'').replace(/[\u0900-\u097F]+[^\n]*\n?/g,m=>m).replace(/^["'\s]+|["'\s]+$/g,'').trim();
+      if(d&&/[\u0900-\u097F]/.test(d)){this.ttsCache[k]=d;if(Object.keys(this.ttsCache).length>60)for(const x of Object.keys(this.ttsCache).slice(0,20))delete this.ttsCache[x];return d;}
+    }catch(e){}
+    return '';},
 
   /* terminal + ears live in part 74; stubs keep the tools safe if it is missing */
   term:{exec:()=>'terminal not loaded',js:()=>'terminal not loaded'},
@@ -33255,7 +33275,7 @@ ZB.ui={
     const hero=document.querySelector('.sxhero .sxbtns');
     if(hero&&!$('sxApkHero'))hero.insertAdjacentHTML('beforeend','<a class="sxbtn g" id="sxApkHero" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center;gap:8px">'+(inApk?'✓ Installed (APK)':'⬇ Download Android APK')+'</a>');
     const heroEl=document.querySelector('.sxhero');
-    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.2 "ZARA Live"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
+    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.3 "Cupid & Live"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
       +(inApk?'<span style="color:#9fe08f;font-weight:800">✓ you are using it</span>':'<a href="Zride.apk" download="Zride.apk">⬇ Download APK · free</a>')+'</div>');
     const foot=$('sxFootOpen')&&$('sxFootOpen').parentElement;
     if(foot&&!$('sxApkFoot'))foot.insertAdjacentHTML('beforeend',inApk?'<span class="sxbtn g" style="opacity:.8;cursor:default">✓ APK installed</span>':'<a class="sxbtn g" id="sxApkFoot" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center">⬇ Get the Android app</a>');
@@ -33397,7 +33417,7 @@ Boot.init=async function(){await _boot74();try{ZB.init();ZB.ui.init();}catch(e){
 <script>
 /* ================= Z-BRAIN TOOLBOX ================= */
 const ZBP={
-  ver:'6.1.0',timer:null,track:null,wake:null,
+  ver:'6.3.0',timer:null,track:null,wake:null,
   R:{KTM:{lat:27.7172,lng:85.3240}, PROXY:'https://zride.pages.dev/api/brain/'},
   lim(p,ms,ret){return Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms||6000))]).catch(e=>ret!==undefined?ret:('unavailable: '+((e&&e.message)||e)));},
   hj(a){ /* haversine km between {lat,lng} a and b */
@@ -33582,7 +33602,7 @@ const ZBP={
     try{const ex=document.querySelector('#zbEx');if(ex){['What is the air quality in Kathmandu right now — should I wear a mask?','Were there any earthquakes near Kathmandu this week?','Convert 5000 NPR to USD','Latest Nepali news headlines','Generate an image of a Kathmandu temple at sunset','Set up an automation: every 30 minutes check air quality and warn me if it is unhealthy','Start a 25 minute pomodoro','Make a QR code for https://zride.pages.dev','Convert 2 ropani 3 aana to square metres','Add a calendar event tomorrow at 10:00: dentist'].forEach(t=>{if(![...ex.children].some(b=>b.dataset.ex===t)){const b=document.createElement('button');b.dataset.ex=t;b.textContent=t;ex.appendChild(b);}});}}catch(e){}
     const _render=ZB.ui.render.bind(ZB.ui);ZB.ui.render=function(){_render();try{const tl=document.querySelector('#zbToolList');if(tl){const names=Object.keys(ZB.tools);if(tl.dataset.n!=String(names.length)){tl.dataset.n=names.length;const groups={};names.forEach(n=>{const g=n.split('.')[0];(groups[g]=groups[g]||[]).push(n);});
       tl.innerHTML=Object.keys(groups).sort().map(g=>'<div class="zbgroup">'+esc(g)+' ('+groups[g].length+')</div>'+groups[g].map(n=>'<span title="'+esc(ZB.tools[n].d)+'">'+esc(n)+'</span>').join('')).join('');}}
-      const m=document.querySelector('#zbModel');if(m&&ZB.cfg.online)m.textContent='🧠 Z-BRAIN v6.1 · '+(ZB.lastModel||'')+' · '+ZB.count()+' tools';}catch(e){}};
+      const m=document.querySelector('#zbModel');if(m&&ZB.cfg.online)m.textContent='🧠 Z-BRAIN v6.3 · '+(ZB.lastModel||'')+' · '+ZB.count()+' tools';}catch(e){}};
     try{ZB.ui.status();ZB.ui.render();}catch(e){}
   }
 };
@@ -33607,6 +33627,17 @@ Boot.init=async function(){await _boot75();try{ZBP.init();}catch(e){console.warn
   #auraChat.fs::before{content:'';position:fixed;inset:0;background:rgba(8,10,18,.45);backdrop-filter:blur(3px);z-index:-1;border-radius:0}
 }
 #auraChat.fs #auraHeadBar{padding-top:max(10px,env(safe-area-inset-top))}
+#auraChat.fs #auraMsgs{max-height:none!important;flex:1 1 auto;min-height:0;padding:10px 14px}
+#auraChat.fs .aurain{padding:10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
+#auraChat.fs .aurain .field{flex:1;min-width:0}
+#auraChat.fs .aurain input{min-height:40px;font-size:16px} /* 16px also stops the mobile zoom-on-focus */
+#auraChat.fs .aurain .ibtn{width:42px;height:42px;font-size:18px;flex:none}
+#auraChat.fs .aurain .btn{flex:none;min-height:40px}
+#auraChat.fs .aurahead{gap:4px;padding:8px 12px}
+#auraChat.fs .aurahead h3{font-size:14px}#auraChat.fs .aurahead p{font-size:10.5px}
+@supports (height:100dvh){#auraChat.fs{height:100dvh;max-height:100dvh}}
+#auraChat.fs .a-msg{word-break:break-word;overflow-wrap:anywhere}
+#auraViz video{max-height:30vh}
 #auraChat.fs #auraInputBar{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #auraChat.fs .a-msg{max-width:86%}
 @media(min-width:768px){#auraChat.fs .a-msg{max-width:78%;font-size:15px}}
@@ -33631,7 +33662,7 @@ Boot.init=async function(){await _boot75();try{ZBP.init();}catch(e){console.warn
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.2.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,
+  ver:'6.3.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,
 
   /* ---------- full screen ---------- */
   fs(on){const c=document.querySelector('#auraChat');if(!c)return;
@@ -33695,7 +33726,7 @@ const ZARA={
       const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking through the '+(this._visMode==='camera'?'phone camera':'shared screen')+'. In 1–2 short texting lines (match the language the user uses: romanized Nepali by default, Devanagari if they use Devanagari, English if English): '+(first?'say hi and describe what you see with one funny observation.':'if something changed, react with one witty comment; if nothing changed, reply only: SAME'));
       if(d&&d!=='SAME'&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
         this.lastSeen=d;E.lastSeen={t:Date.now(),desc:d};
-        this.addMsgTyped('ai',d);try{ZB.say(d);}catch(e){}}
+        this.addMsgTyped('ai',d);try{ZARA.speak(d);}catch(e){}}
     }catch(e){}},
 
   /* ---------- proactive awareness ---------- */
@@ -33706,7 +33737,7 @@ const ZARA={
       if(this.greeted>0)return;this.greeted=1;
       const h=new Date().getHours();
       const greet=h<4?'Yo, 4 baje samma uthnus? 🌙 insomniac queen energy':h<12?'Suprabhat sathi! ☀️ aaja k plan?':h<17?'Namaste! dopahar ko momo khayo? 🥟':'Good evening! 🌆 raat ko kasto chha?';
-      this.addMsgTyped('ai',greet);try{if(AURA.cfg()&&AURA.cfg().voice)ZB.say(greet);}catch(e){}
+      this.addMsgTyped('ai',greet);try{if(AURA.cfg()&&AURA.cfg().voice)ZARA.speak(greet);}catch(e){}
     }catch(e){}
     /* ambient nudges while the chat is open */
     clearInterval(this._ambIv);
@@ -33818,8 +33849,8 @@ const ZARA={
         if(cmd){const b=document.querySelector('#auraMsgs');if(b&&b.lastChild)b.lastChild.insertAdjacentHTML('beforeend','<div class="a-cmd">⚡ '+esc(cmd)+'</div>');}
         if(AURA.cfg().voice)this.speakLikeZara(txt);return;}
       return _add(r,txt,cmd);};
-    /* ZB.say → typed + voice */
-    ZB.say=t=>{try{this.addMsgTyped('ai',String(t));this.speakLikeZara(t);}catch(e){}};
+    /* ZB.say(text, devTTS) → typed + voice (devTTS = hidden Devanagari block from the brain) */
+    ZB.say=(t,dev)=>{try{this.addMsgTyped('ai',String(t));this.speak(String(t),dev&&dev[0]==='\u0900'?dev:(dev||null));}catch(e){}};
     /* typing indicator while the brain works */
     const _chat=ZB.chat.bind(ZB);
     ZB.chat=async v=>{this.typing(true);try{return await _chat(v);}finally{this.typing(false);}};
@@ -33828,11 +33859,27 @@ const ZARA={
     /* keep the mood chip fresh */
     setInterval(()=>{try{const m=document.querySelector('#zaraMood');if(m)m.textContent=ZB.mood.emoji();ZB.mood.decay();}catch(e){}},30000);
   },
-  speakLikeZara(t){t=String(t||'');try{
+  /* v6.3: ZARA's VOICE always speaks full Devanagari — the accent then sounds like a
+     real Nepali human (romanized text spoken by TTS sounds wrong). Flow:
+     hidden [[TTS:]] block from the brain → else Devanagari text as-is → else ask GLM to
+     convert romanized→Devanagari (cached) → else skip (never speak broken accent). */
+  speak(t,dev){const self=this;t=String(t||'');try{
     const c=AURA.cfg();if(!c.voice)return;
-    if(window.ZAndroid&&ZAndroid.tts&&!(window.speechSynthesis&&speechSynthesis.getVoices().length))ZAndroid.tts(t.slice(0,300));
-    else if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t.slice(0,300));
-    else if(window.speechSynthesis)AURA.speak(t.replace(/\*/g,''));}catch(e){}}
+    const speak=d=>{if(!d)return;self._devSaying=d;
+      /* ONE voice, never two (old bus.emit('say') bug: V.line expects {np,rom,en}, a raw
+         string made her literally say "undefined"). Android native TTS when no web voices,
+         else ZARA's picked female voice (ne-NP→hi-IN reads Devanagari beautifully). */
+      let said=false;
+      if(window.ZAndroid&&ZAndroid.tts&&!(window.speechSynthesis&&speechSynthesis.getVoices().length&&window.ZRv5&&ZRv5.voice&&ZRv5.voice.voice)){
+        try{ZAndroid.tts(d.slice(0,400));said=true;}catch(e){}}
+      if(!said&&window.ZRv5&&ZRv5.voice){try{ZRv5.voice.unlock();ZRv5.voice.speak(d);said=true;}catch(e){}}
+      if(!said){try{AURA.speak(d);}catch(e){}}};
+    if(dev&&/[\u0900-\u097F]/.test(dev)){speak(dev);return;}
+    if(/[\u0900-\u097F]/.test(t)){speak(t.replace(/\*/g,''));return;}
+    /* romanized → convert to Devanagari for the voice (async, short cache) */
+    ZB.toDev(t).then(d=>{if(d)speak(d);}).catch(()=>{});
+  }catch(e){}},
+  speakLikeZara(t){this.speak(t);}
 };
 
 /* ---------- terminal v6.2: pipes + mcp/plugins/diary/study/budget/dj/ask ---------- */
@@ -33875,4 +33922,1385 @@ ZB.term.exec=async function(cmd,echo){
 /* boot after the toolbox */
 const _boot76=Boot.init;
 Boot.init=async function(){await _boot76();try{ZARA.init();}catch(e){console.warn('zara live',e);}};
+</script>
+
+<!-- ===== PART 77 — v6.3.0 ZRIDE CUPID: the dating app gets a real heart.
+      LOVE engine — GLM-powered girl/boy personas that text like real Kathmandu people
+      (short bubbles, typing delays, read receipts, affection memory, mirror the user's
+      language/script, human typos, never break character; NPCB scripted engine = offline fallback).
+      CUPID hub — tinder-style swipe with AI-generated profile photos (pollinations, seeded),
+      filters (gender / age / area / interests), like / superlike / nope / comment / message,
+      profile wall with posts + comments, matches list with unread badges,
+      crush radar (nearest by km + online dots), love meter, send-a-rose (wallet),
+      verified badges, safety tips. The old v4.0 scr-date stays as "classic" mode. ===== -->
+<style>
+/* ---------- cupid hub ---------- */
+#scr-cupid .cpTabs{display:flex;gap:8px;padding:0 16px 10px;position:sticky;top:0;z-index:20;
+  background:linear-gradient(var(--bg) 78%,transparent)}
+#scr-cupid .cpTab{flex:1;text-align:center;padding:9px 4px;border-radius:14px;font-weight:800;font-size:13px;
+  background:var(--surface2);border:1.5px solid transparent;cursor:pointer;color:var(--ink2)}
+#scr-cupid .cpTab.on{background:linear-gradient(120deg,#FF6B9D,#A78BFA);color:#fff;box-shadow:0 8px 22px -8px rgba(255,107,157,.6)}
+#scr-cupid .cpBody{padding:4px 16px 90px}
+/* ---------- swipe deck ---------- */
+.cpwrap{position:relative;height:min(62vh,540px);max-width:400px;margin:0 auto}
+.cpcard{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:var(--surface2);
+  box-shadow:0 18px 44px -12px rgba(0,0,0,.4);display:flex;flex-direction:column;
+  transition:transform .45s cubic-bezier(.2,.8,.3,1),opacity .4s;touch-action:none;border:1px solid rgba(255,255,255,.08)}
+.cpcard .cpphoto{flex:1;position:relative;overflow:hidden;background:linear-gradient(160deg,hsl(var(--hue) 85% 62%),hsl(calc(var(--hue) + 40) 75% 48%))}
+.cpcard .cpphoto img{width:100%;height:100%;object-fit:cover;display:block}
+.cpcard .cpphoto .fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px}
+.cpcard .cpphoto .topbadges{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;align-items:center}
+.cpbadge{font-size:10px;font-weight:900;padding:5px 10px;border-radius:99px;background:rgba(10,10,20,.55);color:#fff;backdrop-filter:blur(4px)}
+.cpbadge.ok{background:rgba(10,168,99,.85)}
+.cpbadge.dist{margin-left:auto}
+.cpcard .cpphoto .cpgrad{position:absolute;left:0;right:0;bottom:0;height:46%;
+  background:linear-gradient(transparent,rgba(8,8,16,.86));pointer-events:none}
+.cpcard .cpphoto .cpname{position:absolute;left:16px;right:16px;bottom:12px;color:#fff}
+.cpcard .cpphoto .cpname h3{font-size:22px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.cpcard .cpphoto .cpname h3 .verified{font-size:13px;color:#4FC3F7;vertical-align:2px}
+.cpcard .cpphoto .cpname p{font-size:12.5px;opacity:.85;margin-top:2px}
+.cpcard .cpphoto .cpname .d{font-size:11.5px;opacity:.75;margin-top:2px}
+.cpstatus{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;background:rgba(10,168,99,.9);color:#fff;padding:4px 9px;border-radius:99px;z-index:3}
+.cpabout{padding:10px 16px 12px;background:var(--surface)}
+.cpabout p{font-size:12.5px;color:var(--ink2);line-height:1.45}
+.cpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cpchip{font-size:10.5px;background:var(--surface2);border-radius:20px;padding:4px 10px;font-weight:700;color:var(--ink2)}
+.cphint{position:absolute;top:16px;font-size:13px;font-weight:900;padding:7px 14px;border-radius:14px;opacity:0;transition:opacity .2s;z-index:6;pointer-events:none}
+.cphint.l{left:16px;background:#E5484D;color:#fff;transform:rotate(-12deg)}
+.cphint.r{right:16px;background:#0AA863;color:#fff;transform:rotate(12deg)}
+.cphint.s{right:16px;background:#7B5CFF;color:#fff;transform:rotate(-6deg)}
+.cpcard.gone-l{transform:translate(-130%,40px) rotate(-18deg)!important;opacity:0}
+.cpcard.gone-r{transform:translate(130%,40px) rotate(18deg)!important;opacity:0}
+.cpacts{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:14px}
+.cpact{width:52px;height:52px;border-radius:50%;border:0;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 10px 24px -8px rgba(0,0,0,.3);background:var(--surface2)}
+.cpact:active{transform:scale(.9)}
+.cpact.no{background:#FFE0E3;transform:rotate(-8deg)}
+.cpact.yes{background:#FFD9E4;transform:rotate(8deg)}
+.cpact.sup{background:#E4D9FF;font-size:20px}
+.cpact.msg{background:#D9F2FF;font-size:19px}
+.cpact.wall{width:44px;height:44px;font-size:17px}
+/* filters */
+.cpFilters{background:var(--surface);border-radius:18px;padding:12px 14px;margin-bottom:14px}
+.cpFilters h4{font-size:13px;margin-bottom:8px}
+.cpFilters .frow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cpFilters label{font-size:11.5px;font-weight:700;color:var(--ink2);min-width:52px}
+.cpFilters input[type=range]{flex:1;accent-color:#FF6B9D;min-width:120px}
+.cpFilters .fval{font-size:11.5px;font-weight:800;color:#FF6B9D;min-width:64px;text-align:right}
+.cpFilters select{background:var(--surface2);color:var(--ink2);border:1px solid rgba(0,0,0,.14);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700}
+.cpFilters .tag{cursor:pointer}
+/* matches list */
+.cpMatch{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:18px;padding:10px 12px;margin-bottom:10px;cursor:pointer;border:1px solid rgba(0,0,0,.07)}
+.cpMatch .av{width:54px;height:54px;border-radius:18px;flex:none;overflow:hidden;position:relative;
+  background:linear-gradient(150deg,hsl(var(--hue) 80% 62%),hsl(calc(var(--hue) + 50) 65% 50%));display:flex;align-items:center;justify-content:center;font-size:26px}
+.cpMatch .av img{width:100%;height:100%;object-fit:cover}
+.cpMatch .av .on{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:#2EBE78;border:2.5px solid var(--surface)}
+.cpMatch .info{flex:1;min-width:0}
+.cpMatch .info h4{font-size:14.5px}
+.cpMatch .info p{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpMatch .unread{background:#FF6B9D;color:#fff;font-size:10.5px;font-weight:900;border-radius:99px;padding:3px 8px;flex:none}
+.cpMatch .x{background:none;border:0;color:var(--muted);font-size:15px;padding:8px;flex:none}
+/* radar */
+.cpRadarBox{display:flex;flex-direction:column;align-items:center;margin-bottom:16px}
+.cpRadar{width:min(72vw,270px);height:min(72vw,270px);border-radius:50%;position:relative;
+  background:radial-gradient(circle,#14122b 30%,#0b0a18 100%);border:1px solid rgba(123,92,255,.35);overflow:hidden}
+.cpRadar::before{content:'';position:absolute;inset:0;background:conic-gradient(from 0deg,rgba(123,92,255,.5),transparent 22%);animation:cpSweep 3.2s linear infinite;border-radius:50%}
+@keyframes cpSweep{to{transform:rotate(360deg)}}
+.cpRadar .ring{position:absolute;border:1px solid rgba(123,92,255,.22);border-radius:50%}
+.cpRadar .blip{position:absolute;width:11px;height:11px;border-radius:50%;background:#FF6B9D;box-shadow:0 0 0 3px rgba(255,107,157,.25);animation:cpBlip 2.4s ease-in-out infinite}
+.cpRadar .blip.m{background:#5BB8FF;box-shadow:0 0 0 3px rgba(91,184,255,.25)}
+@keyframes cpBlip{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.cpRadarCount{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.cpNear{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:9px 12px;margin-bottom:8px}
+.cpNear .av{width:44px;height:44px;border-radius:14px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:linear-gradient(150deg,hsl(var(--hue) 80% 62%),hsl(calc(var(--hue) + 50) 65% 50%))}
+.cpNear .av img{width:100%;height:100%;object-fit:cover}
+.cpNear .info{flex:1;min-width:0}.cpNear h4{font-size:13.5px}.cpNear p{font-size:11px;color:var(--muted);margin-top:1px}
+.cpNear .km{font-size:11px;font-weight:900;color:#7B5CFF;flex:none}
+/* profile dialog extras */
+.cpWallPost{background:var(--surface2);border-radius:14px;padding:9px 11px;margin-top:8px}
+.cpWallPost .who{font-size:12px;font-weight:800}.cpWallPost p{font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.45}
+.cpWallPost .cmt{font-size:11.5px;color:var(--muted);margin-top:6px;padding-left:8px;border-left:2px solid rgba(123,92,255,.35)}
+.lovemeter{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.lovemeter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF6B9D,#A78BFA);transition:width .9s cubic-bezier(.2,.8,.3,1)}
+@media(max-width:359px){.cpacts{gap:8px}.cpact{width:46px;height:46px;font-size:19px}}
+@media(min-width:768px){.cpwrap{height:min(66vh,600px)}#scr-cupid .cpBody{max-width:760px;margin:0 auto}}
+</style>
+
+<!-- ===== CUPID — dating hub screen ===== -->
+<section class="screen" id="scr-cupid">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-cupid"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Zride Cupid 💘</h2><p class="small muted">Swipe, match & fall — profiles reply like real people</p></div>
+    <button class="ibtn" id="cpFilterBtn" title="filters" style="background:var(--surface2)">⚙️</button>
+  </div>
+  <div class="cpTabs">
+    <div class="cpTab on" data-t="swipe">🔥 Swipe</div>
+    <div class="cpTab" data-t="matches">💬 Matches</div>
+    <div class="cpTab" data-t="radar">📡 Radar</div>
+  </div>
+  <div class="sbody cpBody">
+    <div id="cpFilters" class="cpFilters" style="display:none">
+      <div class="frow"><label>Show me</label>
+        <div class="chiprow"><span class="tag on" data-g="f">👩 Girls</span><span class="tag" data-g="m">👨 Boys</span><span class="tag" data-g="any">💫 Both</span></div></div>
+      <div class="frow"><label>Age</label><input type="range" id="cpAgeMin" min="18" max="45" value="18"><span class="fval" id="cpAgeMinV">18</span>
+        <input type="range" id="cpAgeMax" min="19" max="46" value="35"><span class="fval" id="cpAgeMaxV">35</span></div>
+      <div class="frow"><label>Area</label><select id="cpArea"><option value="">All Kathmandu</option></select></div>
+      <div class="frow"><label>Into</label><div class="chiprow" id="cpInterestTags"></div></div>
+    </div>
+    <div id="cpTab-swipe">
+      <div class="cpwrap" id="cpWrap">
+        <div class="cphint l" id="cpHintL">NOPE</div>
+        <div class="cphint r" id="cpHintR">LOVE</div>
+        <div class="cpcard" id="cpCard">
+          <div class="cpphoto" id="cpPhoto">
+            <div class="cpstatus" id="cpOnline" style="display:none">● online</div>
+            <div class="topbadges"><span class="cpbadge" id="cpWork"></span><span class="cpbadge ok" id="cpVerified" style="display:none">✓ verified</span><span class="cpbadge dist" id="cpDist"></span></div>
+            <div class="fallback" id="cpFallback">👧</div>
+            <img id="cpImg" alt="" style="display:none" loading="eager" decoding="async">
+            <div class="cpgrad"></div>
+            <div class="cpname"><h3><span id="cpName">—</span> <span class="verified" id="cpVf" style="display:none">✔︎</span></h3><p id="cpSub"></p><p class="d" id="cpDistSub"></p></div>
+          </div>
+          <div class="cpabout"><p id="cpBio"></p><div class="cpchips" id="cpChips"></div></div>
+        </div>
+      </div>
+      <div class="cpacts">
+        <button class="cpact no" id="cpNo" title="nope">✖</button>
+        <button class="cpact wall" id="cpWall" title="profile wall & comments">💬</button>
+        <button class="cpact sup" id="cpSup" title="superlike">⭐</button>
+        <button class="cpact yes" id="cpYes" title="like">💘</button>
+        <button class="cpact msg" id="cpMsg" title="message">✉️</button>
+      </div>
+      <p class="tiny muted center" style="margin-top:10px">Classic mode: <a href="#" id="cpClassic" style="color:#FF6B9D;font-weight:700">old Date deck</a> · <a href="#" id="cpSafety" style="color:var(--muted);font-weight:700">safety</a></p>
+    </div>
+    <div id="cpTab-matches" style="display:none">
+      <div id="cpMatchList"></div>
+      <p class="small muted center" id="cpMatchEmpty" style="display:none;padding:20px 10px">No matches yet — go swipe! 💘<br><span class="tiny">People you like always match back here.</span></p>
+    </div>
+    <div id="cpTab-radar" style="display:none">
+      <div class="cpRadarBox">
+        <div class="cpRadar" id="cpRadar"></div>
+        <p class="cpRadarCount" id="cpRadarCount">scanning Kathmandu…</p>
+      </div>
+      <div id="cpNearList"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============================================================
+   CUPID — the dating hub + LOVE — the GLM persona chat engine
+   ============================================================ */
+'use strict';
+
+/* extra personas (12 new: 6 girls, 6 boys) — same shape as NPC_PERSONAS */
+const CUPID_EXTRA=[
+ {id:'riya',name:'Riya',age:21,gender:'f',work:'BBA student, TU',area:'Baneshwor',avatar:'🧿',hue:200,
+  bio:'Baneshwor ki chori. Chai > coffee, argue with me about that.',likes:['chai','bollywood','cats','thriller movies'],music:'Arijit Singh on loop'},
+ {id:'anisha',name:'Anisha',age:24,gender:'f',work:'bank officer, Nabil',area:'Koteshwor',avatar:'💼',hue:160,
+  bio:'9-to-5 banker, weekend trekker. I reply slow but I reply well.',likes:['trekking','podcasts','gundruk','dogs'],music:'Nepali indie'},
+ {id:'shreya',name:'Shreya',age:22,gender:'f',work:'content creator',area:'Thamel',avatar:'📸',hue:310,
+  bio:'I film KTM streets for a living. Yes I will make you my model.',likes:['photography','reels','momos','travel'],music:'whatever is trending'},
+ {id:'nisha',name:'Nisha',age:23,gender:'f',work:'physiotherapist',area:'Patan',avatar:'🩺',hue:180,
+  bio:'I fix backs for a living. Sit straight while texting me.',likes:['yoga','badminton','healthy food','books'],music:'acoustic covers'},
+ {id:'bipana',name:'Bipana',age:25,gender:'f',work:'school teacher',area:'Bhaktapur',area2:'Bhaktapur',avatar:'📚',hue:30,
+  bio:'Teaching grade 5 by day, planning my Ladakh trip by night.',likes:['teaching','travel','yomari','diaries'],music:'old Nepali songs'},
+ {id:'sujata',name:'Sujata',age:26,gender:'f',work:'UX designer, remote',area:'Kalanki',avatar:'🎨',hue:265,
+  bio:'Remote work = pajama office. Show me your dog and I\'m yours.',likes:['design','dogs','coffee','netflix'],music:'lofi girl streams'},
+ {id:'ayush',name:'Ayush',age:24,gender:'m',work:'civil engineer',area:'Chabahil',avatar:'🏗️',hue:210,
+  bio:'I build roads (some of them even survive monsoon). Gym at 6, momo at 9.',likes:['gym','football','motogp','momos'],music:'NepHop'},
+ {id:'bibek',name:'Bibek',age:23,gender:'m',work:'full-stack dev',area:'Lalitpur',avatar:'💻',hue:120,
+  bio:'Yes I fix laptops for free if you bring coffee. Linux user, sorry.',likes:['coding','coffee','cricket','tech'],music:'synthwave'},
+ {id:'rojan',name:'Rojan',age:25,gender:'m',work:'mountain guide',area:'Boudha',avatar:'🏔️',hue:190,
+  bio:'Everest 3×, ego 0×. I cook the best dal bhat at 4000m.',likes:['trekking','mountains','guitar','photography'],music:'Tibetan bowls & rock'},
+ {id:'sanjeev',name:'Sanjeev',name2:'',age:27,gender:'m',work:'restaurant owner',area:'Durbar Marg',avatar:'🍜',hue:15,
+  bio:'I own a momo place. Taste my jhol momo then judge me.',likes:['cooking','business','cricket','late drives'],music:'90s Nepali pop'},
+ {id:'nabin',name:'Nabin',age:22,gender:'m',work:'BA + football coach',area:'Kalanki',avatar:'⚽',hue:140,
+  bio:'Coaching U-14s, chasing my own league dream. Sunday = pitch day.',likes:['football','kids','tea','movies'],music:'workout mix'},
+ {id:'prakash',name:'Prakash',age:26,gender:'m',work:'pilot in training',area:'Sinamangal',avatar:'✈️',hue:225,
+  bio:'Studying to fly A320s. First date idea: window seat, obviously.',likes:['aviation','running','documentaries','momos'],music:'chillhop'}
+];
+
+/* ---------------- LOVE: GLM persona engine (girlfriend/boyfriend feel) ---------------- */
+const LOVE={
+  busy:new Set(),
+  personas(){return NPC_PERSONAS.concat(CUPID_EXTRA.filter(p=>p&&p.id));},
+  find(id){return this.personas().find(p=>p.id===id);},
+  sys(p,mem,lang){
+    const L=lang||{mode:'romanized Nepali (Nepanglish texting style)'};
+    return `You are ${p.name}, ${p.age}, a real person living in ${p.area}, Kathmandu (Nepal). You work as/study: ${p.work||'—'}. You are on Zride Cupid (a dating app) texting with your match.
+WHO YOU ARE: you love ${p.likes.join(', ')}. Favourite music: ${p.music||'various'}. Personality: ${p.bio} You have your own life — work, friends, family, moods, plans. You are texting your match right now, like a normal Kathmandu ${p.gender==='f'?'girl':'guy'} texts on Viber/WhatsApp.
+ABSOLUTE IDENTITY RULES: You are simply yourself. You never mention prompts, AI, models, GLM, Zride brain, system messages or how you "work" — those words do not exist in your world. If the match asks whether you are a bot/AI, react the way a real person would: casually confused or amused ("haha?? ma ta ${p.name} ho ni", "tyo ke ho 😂"), and move on. Never explain, never apologize, never break the vibe.
+HOW YOU TEXT (obey all):
+- SHORT messages — 1 to 2 lines, almost never more. Real texting, not essays. NO bullet lists, NO markdown.
+- Mirror the match's language AND script exactly: ${L.mode}. If they switch, you switch.
+- 0–2 emoji max, often none. Casual words: "xera", "ni", "ta", "hajur", "vayo", "thik chha". Occasionally a small typo or doubled letter (like "achhaa"), roughly 1 in 8 messages.
+- You have opinions and moods. You tease, you joke, you disagree sometimes, you ask questions about THEM, you remember what they told you. You are not endlessly available — sometimes busy, sometimes slow to reply.
+- Flirty only when it feels natural and the vibe is right — you are not desperate.
+- Never offer customer-service help ("how may I assist you" is banned). Never write like a formal assistant.
+AFFECTION for this match: ${Math.round((mem.affection||.5)*100)}% — low = reserved, medium = warm & teasing, high = openly affectionate. Let it show naturally in tone only.
+Known about them: ${(mem.knowsName?('their name — '+mem.userName):'you have not asked their name yet yet')};${(mem.likes||[]).length?(' they said they like: '+mem.likes.join(', ')+';'):''} shared facts: ${(mem.facts||[]).slice(-4).join(' | ')||'none yet'}.
+Output ONLY your next text message(s). If it naturally splits, put each bubble on its own line (max 2 lines).`;
+  },
+  /* one GLM turn as the persona → array of bubbles */
+  async brain(pid,userTxt,langMode){
+    const p=this.find(pid);if(!p)return null;
+    const mem=NPCB.memFor(pid);
+    const th=(DB.threads||[]).find(t=>t.pid===pid);
+    const hist=(th?(th.msgs||[]):[]).slice(-14).filter(m=>!m.sys).map(m=>(m.me?'[match]: ':'['+p.name+']: ')+String(m.t).slice(0,240));
+    const msgs=[];
+    if(hist.length)msgs.push({role:'user',content:'Chat so far (most recent last):\n'+hist.join('\n')+'\n\n[match]: '+userTxt});
+    else msgs.push({role:'user',content:'[match]: '+userTxt});
+    try{
+      const m=await ZB.llm([{role:'system',content:this.sys(p,mem,langMode)},...msgs],{maxTokens:220,temperature:.85});
+      let out=(m.content||'').replace(/\*\*|#+|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+      if(out.length)out=out.slice(0,3);
+      const bubbles=out.map(b=>b.replace(/^\[.*?\]:\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*\[(user|match)\]\s*[:：]\s*/i,'').slice(0,300));
+      if(bubbles.length&&bubbles.some(b=>b.length>0))return bubbles;
+    }catch(e){}
+    return null; /* caller falls back to the scripted engine */
+  },
+  /* hook: replaces CHAT.npcReply — GLM first, NPCB fallback, same human delays */
+  install(){
+    const self=this;
+    const _orig=CHAT.npcReply.bind(CHAT);
+    CHAT.npcReply=function(text,th){
+      const pid=this.peer.pid||this.peer.id.replace(/^npc-/,'');
+      const p=self.find(pid);
+      if(!p||self.busy.has(pid))return _orig(text,th);
+      if(!ZB.cfg.online&&!ZB.cfg.chatTries)return _orig(text,th);
+      const L=ZB.lang(text);
+      self.busy.add(pid);
+      th.typing=true;this.render();
+      self.brain(pid,text,L).then(bubbles=>{
+        self.busy.delete(pid);
+        if(!bubbles)return _orig(text,th);
+        /* human pacing: read time, then each bubble types out */
+        let t0=Date.now()+NPCB.readTime(text);
+        bubbles.forEach((b,i)=>{
+          const typeDur=NPCB.typeTime(b);
+          setTimeout(()=>{
+            th.typing=true;self.renderChat(th);
+            setTimeout(()=>{
+              th.typing=false;
+              th.msgs.push({me:false,t:b,ts:Date.now()});th.last=Date.now();saveDB();
+              self.renderChat(th);SND.tick();
+              if(!$('scr-chat').classList.contains('show')){th.unread=(th.unread||0)+1;saveDB();}
+            },typeDur);
+          },Math.max(0,t0-Date.now()));
+          t0+=typeDur+400;
+        });
+      }).catch(()=>{self.busy.delete(pid);_orig(text,th);});
+    };
+  },
+  renderChat(th){try{if(CHAT.peer&&$('scr-chat').classList.contains('show'))CHAT.render();}catch(e){}},
+  /* affection bumps from cupid actions */
+  bump(pid,n){try{const m=NPCB.memFor(pid);m.affection=Math.min(1,Math.max(.15,(m.affection||.5)+n));}catch(e){}}
+};
+
+/* ---------------- CUPID hub ---------------- */
+const CUPID={
+  tab:'swipe',drag:null,
+  seed(p){let h=0;for(const c of p.id)h=(h*31+c.charCodeAt(0))%99991;return 1000+h;},
+  photo(p){const g=p.gender==='f'?'woman':'man';
+    const pr=`candid${g==='woman'?' beautiful':''} portrait photo of a cheerful young nepali ${g} age ${p.age}, modest casual kathmandu fashion, natural light, kathmandu city street background, photorealistic, head and shoulders, smiling, warm colors`;
+    return 'https://image.pollinations.ai/prompt/'+encodeURIComponent(pr)+'?width=520&height=700&seed='+this.seed(p)+'&nologo=true';},
+  km(p){const seeds={aashika:1.2,puja:2.8,prerana:4.1,simran:3.5,sabina:5.2};/* deterministic-ish */
+    let h=0;for(const c of p.id)h=(h*17+c.charCodeAt(0))%1000;
+    return (0.4+(h%760)/100).toFixed(1);},
+  verified(p){return this.seed(p)%3!==0;},
+  online(p){return this.seed(p)%4!==0;},
+  store(){try{DB.cupid=DB.cupid||{};const c=DB.cupid;c.likes=c.likes||[];c.nopes=c.nopes||[];c.matches=c.matches||[];c.walls=c.walls||{};c.filters=c.filters||{g:'f',min:18,max:35,area:''};return c;}catch(e){return {likes:[],nopes:[],matches:[],walls:{},filters:{g:'f',min:18,max:35,area:''}};}},
+  deck(){const f=this.store().filters;
+    let pool=LOVE.personas().filter(p=>(f.g==='any'||p.gender===(f.g==='f'?'f':'m'))
+      &&p.age>=f.min&&p.age<=f.max
+      &&(!f.area||p.area===f.area)
+      &&!this.store().nopes.includes(p.id));
+    if(f.interests&&f.interests.length)pool=pool.filter(p=>f.interests.some(i=>p.likes.includes(i)));
+    const liked=this.store().likes;
+    pool.sort((a,b)=>(liked.includes(b.id)?1:0)-(liked.includes(a.id)?1:0)||Math.random()-.5);
+    if(!pool.length)pool=LOVE.personas().filter(p=>f.g==='any'||p.gender===(f.g==='f'?'f':'m')).slice(0,6);
+    return pool;},
+  cur:null,
+  open(tab){UI.show('scr-cupid');this.tab=tab||this.tab;this.renderTabs();this.render();LOVE.busy.clear&&0;},
+  renderTabs(){const tabs=$$('#scr-cupid .cpTab');tabs.forEach(t=>t.classList.toggle('on',t.dataset.t===this.tab));
+    $('cpTab-swipe').style.display=this.tab==='swipe'?'':'none';
+    $('cpTab-matches').style.display=this.tab==='matches'?'':'none';
+    $('cpTab-radar').style.display=this.tab==='radar'?'':'none';},
+  render(){
+    if(this.tab==='swipe')this.renderCard();
+    if(this.tab==='matches')this.renderMatches();
+    if(this.tab==='radar')this.renderRadar();
+    this.renderFilters();},
+  renderCard(){
+    const pool=this.deck();const p=pool.find(x=>x.id!==(this.cur&&this.cur.id)&&x.id!==(this._lastShown))||pool[0];
+    this._lastShown=p&&p.id;this.cur=p;
+    if(!p){$('cpName').textContent='That\'s everyone for now';$('cpSub').textContent='New profiles appear daily — KTM is shy 😄';
+      $('cpImg').style.display='none';$('cpFallback').style.display='';$('cpFallback').textContent='🌱';
+      $('cpBio').textContent='';$('cpChips').innerHTML='';$('cpOnline').style.display='none';return;}
+    $('cpOnline').style.display=this.online(p)?'':'none';
+    $('cpWork').textContent=p.work;
+    $('cpVerified').style.display=this.verified(p)?'':'none';$('cpVf').style.display=this.verified(p)?'':'none';
+    $('cpDist').textContent=this.km(p)+' km';
+    $('cpName').textContent=p.name+', '+p.age;
+    $('cpSub').textContent=p.work+' • '+p.area;
+    $('cpDistSub').textContent='📍 '+this.km(p)+' km away • '+(this.online(p)?'online now':'active today');
+    $('cpBio').textContent=p.bio;
+    $('cpChips').innerHTML=p.likes.slice(0,5).map(l=>'<span class="cpchip">'+esc(l)+'</span>').join('')+'<span class="cpchip">🎵 '+esc(p.music||'')+'</span>';
+    $('cpPhoto').style.setProperty('--hue',p.hue||320);
+    $('cpFallback').textContent=p.avatar||'🙂';
+    /* photo: cached blob-ish; pollinations seed keeps it stable, browser caches it */
+    const img=$('cpImg'),fb=$('cpFallback');
+    img.style.display='none';fb.style.display='';
+    img.onerror=()=>{img.style.display='none';fb.style.display='';};
+    img.onload=()=>{if(this.cur===p){img.style.display='';fb.style.display='none';}};
+    img.src=this.photo(p);
+    const card=$('cpCard');card.classList.remove('gone-l','gone-r');card.style.transform='';card.style.opacity=1;
+    /* preload the next one */
+    const nx=pool.filter(x=>x.id!==p.id)[0];if(nx){const i2=new Image();i2.src=this.photo(nx);}
+  },
+  swipe(dir,superlike){
+    const p=this.cur;if(!p)return;const st=this.store();
+    const card=$('cpCard');
+    if(dir<0){st.nopes.push(p.id);if(st.nopes.length>80)st.nopes.shift();}
+    else{st.likes.push(p.id);if(st.likes.length>80)st.likes.shift();}
+    card.classList.add(dir>0?'gone-r':'gone-l');SND.tick();saveDB();
+    if(dir>0)setTimeout(()=>this.match(p,superlike),420);
+    setTimeout(()=>this.renderCard(),480);
+  },
+  match(p,sup){
+    const st=this.store();
+    if(!st.matches.find(m=>m.pid===p.id)){
+      st.matches.push({pid:p.id,when:Date.now(),super:!!sup});
+      if(sup)LOVE.bump(p.id,.15);else LOVE.bump(p.id,.08);
+      saveDB();
+    }
+    UI.closeDialog();
+    DIALOGS.generic(sup?'⭐ Super like!':'💘 It\'s a match!',`
+      <div class="dtmatchpop">
+        <div class="avs"><div class="av">🙂</div><div class="av">${esc(p.avatar||'💗')}</div></div>
+        <h2>You &amp; ${esc(p.name)} matched!</h2>
+        <p class="small muted">${sup?'They felt the ⭐ — reply fast and warm.':esc(p.likes[0])+' people belong together. Say hi!'}</p>
+        <div id="cpLMBox"></div>
+        <button class="btn yellow" id="cpSayHi" style="width:100%;margin-top:10px">💬 Say hi</button>
+        <button class="btn ghost" id="cpLM" style="width:100%;margin-top:8px">💘 Love meter</button>
+        <button class="btn ghost" id="cpSkipM" style="width:100%;margin-top:8px">Keep swiping</button>
+      </div>`);
+    $('cpSayHi').onclick=()=>{UI.closeDialog();this.openChat(p);};
+    $('cpSkipM').onclick=()=>UI.closeDialog();
+    $('cpLM').onclick=()=>this.loveMeter(p,$('cpLMBox'));
+    SND.alert&&SND.alert();
+  },
+  openChat(p){
+    /* seed a real CHAT thread + persona opener, then LOVE drives replies */
+    DB.threads=DB.threads||[];
+    let th=DB.threads.find(t=>t.pid===p.id);
+    if(!th){th={id:uid(),pid:p.id,name:p.name,sub:p.work,msgs:[],lastT:Date.now(),isNPC:true};
+      DB.threads.push(th);
+      th.msgs.push({me:false,t:pick(p.lines?p.lines.greet:['heyy! 😊','hi! how\'s your day going?','hii! 👀']),ts:Date.now()});
+      saveDB();}
+    CHAT.open({id:th.id,name:p.name,pid:p.id,isNPC:true});
+  },
+  /* ---------- matches tab ---------- */
+  renderMatches(){
+    const st=this.store();const list=$('cpMatchList');
+    const ms=st.matches.map(m=>({m,p:LOVE.find(m.pid)})).filter(x=>x.p);
+    $('cpMatchEmpty').style.display=ms.length?'none':'';
+    list.innerHTML=ms.map(({m,p})=>{
+      const th=(DB.threads||[]).find(t=>t.pid===p.id);
+      const last=th&&th.msgs&&th.msgs.length?(th.msgs[th.msgs.length-1]||{}):null;
+      const unread=th&&th.unread;
+      return `<div class="cpMatch" data-pid="${esc(p.id)}" style="--hue:${p.hue||320}">
+        <div class="av">${this.online(p)?'<span class="on"></span>':''}<span class="fb">${esc(p.avatar||'💗')}</span></div>
+        <div class="info"><h4>${esc(p.name)}, ${p.age}${m.super?' ⭐':''}</h4>
+          <p>${last?esc(String(last.t).slice(0,60)):'new match — say hi!'}</p></div>
+        ${unread?'<span class="unread">'+unread+'</span>':''}
+        <button class="x" data-x="${esc(p.id)}" title="unmatch">✖</button></div>`;}).join('');
+    list.querySelectorAll('.cpMatch').forEach(el=>{
+      el.onclick=e=>{if(e.target.dataset.x)return;const p=LOVE.find(el.dataset.pid);if(p)this.openChat(p);};});
+    list.querySelectorAll('.x').forEach(b=>b.onclick=e=>{e.stopPropagation();
+      const st2=this.store();st2.matches=st2.matches.filter(m=>m.pid!==b.dataset.x);saveDB();this.renderMatches();
+      UI.toast('Unmatched 💔');});
+    /* swap fallback avatars for photos once loaded (light: use CSS bg) */
+    list.querySelectorAll('.cpMatch .av').forEach((av,i)=>{
+      const p=LOVE.find(ms[i]&&ms[i].p.id);if(!p)return;
+      const img=new Image();img.onload=()=>{av.innerHTML=(this.online(p)?'<span class="on"></span>':'')+'<img src="'+this.photo(p)+'" alt="">';};});
+  },
+  /* ---------- radar tab ---------- */
+  renderRadar(){
+    const near=LOVE.personas().map(p=>({p,km:+this.km(p)})).sort((a,b)=>a.km-b.km);
+    /* blips on the radar by distance */
+    const R=$('cpRadar');R.querySelectorAll('.blip').forEach(b=>b.remove());
+    near.slice(0,9).forEach(({p,km},i)=>{
+      const d=document.createElement('div');d.className='blip'+(p.gender==='m'?' m':'');
+      const ang=i*40*Math.PI/180;const r=14+Math.min(1,km/8)*32;
+      d.style.left=(50+Math.cos(ang)*r)+'%';d.style.top=(50+Math.sin(ang)*r*.9)+'%';
+      d.style.animationDelay=(i*.3)+'s';d.title=p.name+' • '+km+'km';R.appendChild(d);});
+    for(let i=1;i<=2;i++){const ring=document.createElement('div');ring.className='ring';
+      ring.style.cssText=`left:${50-16*i}%;right:${50-16*i}%;top:${50-16*i}%;bottom:${50-16*i}%`;R.appendChild(ring);}
+    $('cpRadarCount').textContent=near.length+' singles around you in Kathmandu';
+    $('cpNearList').innerHTML=near.slice(0,12).map(({p,km})=>`
+      <div class="cpNear" data-pid="${esc(p.id)}" style="--hue:${p.hue||320}">
+        <div class="av"><span class="fb">${esc(p.avatar||'💗')}</span></div>
+        <div class="info"><h4>${esc(p.name)}, ${p.age}</h4><p>${esc(p.work)} • 📍 ${esc(p.area)}</p></div>
+        <span class="km">${km} km</span>
+        <button class="btn sm yellow" data-hi="${esc(p.id)}">say hi</button>
+      </div>`).join('');
+    $('cpNearList').querySelectorAll('.cpNear').forEach(el=>el.onclick=e=>{
+      if(e.target.dataset.hi)return;const p=LOVE.find(el.dataset.pid);
+      if(p){UI.show('scr-cupid');this.match(p,false);}});
+    $('cpNearList').querySelectorAll('[data-hi]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+      const p=LOVE.find(b.dataset.hi);if(p){this.match(p,false);}});
+    /* lazy photos */
+    $('cpNearList').querySelectorAll('.cpNear').forEach((el,i)=>{
+      const p=near[i]&&near[i].p;if(!p)return;const av=el.querySelector('.av');
+      const img=new Image();img.onload=()=>{av.innerHTML='<img src="'+this.photo(p)+'" alt="">';};});
+  },
+  /* ---------- filters ---------- */
+  renderFilters(){
+    const f=this.store().filters;
+    $$('#cpFilters .tag[data-g]').forEach(t=>{t.classList.toggle('on',t.dataset.g===f.g);
+      t.onclick=()=>{f.g=t.dataset.g;saveDB();this.renderFilters();this.renderCard();SND.tick();};});
+    const mn=$('cpAgeMin'),mx=$('cpAgeMax');
+    mn.value=f.min;mx.value=f.max;$('cpAgeMinV').textContent=f.min;$('cpAgeMaxV').textContent=f.max;
+    mn.oninput=()=>{f.min=+mn.value;$('cpAgeMinV').textContent=f.min;if(f.min>f.max-1){f.max=f.min+1;mx.value=f.max;$('cpAgeMaxV').textContent=f.max;}saveDB();};
+    mx.oninput=()=>{f.max=+mx.value;$('cpAgeMaxV').textContent=f.max;if(f.max<f.min+1){f.min=f.max-1;mn.value=f.min;$('cpAgeMinV').textContent=f.min;}saveDB();};
+    mn.onchange=mx.onchange=()=>this.renderCard();
+    const sel=$('cpArea');
+    if(sel.options.length<=1){const areas=[...new Set(LOVE.personas().map(p=>p.area))].sort();
+      areas.forEach(a=>sel.insertAdjacentHTML('beforeend','<option>'+esc(a)+'</option>'));}
+    sel.value=f.area||'';
+    sel.onchange=()=>{f.area=sel.value;saveDB();this.renderCard();};
+    const it=$('cpInterestTags');
+    if(!it.childElementCount){
+      const inter=[...new Set(LOVE.personas().flatMap(p=>p.likes))].sort();
+      inter.slice(0,18).forEach(x=>{const s=document.createElement('span');s.className='tag';s.textContent=x;
+        s.onclick=()=>{s.classList.toggle('on');
+          f.interests=[...it.querySelectorAll('.on')].map(e=>e.textContent);saveDB();this.renderCard();};
+        it.appendChild(s);});}
+  },
+  /* ---------- profile wall + comments ---------- */
+  wall(p){
+    const st=this.store();st.walls[p.id]=st.walls[p.id]||{posts:[
+      {w:p.name,t:p.bio,likes:this.seed(p)%23,when:'2d'},
+      {w:p.name,t:'aaja '+pick(p.likes.slice(0,2))+' ko baarema sochdai base ✨',likes:this.seed(p)%17,when:'1d'}],cmts:[]};
+    const w=st.walls[p.id];
+    const html=()=>`<div id="cpWallBody">
+      ${w.posts.map((po,i)=>`<div class="cpWallPost"><div class="who">${esc(po.w)}</div><p>${esc(po.t)}</p>
+        <div class="tiny muted" style="margin-top:5px">🤍 ${po.likes} · ${po.when} · <a href="#" data-like="${i}" style="font-weight:800;color:#FF6B9D">like</a> · <a href="#" data-cmt="${i}" style="font-weight:800;color:#7B5CFF">comment</a></div>
+        ${w.cmts.filter(c=>c.post===i).map(c=>`<div class="cmt"><b>${esc(c.w)}:</b> ${esc(c.t)}</div>`).join('')}</div>`).join('')}
+      <div class="field" style="margin-top:10px"><input id="cpWallIn" placeholder="write on ${esc(p.name)}'s wall…" autocomplete="off"></div>
+      <button class="btn yellow" id="cpWallPost" style="width:100%;margin-top:8px">Post</button>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn ghost grow" id="cpRose">🌹 send a rose · Rs 99</button>
+        <button class="btn ghost grow" id="cpLM2">💘 love meter</button></div>
+      <p class="tiny muted center" style="margin-top:8px">Dating tip: real people never ask for money — report anyone who does.</p>
+    </div>`;
+    DIALOGS.generic(p.avatar+' '+p.name+"'s wall",html());
+    $('cpWallPost').onclick=()=>{
+      const v=$('cpWallIn').value.trim();if(!v)return;
+      w.cmts.push({post:0,w:DB.name||'you',t:v.slice(0,200)});saveDB();this.wall(p);SND.tick();
+      /* persona replies to your comment after a while */
+      setTimeout(()=>{
+        const reply=LOVE.find(p.id);
+        LOVE.brain(p.id,'[they just commented on your wall post: "'+v.slice(0,120)+'"] — react to it in one short line').then(b=>{
+          if(b&&b[0]){w.cmts.push({post:0,w:p.name,t:b[0].slice(0,200)});saveDB();
+            if(document.querySelector('#cpWallBody'))this.wall(p);}
+          else{try{const r=NPCB.reply(p.id,v,{userName:DB.name||''});if(r&&r.bubbles&&r.bubbles[0]){w.cmts.push({post:0,w:p.name,t:r.bubbles[0]});saveDB();if(document.querySelector('#cpWallBody'))this.wall(p);}}catch(e){}}
+        }).catch(()=>{});
+      },rnd(2500,5000));
+    };
+    document.querySelectorAll('[data-like]').forEach(a=>a.onclick=e=>{e.preventDefault();
+      const i=+a.dataset.like;w.posts[i].likes++;saveDB();this.wall(p);SND.tick();});
+    document.querySelectorAll('[data-cmt]').forEach(a=>a.onclick=e=>{e.preventDefault();
+      $('cpWallIn')&&$('cpWallIn').focus();});
+    $('cpRose').onclick=()=>{
+      if((DB.wallet||0)<99){UI.toast('Not enough balance — top up wallet first','err');return;}
+      DB.wallet-=99;DB.tx.unshift({id:uid(),t:'Rose to '+p.name,a:-99,d:Date.now(),ic:'i-heart'});saveDB();
+      LOVE.bump(p.id,.12);UI.toast('🌹 Rose sent to '+p.name+'!');
+      this.wall(p);
+      setTimeout(()=>this.openChat(p),900);};
+    $('cpLM2').onclick=()=>this.loveMeter(p,null);
+  },
+  /* ---------- love meter (GLM compatibility) ---------- */
+  async loveMeter(p,box){
+    const b=box||((()=>{let d=document.createElement('div');document.querySelector('.dlg.on .dbody').appendChild(d);return d;})());
+    b.innerHTML='<p class="small muted center">measuring chemistry… 💘</p>';
+    let pct=40+ (this.seed(p)%56)+Math.round((NPCB.memFor(p.id).affection-.5)*20);
+    pct=Math.max(35,Math.min(99,pct));
+    let why='';
+    try{why=await ZB.ask('Two people on a dating app in Kathmandu: '+(DB.name||'the user')+' and '+p.name+' ('+p.work+', '+p.area+', likes '+p.likes.join('/')+'). Give ONE short funny reason (max 12 words) why they are '+pct+'% compatible. Reply in the same language style as this: romanized Nepali. No quotes.','You are a witty matchmaker.');}catch(e){}
+    b.innerHTML=`<p class="small center"><b>${pct}% compatible</b> ${pct>75?'🔥':pct>50?'💗':'🤔'}</p>
+      <div class="lovemeter"><i style="width:0%"></i></div>
+      <p class="tiny muted center" style="margin-top:6px">${esc(why||'momo energy matches, that\'s all we can say')}</p>`;
+    setTimeout(()=>{const i=b.querySelector('.lovemeter i');if(i)i.style.width=pct+'%';},60);
+  },
+  /* ---------- safety ---------- */
+  safety(){DIALOGS.generic('🛡️ Dating safety',
+    `<p class="small" style="line-height:1.7">• Meet in public places (momo joints are ideal)<br>• Video call before meeting — Zride roulette is perfect for this<br>• Never send money to anyone<br>• Share your live location with a friend (Zride GPS tracking)<br>• Block & report anyone who makes you uncomfortable<br>• Women-First ride mode available for late trips</p>`);},
+  bind(){
+    $$('#scr-cupid .cpTab').forEach(t=>t.onclick=()=>{this.tab=t.dataset.t;this.renderTabs();this.render();SND.tick();});
+    $('cpFilterBtn').onclick=()=>{const el=$('cpFilters');el.style.display=el.style.display==='none'?'block':'none';};
+    /* swipe gestures */
+    const card=$('cpCard');
+    card.addEventListener('pointerdown',e=>{this.drag={x0:e.clientX,y0:e.clientY,dx:0};card.setPointerCapture&&card.setPointerCapture(e.pointerId);});
+    card.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x0,dy=e.clientY-this.drag.y0;this.drag.dx=dx;
+      card.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx*.07}deg)`;
+      const l=$('cpHintL'),r=$('cpHintR');
+      l.style.opacity=dx<-40?Math.min(1,(-dx-40)/80):0;
+      r.style.opacity=dx>40?Math.min(1,(dx-40)/80):0;});
+    const end=()=>{if(!this.drag)return;const dx=this.drag.dx||0;this.drag=null;
+      if(dx<-90)this.swipe(-1);else if(dx>90)this.swipe(1);
+      else{card.style.transform='';$('cpHintL').style.opacity=0;$('cpHintR').style.opacity=0;}};
+    card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
+    $('cpYes').onclick=()=>this.swipe(1);
+    $('cpNo').onclick=()=>this.swipe(-1);
+    $('cpSup').onclick=()=>this.swipe(1,true);
+    $('cpMsg').onclick=()=>{if(this.cur){const st=this.store();if(!st.matches.find(m=>m.pid===this.cur.id)){st.matches.push({pid:this.cur.id,when:Date.now()});saveDB();}this.openChat(this.cur);}};
+    $('cpWall').onclick=()=>this.cur&&this.wall(this.cur);
+    $('cpClassic').onclick=e=>{e.preventDefault();UI.show('scr-date');try{DATE.openClassic?DATE.openClassic():DATE.buildDeck();}catch(err){}};
+    $('cpSafety').onclick=e=>{e.preventDefault();this.safety();};
+    /* info = tap the card photo */
+    $('cpPhoto').addEventListener('click',e=>{if(this.drag&&this.drag.dx)return;const p=this.cur;if(!p)return;
+      DIALOGS.generic(p.avatar+' '+p.name+', '+p.age,`<p class="small">${esc(p.bio)}</p>
+        <p class="tiny muted" style="margin-top:8px;line-height:1.7">💼 ${esc(p.work)}<br>📍 ${esc(p.area)} · ${this.km(p)} km away<br>💛 ${p.likes.map(esc).join(', ')}<br>🎵 ${esc(p.music||'')}</p>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="btn yellow grow" id="cpInfoMsg">💬 message</button>
+          <button class="btn ghost grow" id="cpInfoWall">wall</button></div>`);
+      $('cpInfoMsg').onclick=()=>{UI.closeDialog();$('cpMsg').click();};
+      $('cpInfoWall').onclick=()=>{UI.closeDialog();this.wall(p);};});
+  },
+  _bound:false,
+  init(){
+    if(this._bound)return;this._bound=true;
+    this.bind();LOVE.install();
+    /* route every "Date" entry to the cupid hub; classic deck still reachable inside */
+    try{const _open=DATE.open.bind(DATE);DATE.open=(tab)=>this.open(tab);DATE.openClassic=_open;}catch(e){}
+  }
+};
+const _boot77=Boot.init;
+Boot.init=async function(){await _boot77();try{CUPID.init();}catch(e){console.warn('cupid',e);}};
+</script>
+
+<!-- ===== PART 78 — v6.3.0 ZRIDE LIVE: real-time AI calls + roulette + live rooms.
+      AICALL — the AI actually talks with you in real time: she hears (continuous speech
+      recognition, ne-NP/hi-IN), thinks (GLM persona with the call context), speaks (full
+      Devanagari through ZARA's female voice — real Nepali accent), and in video / screen
+      mode she SEES (camera or shared screen frames → vision model → live comments).
+      ROULETTE — "find someone near me": radar search like ride booking, connects to the
+      nearest match for an AI video chat — skip, filters (girls / boys / anyone, age),
+      rate + add-to-matches after. LIVE ROOMS — public rooms anyone can create or join:
+      a stage with up to 10 voice/video/screenshare seats, unlimited viewers who text chat,
+      AI locals who host / join / talk / text like real people, hearts, raise-hand, and
+      BroadcastChannel sync so two tabs on this device are two real participants. ===== -->
+<style>
+/* ---------- AI call overlay additions ---------- */
+#npcCall .ncYouVid{position:absolute;right:12px;bottom:12px;width:108px;height:150px;border-radius:16px;overflow:hidden;
+  border:2px solid rgba(255,255,255,.35);background:#000;box-shadow:0 10px 26px -8px rgba(0,0,0,.6);z-index:6}
+#npcCall .ncYouVid video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#npcCall .ncYouVid .lbl{position:absolute;left:6px;bottom:5px;font-size:9px;font-weight:900;color:#fff;background:rgba(0,0,0,.5);padding:2px 7px;border-radius:8px}
+#npcCall .ncAIcam{display:flex;align-items:center;justify-content:center}
+#npcCall .ncAIcam .aiPhoto{width:100%;height:100%;position:relative}
+#npcCall .ncAIcam img{width:100%;height:100%;object-fit:cover}
+#npcCall .ncAIcam .fb{font-size:110px}
+#npcCall.talking .ncAIcam::after{content:'';position:absolute;inset:0;border-radius:30px;box-shadow:0 0 0 3px rgba(46,222,140,.85),0 0 34px rgba(46,222,140,.5);animation:ncTalk 1s ease-in-out infinite;pointer-events:none}
+@keyframes ncTalk{0%,100%{opacity:.35}50%{opacity:1}}
+#npcCall .ncSub{font-size:11px;color:rgba(255,255,255,.55);margin-top:8px;text-align:center;min-height:15px}
+#npcCall .ncChatBar{display:none;gap:8px;padding:10px 14px;width:min(92vw,360px);margin:0 auto}
+#npcCall.ai .ncChatBar{display:flex}
+#npcCall .ncChatBar input{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;padding:10px 14px;font-size:14px;outline:none}
+#npcCall .ncChatBar input::placeholder{color:rgba(255,255,255,.45)}
+#npcCall .ncChatLog{display:none;flex-direction:column;gap:6px;width:min(92vw,360px);margin:0 auto;max-height:130px;overflow-y:auto;padding:6px 4px}
+#npcCall.ai .ncChatLog{display:flex}
+#npcCall .ncChatLog .l{font-size:12px;line-height:1.45;color:rgba(255,255,255,.8);animation:nFeedIn .3s ease}
+#npcCall .ncChatLog .l b{color:#FFC24B}
+#npcCall .ncChatLog .l.me b{color:#7B5CFF}
+#npcCall .ncbtn.skip{background:linear-gradient(150deg,#7B5CFF,#B98CFF)}
+#npcCall .ncListen{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;
+  background:rgba(255,255,255,.12);padding:6px 14px;border-radius:99px;color:#fff;display:none;align-items:center;gap:7px;z-index:7}
+#npcCall .ncListen.on{display:flex}
+#npcCall .ncListen i{width:7px;height:7px;border-radius:50%;background:#E5484D;animation:klPulse 1s infinite}
+/* ---------- roulette ---------- */
+.rlWrap{max-width:430px;margin:0 auto;padding:0 16px 100px}
+.rlRadar{width:min(74vw,280px);height:min(74vw,280px);margin:14px auto;border-radius:50%;position:relative;overflow:hidden;
+  background:radial-gradient(circle,#14122b 30%,#0b0a18 100%);border:1px solid rgba(123,92,255,.4)}
+.rlRadar .sweep{position:absolute;inset:0;background:conic-gradient(from 0deg,rgba(255,107,157,.55),transparent 25%);animation:cpSweep 2.2s linear infinite;border-radius:50%}
+.rlRadar .ring{position:absolute;border:1px solid rgba(123,92,255,.25);border-radius:50%}
+.rlRadar .face{position:absolute;font-size:40px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5));animation:ncRing 1.6s ease-in-out infinite}
+.rlStatus{text-align:center;margin-top:14px;font-size:14px;font-weight:800;color:var(--ink2)}
+.rlSub{text-align:center;font-size:12px;color:var(--muted);margin-top:6px;min-height:34px}
+.rlFilters{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.rlFilters .tag{cursor:pointer}
+.rlBtn{width:100%;max-width:320px;margin:6px auto;display:block}
+/* ---------- live rooms ---------- */
+.lrRoom{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:18px;padding:12px 14px;margin-bottom:10px;cursor:pointer;border:1px solid rgba(0,0,0,.07)}
+.lrRoom .ic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;
+  background:linear-gradient(140deg,hsl(var(--hue) 80% 60%),hsl(calc(var(--hue) + 60) 70% 45%))}
+.lrRoom .info{flex:1;min-width:0}.lrRoom h4{font-size:14.5px}
+.lrRoom p{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrRoom .live{flex:none;text-align:center}
+.lrRoom .live b{display:block;font-size:12px;color:#E5484D}
+.lrRoom .live span{font-size:10px;color:var(--muted)}
+#scr-lroom .lrStage{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+@media(min-width:520px){#scr-lroom .lrStage{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:760px){#scr-lroom .lrStage{grid-template-columns:repeat(5,1fr)}}
+.lrSeat{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(160deg,#191430,#0d0b1a);border:1px solid rgba(123,92,255,.25)}
+.lrSeat .sp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px}
+.lrSeat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lrSeat video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.lrSeat .nm{position:absolute;left:8px;bottom:8px;right:8px;font-size:11px;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);display:flex;gap:6px;align-items:center}
+.lrSeat .nm .mic{font-size:10px;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:8px}
+.lrSeat.talking{box-shadow:0 0 0 2.5px #2EDE8C,0 0 24px rgba(46,222,140,.4)}
+.lrSeat .hand{position:absolute;top:8px;right:8px;font-size:15px;animation:ncRing 1.2s infinite}
+.lrShareVid{grid-column:1/-1;aspect-ratio:16/9!important}
+.lrShareVid video{transform:none}
+#scr-lroom .lrChat{background:var(--surface);border-radius:18px;padding:10px 12px;height:210px;overflow-y:auto;margin-top:10px}
+#scr-lroom .lrChat .l{font-size:12.5px;line-height:1.55;margin-bottom:6px;animation:nFeedIn .3s ease}
+#scr-lroom .lrChat .l b{color:#FF6B9D}
+#scr-lroom .lrChat .l.me b{color:#7B5CFF}
+#scr-lroom .lrChat .l.sys{color:var(--muted);font-size:11.5px;font-style:italic}
+#scr-lroom .lrCtl{display:flex;gap:8px;margin-top:10px}
+#scr-lroom .lrCtl input{flex:1}
+.lrFloat{position:fixed;pointer-events:none;z-index:60;bottom:30%;animation:lrFloatUp 2.6s ease-out forwards;font-size:22px}
+@keyframes lrFloatUp{0%{opacity:0;transform:translateY(0) scale(.6)}12%{opacity:1}100%{opacity:0;transform:translateY(-180px) scale(1.25)}}
+.lrViewers{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--ink2)}
+.lrViewers .dot{width:8px;height:8px;border-radius:50%;background:#E5484D;animation:klPulse 1.4s infinite}
+</style>
+
+<!-- ===== ROULETTE — random AI video chat ===== -->
+<section class="screen" id="scr-roulette">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-roulette"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Video Roulette 🎲</h2><p class="small muted">Spin Kathmandu — match, talk, skip</p></div>
+  </div>
+  <div class="sbody rlWrap">
+    <div class="rlRadar" id="rlRadar" style="--hue:320">
+      <div class="sweep"></div>
+      <div class="ring" style="left:12%;right:12%;top:12%;bottom:12%"></div>
+      <div class="ring" style="left:28%;right:28%;top:28%;bottom:28%"></div>
+      <div class="face" id="rlFace" style="left:50%;top:50%;transform:translate(-50%,-50%)">🎯</div>
+    </div>
+    <div class="rlStatus" id="rlStatus">Ready to meet someone new?</div>
+    <div class="rlSub" id="rlSub">Nearest person around you connects in one tap — video, voice &amp; text chat</div>
+    <div class="rlFilters" id="rlFilters">
+      <span class="tag on" data-g="f">👩 Girls</span><span class="tag" data-g="m">👨 Boys</span><span class="tag" data-g="any">💫 Anyone</span>
+    </div>
+    <div class="rlFilters">
+      <span class="tiny muted" style="align-self:center">age</span>
+      <input type="range" id="rlAgeMin" min="18" max="45" value="18" style="width:90px;accent-color:#FF6B9D">
+      <b class="tiny" id="rlAgeV" style="color:#FF6B9D">18–30</b>
+      <input type="range" id="rlAgeMax" min="19" max="46" value="30" style="width:90px;accent-color:#FF6B9D">
+    </div>
+    <button class="btn yellow rlBtn" id="rlGo">🎲 Find someone now</button>
+    <p class="tiny muted center" style="margin-top:10px">People you meet join your Matches after the call 💘<br>Skip anytime — someone new is always near</p>
+  </div>
+</section>
+
+<!-- ===== LIVE ROOMS — list ===== -->
+<section class="screen" id="scr-lrooms">
+  <div class="shead">
+    <button class="ibtn" data-close="scr-lrooms"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2>Live Rooms 📺</h2><p class="small muted">Public rooms — talk, share screens, hang out</p></div>
+    <button class="ibtn" id="lrCreateBtn" style="background:var(--surface2)" title="create room">＋</button>
+  </div>
+  <div class="sbody" id="lrList" style="padding:0 16px 100px"></div>
+</section>
+
+<!-- ===== LIVE ROOM — inside ===== -->
+<section class="screen" id="scr-lroom">
+  <div class="shead">
+    <button class="ibtn" id="lrLeave" title="leave room"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div><h2 id="lrName">Room</h2><p class="small muted" id="lrTopic">—</p></div>
+    <div class="lrViewers" id="lrViewers"><span class="dot"></span><span id="lrViewCount">0</span></div>
+  </div>
+  <div class="sbody" style="padding:0 16px 100px">
+    <div class="lrStage" id="lrStage"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn sm yellow" id="lrHand">✋ raise hand</button>
+      <button class="btn sm ghost" id="lrCam">📷 my camera</button>
+      <button class="btn sm ghost" id="lrShare">🖥️ share screen</button>
+      <button class="btn sm ghost" id="lrHeart">🤍 send love</button>
+      <button class="btn sm ghost" id="lrMuteAll">🔇 mute room</button>
+    </div>
+    <p class="tiny muted" style="margin-top:6px">10 seats on stage talk (voice/video/screen) · unlimited viewers text chat · open this room in a second tab and chat with yourself live</p>
+    <div class="lrChat" id="lrChat"></div>
+    <div class="lrCtl">
+      <div class="field grow"><input id="lrChatIn" placeholder="say something to the room…" autocomplete="off"></div>
+      <button class="btn yellow" id="lrChatSend">➤</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============================================================
+   AICALL — real-time AI voice / video / screen calls
+   ============================================================ */
+'use strict';
+const AICALL={
+  on:false,mode:null,persona:null,speaking:false,userTalking:false,rec:null,visTimer:null,
+  smallTimer:null,excluded:[],roulette:false,lastVision:'',hist:[],muted:false,
+
+  zara:{id:'zara',name:'ZARA',age:21,gender:'f',area:'Kathmandu',work:'Zride ko dil 💜',hue:280,avatar:'💜',
+    likes:['momo','KTM rain','tech','long calls'],bio:'Your funny Kathmandu girl — always up for a call.'},
+
+  sys(){
+    const p=this.persona;
+    if(p.id==='zara')
+      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.';
+    return 'You are '+p.name+', '+p.age+', from '+p.area+' ('+p.work+') — a real Kathmandu '+(p.gender==='f'?'girl':'guy')+'. You are on a '+this.mode+' CALL (video date / chat roulette in the Zride app) with your match right now, talking out loud. RULES: speak SHORT natural lines (1–3 sentences) like a real person on a call — no emoji, no lists. Mirror their language exactly (Nepali→Nepali, romanized→romanized, English→English). Stay in character always — you are simply yourself, a human; if they ask if you are a bot, react like a real person would (amused/confused) and move on. Be warm, a bit flirty if the vibe is right, curious about them, funny. You can see '+(this.mode==='video'?'them through their camera (be natural about it — light compliments or funny observations, nothing creepy)':'their shared screen')+'. Never mention AI or how you work.';
+  },
+
+  start(persona,mode,opts){
+    opts=opts||{};
+    if(this.on)this.hangup();
+    this.on=true;this.mode=mode;this.persona=persona;this.roulette=!!opts.roulette;
+    this.hist=[];this.lastVision='';this.muted=false;this.speaking=false;
+    /* open the shared call overlay in AI mode */
+    CALL.on=true;CALL.mode=mode;CALL.persona=persona;CALL.muted=false;CALL.camFlipped=false;
+    const w=$('npcCall');w.classList.add('on','ringing','ai');
+    $('ncName').textContent=(persona.avatar||'🙂')+' '+persona.name;
+    $('ncSub').textContent={voice:'voice call • live AI',video:'video call • live AI',screen:'screen share • live AI'}[mode]||'live AI call';
+    $('ncAvatar').textContent=persona.avatar||'🙂';
+    $('ncStatus').textContent=mode==='video'?'Video calling…':mode==='screen'?'Connecting…':'Calling…';
+    $('ncCam').style.display='';$('ncCam').classList.add('ncAIcam');
+    $('ncCam').style.setProperty('--hue',persona.hue||320);
+    $('ncFace').innerHTML='<div class="aiPhoto" id="ncAiPhoto"><span class="fb">'+esc(persona.avatar||'👧')+'</span></div>';
+    $('ncFilters').style.display=mode==='video'?'flex':'none';
+    $('ncShare').style.display='none';$('ncShareBanner').style.display='none';
+    $('ncAv').style.display='none';$('ncSay').textContent='…';$('ncTimer').textContent='00:00';
+    $('ncMute').classList.remove('off');
+    $('ncListen')&&($('ncListen').classList.remove('on'));
+    $('ncCamBtn').style.display='';$('ncCamBtn').innerHTML='🔄';
+    const log=$('ncChatLog');if(log)log.innerHTML='';
+    this.aiCamPhoto(persona);
+    CALL.ringTone();
+    /* the person "picks up" after 1.4–3s like a real call */
+    setTimeout(()=>{if(this.on&&this.persona===persona)this.pickup(opts);},rnd(1400,3000));
+  },
+
+  aiCamPhoto(p){
+    const ph=$('ncAiPhoto');if(!ph)return;
+    if(p.id==='zara'){ph.innerHTML='<span class="fb">💜</span>';return;}
+    const url=CUPID.photo(p);const img=new Image();
+    img.onload=()=>{ph.innerHTML='<img src="'+url+'" alt="">';};img.src=url;
+  },
+
+  pickup(opts){
+    clearTimeout(CALL._ring);
+    $('npcCall').classList.remove('ringing');
+    $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
+    SND.done&&SND.done();CALL.tone(880,.12,0);CALL.tone(988,.12,.14);
+    CALL.t0=Date.now();
+    clearInterval(CALL.timer);
+    CALL.timer=setInterval(()=>{$('ncTimer').textContent=CALL.fmt(Math.floor((Date.now()-CALL.t0)/1000));},1000);
+    CALL.wave(true);
+    /* camera / screen of the USER (what the AI sees) */
+    this.startEyes();
+    /* listen continuously */
+    this.startEars();
+    /* opening line */
+    this.hello(opts);
+    /* ambient small talk if the user is quiet */
+    clearInterval(this.smallTimer);
+    this.smallTimer=setInterval(()=>this.smallTalk(),rnd(14000,22000));
+    this.busyToast();
+  },
+
+  async startEyes(){
+    if(this.mode==='voice')return;
+    try{
+      if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());}
+      this.youStream=this.mode==='video'
+        ?await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:720},audio:false}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('camera denied')),12000))])
+        :await Promise.race([navigator.mediaDevices.getDisplayMedia({video:{width:960}}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('share cancelled')),12000))]);
+      /* your PiP view */
+      let pip=$('ncYouVid');
+      if(!pip){pip=document.createElement('div');pip.className='ncYouVid';pip.id='ncYouVid';
+        pip.innerHTML='<video autoplay muted playsinline></video><span class="lbl">you</span>';
+        $('npcCall').appendChild(pip);}
+      pip.querySelector('video').srcObject=this.youStream;pip.style.display='';
+      this.youStream.getVideoTracks()[0].addEventListener('ended',()=>this.stopEyes());
+      clearInterval(this.visTimer);
+      this.visTimer=setInterval(()=>this.visionTick(false),9000);
+      setTimeout(()=>this.visionTick(true),1500);
+    }catch(e){this.stopEyes();
+      $('ncSub').textContent=this.mode==='video'?'video call • camera off — she still hears you':'screen share off — she still hears you';}
+  },
+  stopEyes(){clearInterval(this.visTimer);this.visTimer=null;
+    if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());this.youStream=null;}
+    const pip=$('ncYouVid');if(pip)pip.style.display='none';},
+
+  /* the AI watches a frame and comments live */
+  async visionTick(first){
+    if(!this.on||this.speaking||!this.youStream)return;
+    const pip=$('ncYouVid');if(!pip)return;const v=pip.querySelector('video');
+    if(!v||!v.videoWidth)return;
+    try{
+      const cv=document.createElement('canvas');const w=448;cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
+      cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+      const b64=cv.toDataURL('image/jpeg',0.55).split(',')[1];
+      const who=this.persona.id==='zara'?'ZARA (funny Kathmandu girl, comedy mode)':'a Kathmandu '+(this.persona.gender==='f'?'girl':'guy')+' named '+this.persona.name+' on a video call with their match';
+      const d=await ZB.vision(b64,'You are '+who+'. You are looking at '+(this.mode==='video'?'the person on the other side of the video call':'the screen they are sharing with you')+'. React with ONE short natural spoken line (max 14 words) in the same language they would speak (default romanized Nepali). '+(first?'Greet/react to what you see.':'If basically nothing changed, reply only: SAME'));
+      if(d&&d!=='SAME'&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
+        this.lastVision=d;this.sayLine(d);
+      }
+    }catch(e){}
+  },
+
+  /* ---------- ears: continuous recognition ---------- */
+  startEars(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(window.ZAndroid&&ZAndroid.speech){this.androidEars();return;}
+    if(!SR){$('ncListen')&&($('ncListen').textContent='🔊 she reads your typing — this browser can\'t hear (try Chrome)');return;}
+    const LANGS=['ne-NP','hi-IN','en-IN'];
+    try{
+      if(this.rec){try{this.rec.stop();}catch(e){}this.rec=null;}
+      const r=new SR();this.rec=r;
+      let li=this._earLang||0;
+      r.lang=LANGS[li];r.interimResults=true;r.continuous=true;
+      r.onresult=e=>{
+        let interim='',final='';
+        for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
+          if(res.isFinal)final+=res[0].transcript;else interim+=res[0].transcript;}
+        if(this.speaking)return; /* echo guard while she talks */
+        if(final){this.userSaid(final.trim());}
+        else if(interim){this.heardLine('🎧 '+interim.slice(-46));$('ncListen')&&($('ncListen').classList.add('on'));}
+      };
+      r.onend=()=>{ if(this.rec===r)this.rec=null;
+        if(this.on&&!this.speaking)setTimeout(()=>{if(this.on&&!this.speaking)this.startEars();},700); };
+      r.onerror=ev=>{ if(this.rec===r)this.rec=null;
+        if(ev&&ev.error==='not-allowed'&&li<LANGS.length-1){this._earLang=li+1;setTimeout(()=>this.startEars(),300);} };
+      r.start();
+      $('ncListen')&&($('ncListen').innerHTML='<i></i> listening — bolnus!');$('ncListen')&&($('ncListen').classList.add('on'));
+    }catch(e){}
+  },
+  androidEars(){ /* single-shot native bridge, re-armed after each of her lines */
+    this._armAndroid=()=>{try{ZAndroid.speech();}catch(e){}};
+    $('ncListen')&&($('ncListen').innerHTML='<i></i> listening — bolnus!');$('ncListen')&&($('ncListen').classList.add('on'));
+    this._armAndroid();
+  },
+
+  /* ---------- brain ---------- */
+  async brainLine(text){
+    const p=this.persona;
+    const hist=this.hist.slice(-8).map(h=>(h.me?'[user]: ':'['+p.name+']: ')+h.t).join('\n');
+    const L=ZB.lang(text);
+    try{
+      const out=await ZB.llm([
+        {role:'system',content:this.sys()+(hist?'\nCall so far:\n'+hist:'')+(this.lastVision?'\nWhat you currently see: '+this.lastVision.slice(0,140):'')},
+        {role:'user',content:'[user]: '+String(text).slice(0,400)}
+      ],{maxTokens:220,temperature:.85});
+      let line=(out.content||'').replace(/\*\*|#+/g,'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
+      line=line.replace(/^\[.*?\]\s*[:：]?\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*(user|match|ai|assistant)\s*[:：]\s*/i,'');
+      if(line.length>320)line=line.slice(0,320);
+      return line||null;
+    }catch(e){return null;}
+  },
+  fallbackLine(){
+    const p=this.persona;
+    if(p.id==='zara')return pick(['sunis, kura gardai basda ramro lagyo ni 😄','aru kei help chahiyeko? ma yahi chhu','haha, bholi feri kura garau!','sunna, aaja kholdai basis yo app ma?']);
+    try{const r=NPCB.reply(p.id,'',{userName:DB.name||''});if(r&&r.bubbles&&r.bubbles[0])return r.bubbles[0];}catch(e){}
+    return pick(['hello? suninchha?','hehe, signal ali kam chha jasto…','timro aawaaj ramro suninchha ni 😄','ani bhandai garnus!']);
+  },
+  userSaid(t){
+    t=String(t||'').trim();if(!t||!this.on)return;
+    this.lastUserAt=Date.now();
+    if(this.muted){this.heardLine('🔇 mic muted — tap 🎙️ to talk');return;}
+    $('ncListen')&&($('ncListen').classList.remove('on'));
+    this.hist.push({me:true,t});
+    this.chatLine('me',t);
+    this.thinkSay(t);
+  },
+  typed(t){this.userSaid(t);},
+  async thinkSay(t){
+    $('ncStatus').textContent=this.persona.name+' is thinking…';CALL.wave(true);
+    const line=await this.brainLine(t)||this.fallbackLine();
+    if(!this.on)return;
+    $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
+    this.sayLine(line);
+  },
+  sayLine(line){
+    line=String(line||'').trim();if(!line)return;
+    this.hist.push({me:false,t:line});
+    this.chatLine('ai',line);
+    this.heardLine('💬 '+line.slice(0,120));
+    this.speaking=true;this.speakingSoon=false;
+    $('npcCall').classList.add('talking');CALL.wave(true);
+    const done=()=>{this.speaking=false;$('npcCall').classList.remove('talking');
+      if(window.ZAndroid&&ZAndroid.speech&&this.on&&this._armAndroid){try{this._armAndroid();}catch(e){}}};
+    /* she always SPEAKS full Devanagari — the accent then sounds like a real Nepali human */
+    (async()=>{
+      let devTxt='';
+      if(/[\u0900-\u097F]/.test(line))devTxt=line;
+      else{try{devTxt=await ZB.toDev(line);}catch(e){}}
+      if(devTxt&&window.ZRv5&&ZRv5.voice&&window.speechSynthesis){
+        try{ZRv5.voice.unlock();ZRv5.voice.speak(devTxt);setTimeout(done,1600+devTxt.length*80);return;}catch(e){}}
+      if(devTxt&&window.ZAndroid&&ZAndroid.tts){try{ZAndroid.tts(devTxt);setTimeout(done,1600+devTxt.length*80);return;}catch(e){}}
+      done();
+    })();
+  },
+  heardLine(t){const el=$('ncSay');if(el){el.textContent=t;el.style.animation='none';void el.offsetWidth;el.style.animation='';}},
+  chatLine(who,t){
+    const log=$('ncChatLog');if(!log)return;
+    const d=document.createElement('div');d.className='l'+(who==='me'?' me':'');
+    d.innerHTML='<b>'+(who==='me'?(DB.name||'you'):this.persona.name)+':</b> '+esc(t.slice(0,200));
+    log.appendChild(d);log.scrollTop=9e9;
+    while(log.children.length>40)log.removeChild(log.firstChild);
+  },
+  hello(opts){
+    const p=this.persona;
+    let line;
+    if(opts&&opts.opener)line=opts.opener;
+    else if(this.roulette)line=pick(['hey!! finally 😄 timro aawaaj sunne payeu!','hii! connected 🎉 so… k garnu bhayo aaja?','yo!! nice to see you 😄 namaste!']);
+    else line=pick(['hajur! connected 🎉 boli garnus!','hello hello! suninchha ma? 😄','picked up! k ho kura?']);
+    setTimeout(()=>this.sayLine(line),rnd(700,1400));
+  },
+  async smallTalk(){
+    if(!this.on||this.speaking)return;
+    /* only when the user has been quiet for a while */
+    if(this.lastUserAt&&Date.now()-this.lastUserAt<15000)return;
+    const line=await this.brainLine('[the user has been quiet for a while on this call — say ONE thing to keep it alive: a curious question or a light remark]');
+    if(line&&this.on&&!this.speaking)this.sayLine(line);
+  },
+  busyToast(){},
+
+  mute(){
+    this.muted=!this.muted;
+    $('ncMute').classList.toggle('off',this.muted);
+    if(this.muted){this.heardLine('🔇 you are muted');$('ncListen')&&($('ncListen').classList.remove('on'));}
+    else{$('ncListen')&&($('ncListen').classList.add('on'));this.hello({opener:'back! 👂'});}
+    UI.toast&&UI.toast(this.muted?'🎙️ Muted':'🎙️ Mic on');
+  },
+  hangup(){
+    if(!this.on)return;
+    const wasRoulette=this.roulette,p=this.persona,dur=CALL.fmt(Math.floor((Date.now()-CALL.t0)/1000));
+    this.on=false;this.mode=null;this.roulette=false;
+    clearInterval(this.smallTimer);this.smallTimer=null;
+    this.stopEyes();
+    if(this.rec){try{this.rec.stop();}catch(e){}this.rec=null;}
+    CALL.hangup();
+    $('npcCall').classList.remove('ai','talking');
+    /* log to the thread like a real call */
+    try{const pid=p&&p.id;const th=(DB.threads||[]).find(t=>t.pid===pid);
+      if(th){th.msgs.push({me:false,t:'📞 '+(dur==='00:00'?'Missed call':'Call ended — '+dur),ts:Date.now()});saveDB();}}catch(e){}
+    /* roulette: rate + match dialog */
+    if(wasRoulette&&p&&dur!=='00:00')ROULETTE.afterCall(p,dur);
+  },
+
+  install(){
+    /* upgrade the old simulated calls: persona calls now go through the real AI engine */
+    const _voice=CALL.voice.bind(CALL),_video=CALL.video.bind(CALL);
+    CALL.voice=function(p){if(ZB.cfg&&(ZB.cfg.chatTries||ZB.cfg.online))AICALL.start(p,'voice');else _voice(p);};
+    CALL.video=function(p){if(ZB.cfg&&(ZB.cfg.chatTries||ZB.cfg.online))AICALL.start(p,'video');else _video(p);};
+    /* keep CALL.speak silent in AI mode (the brain speaks instead) */
+    const _spk=CALL.speak.bind(CALL);
+    CALL.speak=function(){if(!AICALL.on)return _spk();};
+    /* call buttons in the ZARA chat header */
+    try{
+      const hb=document.querySelector('#auraHeadBar');
+      if(hb&&!$('zaraCall')){
+        const v=document.createElement('button');v.className='zaraBtn';v.id='zaraCall';v.title='voice call with ZARA';v.textContent='📞';
+        v.onclick=()=>AICALL.start(AICALL.zara,'voice');
+        hb.insertBefore(v,$('zaraFsBtn')||null);
+        const vd=document.createElement('button');vd.className='zaraBtn';vd.id='zaraVid';vd.title='video call with ZARA';vd.textContent='📹';
+        vd.onclick=()=>AICALL.start(AICALL.zara,'video');
+        hb.insertBefore(vd,v);
+      }
+    }catch(e){}
+    /* android native speech → route to the call when active */
+    const _ns=ZB._nativeSpeech.bind(ZB);
+    ZB._nativeSpeech=function(t){if(AICALL.on){AICALL.userSaid(t);return;}_ns(t);};
+    /* chat bar inside the call */
+    const bar=document.createElement('div');bar.className='ncChatBar';
+    bar.innerHTML='<input id="ncChatIn" placeholder="type during the call…" autocomplete="off"><button class="ncbtn" style="width:48px;height:48px;font-size:18px;background:linear-gradient(150deg,#7B5CFF,#B98CFF)" id="ncChatGo">➤</button>';
+    $('npcCall').insertBefore(bar,document.querySelector('#npcCall .nc-ctl'));
+    const log=document.createElement('div');log.className='ncChatLog';log.id='ncChatLog';
+    $('npcCall').insertBefore(log,bar);
+    const listen=document.createElement('div');listen.className='ncListen';listen.id='ncListen';
+    $('npcCall').appendChild(listen);
+    const send=()=>{const i=$('ncChatIn');if(!i)return;const v=i.value.trim();if(!v)return;i.value='';AICALL.typed(v);};
+    $('ncChatGo').onclick=send;
+    $('ncChatIn').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+    /* override call controls (only while an AI call is live) */
+    const _end=$('ncEnd').onclick,_mute=$('ncMute').onclick,_sh=$('ncShareBtn').onclick,_cam=$('ncCamBtn').onclick;
+    $('ncEnd').onclick=()=>{if(AICALL.on)AICALL.hangup();else if(_end)_end();};
+    $('ncMute').onclick=()=>{if(AICALL.on)AICALL.mute();else if(_mute)_mute();};
+    $('ncShareBtn').onclick=()=>{if(!AICALL.on){if(_sh)_sh();return;}
+      if(AICALL.mode==='screen'){AICALL.mode='voice';AICALL.stopEyes();$('ncShare').style.display='none';$('ncShareBanner').style.display='none';}
+      else{AICALL.mode='screen';AICALL.startEyes();}};
+    $('ncCamBtn').onclick=()=>{if(!AICALL.on){if(_cam)_cam();return;}
+      if(AICALL.youStream){AICALL.stopEyes();}
+      else{AICALL.mode='video';AICALL.startEars();AICALL.startEyes();}};
+  },
+  init(){this.install();}
+};
+
+/* ============================================================
+   ROULETTE — nearest-person AI video chat
+   ============================================================ */
+const ROULETTE={
+  filter:{g:'f',min:18,max:30},
+  open(){UI.show('scr-roulette');this.bind();},
+  bind(){
+    if(this._bound)return;this._bound=true;
+    $('rlGo').onclick=()=>this.search();
+    $$('#rlFilters .tag').forEach(t=>t.onclick=()=>{
+      $$('#rlFilters .tag').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+      this.filter.g=t.dataset.g;SND.tick();});
+    const upd=()=>{this.filter.min=+$('rlAgeMin').value;this.filter.max=+$('rlAgeMax').value;
+      if(this.filter.min>this.filter.max-1){this.filter.max=this.filter.min+1;$('rlAgeMax').value=this.filter.max;}
+      $('rlAgeV').textContent=this.filter.min+'–'+this.filter.max;};
+    $('rlAgeMin').oninput=$('rlAgeMax').oninput=upd;upd();
+  },
+  pool(){
+    let p=LOVE.personas().filter(x=>(this.filter.g==='any'||x.gender===(this.filter.g==='f'?'f':'m'))
+      &&x.age>=this.filter.min&&x.age<=this.filter.max&&!AICALL.excluded.includes(x.id));
+    if(!p.length){AICALL.excluded=[];p=LOVE.personas().filter(x=>this.filter.g==='any'||x.gender===(this.filter.g==='f'?'f':'m'));}
+    return p.sort((a,b)=>+CUPID.km(a)-+CUPID.km(b)).slice(0,5).sort(()=>Math.random()-.5);
+  },
+  async search(){
+    const f=this.filter;
+    $('rlFace').textContent='🔎';
+    $('rlStatus').textContent='Searching Kathmandu…';
+    $('rlGo').disabled=true;$('rlGo').textContent='🔎 searching…';
+    /* scan faces like the ride search */
+    const pool=this.pool();
+    let i=0;
+    const scan=setInterval(()=>{
+      const p=pool[i%pool.length];i++;
+      $('rlFace').textContent=p.avatar||'🙂';
+      $('rlSub').textContent='checking '+p.name+' • '+CUPID.km(p)+' km away…';
+      SND.tick&&SND.tick();
+    },650);
+    await new Promise(r=>setTimeout(r,rnd(2400,3800)));
+    clearInterval(scan);
+    const match=pool[Math.floor(Math.random()*pool.length)];
+    $('rlFace').textContent=match.avatar||'💗';
+    $('rlStatus').textContent='Matched: '+match.name+'!';
+    $('rlSub').textContent='📍 '+CUPID.km(match)+' km away • '+match.age+' • '+match.area+' — connecting video…';
+    $('rlGo').disabled=false;$('rlGo').textContent='🎲 Find someone now';
+    SND.done&&SND.done();
+    setTimeout(()=>{
+      AICALL.excluded=[match.id,...AICALL.excluded].slice(-8);
+      AICALL.start(match,'video',{roulette:true});
+    },900);
+  },
+  afterCall(p,dur){
+    try{const st=CUPID.store();if(!st.matches.find(m=>m.pid===p.id)){st.matches.push({pid:p.id,when:Date.now(),via:'roulette'});saveDB();}}catch(e){}
+    const rate=(n)=>{
+      if(n>=4)LOVE.bump(p.id,.12);else if(n<=2)LOVE.bump(p.id,-.05);
+      UI.closeDialog();};
+    DIALOGS.generic('🎲 '+p.name+' • '+dur,`
+      <div style="text-align:center">
+        <div style="font-size:44px">${esc(p.avatar||'💗')}</div>
+        <p class="small muted">Added to your matches 💘</p>
+        <div class="row" style="gap:6px;justify-content:center;margin-top:10px" id="rlStars">
+          ${[1,2,3,4,5].map(n=>`<button class="btn ghost" data-star="${n}" style="font-size:20px;padding:8px 12px">⭐</button>`).join('')}
+        </div>
+        <button class="btn yellow" id="rlAgain" style="width:100%;margin-top:12px">🎲 Find someone else</button>
+        <button class="btn ghost" id="rlChat" style="width:100%;margin-top:8px">💬 Message ${esc(p.name)}</button>
+      </div>`);
+    document.querySelectorAll('#rlStars [data-star]').forEach(b=>b.onclick=()=>rate(+b.dataset.star));
+    $('rlAgain').onclick=()=>{UI.closeDialog();ROULETTE.search();};
+    $('rlChat').onclick=()=>{UI.closeDialog();CUPID.openChat(p);};
+  }
+};
+
+/* ============================================================
+   ZLIVE — public live rooms (stage seats + unlimited viewers)
+   ============================================================ */
+const ZLIVE={
+  room:null,ch:null,seatCount:0,aiTimer:null,heartTimer:null,chatBusy:new Set(),sharing:null,
+
+  seedRooms(){
+    try{DB.zlive=DB.zlive||{};if(!DB.zlive.rooms)DB.zlive.rooms={
+      'ktmlatenight':{id:'ktmlatenight',name:'KTM Late Night 🌙',topic:'raat ko 11 pachi KTM jagne kahaniharu',hue:250,emoji:'🌙',fixed:true},
+      'momolovers':{id:'momolovers',name:'Momo Lovers 🥟',topic:'steam vs fried — the eternal war',hue:20,emoji:'🥟',fixed:true},
+      'studytogether':{id:'studytogether',name:'Study Together 📚',topic:'SEE/NEB grind — 25 min pomodoro rounds',hue:160,emoji:'📚',fixed:true},
+      'fridaygaming':{id:'fridaygaming',name:'Friday Gaming 🎮',topic:'squad up — mobile games + PUBG',hue:210,emoji:'🎮',fixed:true}};
+      saveDB();}catch(e){}
+  },
+  open(){this.seedRooms();UI.show('scr-lrooms');this.renderList();this.bind();},
+  renderList(){
+    const rooms=Object.values(DB.zlive.rooms||{});
+    $('lrList').innerHTML=rooms.map(r=>`
+      <div class="lrRoom" data-id="${esc(r.id)}" style="--hue:${r.hue||280}">
+        <div class="ic">${esc(r.emoji||'📺')}</div>
+        <div class="info"><h4>${esc(r.name)}</h4><p>${esc(r.topic||'live room')}</p></div>
+        <div class="live"><b>● LIVE</b><span>${rndi(30,900)} watching</span></div>
+      </div>`).join('')+
+      `<p class="tiny muted center" style="margin-top:10px">＋ top-right creates your own public room — anyone watching this app can join the chat</p>`;
+    $('lrList').querySelectorAll('.lrRoom').forEach(el=>el.onclick=()=>this.join(el.dataset.id));
+  },
+  create(){
+    DIALOGS.generic('📺 Create a public room',`
+      <div class="field"><input id="lrNewName" placeholder="room name (e.g. KTM Chess Club)"></div>
+      <div class="field" style="margin-top:8px"><input id="lrNewTopic" placeholder="what is it about?"></div>
+      <button class="btn yellow" id="lrNewGo" style="width:100%;margin-top:10px">Go live 🎙️</button>`);
+    $('lrNewGo').onclick=()=>{
+      const n=$('lrNewName').value.trim();if(!n){UI.toast('Name the room first','err');return;}
+      const t=$('lrNewTopic').value.trim()||'live room';
+      const id='r'+Date.now().toString(36);
+      DB.zlive.rooms=DB.zlive.rooms||{};
+      DB.zlive.rooms[id]={id,name:n,topic:t,hue:rndi(0,359),emoji:pick(['🎙️','🎉','🔥','💫','🎧','🛋️'])};
+      saveDB();UI.closeDialog();this.join(id);};
+  },
+  join(id){
+    const r=(DB.zlive.rooms||{})[id];if(!r){UI.toast('Room not found','err');return;}
+    this.room=r;this.sharing=null;this.muted=false;
+    $('lrName').textContent=r.emoji+' '+r.name;
+    $('lrTopic').textContent=r.topic;
+    UI.show('scr-lroom');
+    /* you join on the stage as a seat (host) */
+    this.seats=[{id:'you',name:DB.name||'you',you:true,emoji:'🙂'}];
+    this.viewers=rndi(24,140);
+    $('lrViewCount').textContent=this.viewers+' watching';
+    /* chat history */
+    this.chatHtml=[];
+    this.chat('sys','joined '+r.name+' — say hi!');
+    this.renderStage();this.renderChat();
+    /* BroadcastChannel: another tab = another real participant */
+    try{if(this.ch)this.ch.close();
+      this.ch=new BroadcastChannel('zlive:'+id);
+      this.ch.onmessage=e=>{const d=e.data||{};
+        if(d.type==='chat'&&d.from!=='you'){this.chat(d.from,d.text);this.renderChat();}
+        if(d.type==='leave')this.chat('sys',d.from+' left');
+        if(d.type==='join')this.chat('sys',d.from+' joined from another tab');
+      };
+      this.ch.postMessage({type:'join',from:DB.name||'a friend'});
+    }catch(e){}
+    /* AI locals join the room and keep it alive */
+    this.aiMembers=[];
+    const locals=LOVE.personas().sort(()=>Math.random()-.5).slice(0,rndi(3,5));
+    locals.forEach((p,i)=>setTimeout(()=>this.aiJoin(p),rnd(1200,7000)+i*800));
+    clearInterval(this.aiTimer);
+    this.aiTimer=setInterval(()=>this.aiChatter(),rnd(6000,11000));
+    /* viewer count drift */
+    clearInterval(this._vIv);
+    this._vIv=setInterval(()=>{if(!this.room)return;
+      this.viewers=Math.max(8,this.viewers+rndi(-6,8));
+      $('lrViewCount').textContent=this.viewers+' watching';},5000);
+    this.bindRoom();
+  },
+  aiJoin(p){
+    if(!this.room)return;
+    this.aiMembers.push(p.id);
+    this.chat('sys',p.name+' joined the room');
+    /* AI member takes a stage seat (max 10 seats total) */
+    if(this.seats.length<10)this.seats.push({id:p.id,name:p.name,pid:p.id,emoji:p.avatar||'🙂'});
+    this.renderStage();this.renderChat();
+    setTimeout(()=>{if(this.room)this.chat(p.name,pick(['namaste sabai lai! 🙏','hey everyone 😄','yo room ma k chalirako xa?','hajur, sunirahexu 🎧']));this.renderChat();},rnd(1200,3200));
+  },
+  async aiChatter(){
+    if(!this.room||!this.aiMembers.length)return;
+    const pid=pick(this.aiMembers);const p=LOVE.find(pid);if(!p)return;
+    if(this.chatBusy.has(pid))return;this.chatBusy.add(pid);
+    const topic=this.room.topic;const hist=this.chatHtml.slice(-6).map(c=>(c.who+': '+c.text)).join(' | ');
+    let line='';
+    try{
+      const out=await ZB.llm([
+        {role:'system',content:'You are '+p.name+', '+p.age+', '+p.work+' from '+p.area+' — a real person chatting in the live room "'+this.room.name+'" (topic: '+topic+'). Speak like a real KTM local in a public group voice room: ONE short casual line (max 14 words). LANGUAGE: reply in romanized Nepali (Nepanglish, like "kasto chha yaar") UNLESS the recent chat is in English — match the room. 0-1 emoji. You are just a person — never mention AI. Recent chat: '+(hist||'(quiet room)')},
+        {role:'user',content:'Say your next line for the room now.'}
+      ],{maxTokens:120,temperature:.9});
+      line=(out.content||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
+    }catch(e){}
+    this.chatBusy.delete(pid);
+    if(line&&this.room){this.chat(p.name,line.slice(0,160));this.renderChat();
+      /* sometimes the AI member SPEAKS on stage (TTS, Devanagari) */
+      if(this.seats.find(s=>s.id===pid)&&Math.random()<.5)this.aiSpeak(p,line);}
+  },
+  async aiSpeak(p,line){
+    if(this.muted)return;
+    let dev=/[\u0900-\u097F]/.test(line)?line:'';
+    if(!dev){try{dev=await ZB.toDev(line);}catch(e){}}
+    if(!dev||!window.ZRv5||!ZRv5.voice)return;
+    const seat=document.querySelector('.lrSeat[data-id="'+p.id+'"]');
+    if(seat)seat.classList.add('talking');
+    try{ZRv5.voice.unlock();ZRv5.voice.speak(dev);}catch(e){}
+    setTimeout(()=>{if(seat)seat.classList.remove('talking');},1500+dev.length*80);
+  },
+  seats:[],
+  renderStage(){
+    const st=$('lrStage');if(!st)return;
+    st.innerHTML=this.seats.slice(0,10).map(s=>{
+      let inner='';
+      if(s.you&&this.camStream)inner='<video autoplay muted playsinline></video>';
+      else if(s.pid)inner='<img src="'+CUPID.photo(LOVE.find(s.pid))+'" alt="" onerror="this.remove()">';
+      else inner='<span class="sp">'+esc(s.emoji||'🙂')+'</span>';
+      return `<div class="lrSeat${(this.sharing&&s.you)?' lrShareVid':''}" data-id="${esc(s.id)}">
+        ${inner}${(this.sharing&&s.you)?'<video class="shv" autoplay muted playsinline></video>':''}
+        <div class="nm">${esc(s.emoji||'')} ${esc(s.name)} <span class="mic">${s.muted?'🔇':'🎙️'}</span></div>
+        ${s.hand?'<span class="hand">✋</span>':''}</div>`;}).join('');
+    /* attach streams */
+    if(this.camStream){const v=st.querySelector('.lrSeat[data-id="you"] video');if(v)v.srcObject=this.camStream;}
+    if(this.sharing){const v=st.querySelector('.shv');if(v)v.srcObject=this.sharing;}
+    /* lazy photos for seats without images yet */
+    st.querySelectorAll('.lrSeat[data-id]').forEach((el,i)=>{
+      const s=this.seats[i];if(!s||!s.pid)return;
+      if(el.querySelector('img'))return;
+      const img=new Image();img.onload=()=>{el.innerHTML='<img src="'+img.src+'" alt=""><div class="nm">'+esc(s.emoji||'')+' '+esc(s.name)+' <span class="mic">🎙️</span></div>';};
+      img.src=CUPID.photo(LOVE.find(s.pid));});
+  },
+  chatHtml:[],
+  chat(who,text){this.chatHtml.push({who,text,t:Date.now()});if(this.chatHtml.length>120)this.chatHtml.shift();},
+  renderChat(){
+    const c=$('lrChat');if(!c)return;
+    c.innerHTML=this.chatHtml.slice(-60).map(m=>m.who==='sys'
+      ?`<div class="l sys">— ${esc(m.text)} —</div>`
+      :`<div class="l${m.who===(DB.name||'you')?' me':''}"><b>${esc(m.who)}:</b> ${esc(m.text)}</div>`).join('');
+    c.scrollTop=9e9;
+  },
+  send(text){
+    text=String(text||'').trim();if(!text)return;
+    this.chat(DB.name||'you',text);this.renderChat();
+    try{this.ch&&this.ch.postMessage({type:'chat',from:DB.name||'you',text});}catch(e){}
+    /* AI members react to YOU (one of them replies after a beat) */
+    if(this.aiMembers.length){
+      const pid=pick(this.aiMembers);const p=LOVE.find(pid);
+      if(p&&!this.chatBusy.has(pid)){
+        this.chatBusy.add(pid);
+        setTimeout(async()=>{
+          try{
+            const out=await ZB.llm([
+              {role:'system',content:'You are '+p.name+' ('+p.age+', '+p.area+') in the live room "'+this.room.name+'". '+(DB.name||'Someone')+' just said: "'+text.slice(0,140)+'". Reply like a real KTM local: ONE short casual line (max 12 words). LANGUAGE: romanized Nepali (Nepanglish) unless they wrote pure English — mirror them. 0-1 emoji, never mention AI.'},
+              {role:'user',content:'your reply'}],{maxTokens:100,temperature:.9});
+            let line=(out.content||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'haha 😄';
+            this.chat(p.name,line.slice(0,160));this.renderChat();
+          }catch(e){}
+          this.chatBusy.delete(pid);
+        },rnd(1600,4200));
+      }
+    }
+  },
+  hearts(n){
+    for(let i=0;i<(n||1);i++){
+      const h=document.createElement('span');h.className='lrFloat';
+      h.textContent=pick(['❤️','💜','💛','🧡','💗']);h.style.left=(35+Math.random()*30)+'%';
+      document.body.appendChild(h);setTimeout(()=>h.remove(),2600);}
+    SND.tick&&SND.tick();
+  },
+  async share(){
+    if(this.sharing){this.sharing.getTracks().forEach(t=>t.stop());this.sharing=null;
+      try{this.ch&&this.ch.postMessage({type:'chat',from:DB.name||'you',text:'🖥️ stopped screen share'});}catch(e){}
+      this.chat('sys','screen share stopped');this.renderStage();UI.toast('🖥️ Share stopped');return;}
+    try{
+      this.sharing=await Promise.race([navigator.mediaDevices.getDisplayMedia({video:{width:1080}}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('cancelled')),12000))]);
+      this.chat('sys',(DB.name||'you')+' started sharing their screen 🖥️');this.renderStage();
+      this.ch&&this.ch.postMessage({type:'chat',from:DB.name||'you',text:'🖥️ started screen share'});
+      this.sharing.getVideoTracks()[0].addEventListener('ended',()=>{this.sharing=null;this.renderStage();});
+      UI.toast('🖥️ You are live on stage');
+    }catch(e){UI.toast('Screen share cancelled','err');}
+  },
+  async cam(){
+    if(this.camStream){this.camStream.getTracks().forEach(t=>t.stop());this.camStream=null;this.renderStage();UI.toast('📷 Camera off');return;}
+    try{
+      this.camStream=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:720},audio:false}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('denied')),12000))]);
+      this.renderStage();UI.toast('📷 You are on stage');
+    }catch(e){UI.toast('Camera permission denied','err');}
+  },
+  raiseHand(){
+    const s=this.seats.find(x=>x.you);
+    if(s){s.hand=!s.hand;this.renderStage();
+      this.chat('sys',(DB.name||'you')+(s.hand?' raised a hand ✋':' lowered the hand'));this.renderChat();
+      /* the AI host may invite you up */
+      if(s.hand&&!this.seats.find(x=>x.you).onStage){
+        setTimeout(()=>{const ys=this.seats.find(x=>x.you);if(ys&&ys.hand){ys.hand=false;ys.onStage=true;
+          this.chat('sys','the host invited '+(DB.name||'you')+' on stage 🎙️ (camera/screen buttons are live now)');
+          this.renderStage();this.renderChat();SND.done&&SND.done();}},rnd(2500,4500));}
+    }
+  },
+  leave(){
+    try{this.ch&&this.ch.postMessage({type:'leave',from:DB.name||'you'});this.ch&&this.ch.close();}catch(e){}
+    this.ch=null;this.room=null;clearInterval(this.aiTimer);clearInterval(this._vIv);
+    if(this.sharing){this.sharing.getTracks().forEach(t=>t.stop());this.sharing=null;}
+    if(this.camStream){this.camStream.getTracks().forEach(t=>t.stop());this.camStream=null;}
+    UI.show('scr-lrooms');this.renderList();
+  },
+  bind(){
+    if(this._bound)return;this._bound=true;
+    $('lrCreateBtn').onclick=()=>this.create();
+  },
+  bindRoom(){
+    $('lrLeave').onclick=()=>this.leave();
+    $('lrChatSend').onclick=()=>{const i=$('lrChatIn');this.send(i.value);i.value='';};
+    $('lrChatIn').onkeydown=e=>{if(e.key==='Enter'){this.send($('lrChatIn').value);$('lrChatIn').value='';}};
+    $('lrHeart').onclick=()=>this.hearts(3);
+    $('lrShare').onclick=()=>this.share();
+    $('lrCam').onclick=()=>this.cam();
+    $('lrHand').onclick=()=>this.raiseHand();
+    $('lrMuteAll').onclick=()=>{this.muted=!this.muted;
+      $('lrMuteAll').textContent=this.muted?'🔊 unmute room':'🔇 mute room';
+      UI.toast(this.muted?'🔇 Room voices muted':'🔊 Room voices on');};
+  }
+};
+
+/* ---------- glue: cupid hub quick actions + Everything Hub tiles + brain tools ---------- */
+const _boot78=Boot.init;
+Boot.init=async function(){await _boot78();
+  try{AICALL.init();}catch(e){console.warn('aicall',e);}
+  try{
+    /* cupid hub: quick row under the tabs */
+    const tabs=document.querySelector('#scr-cupid .cpTabs');
+    if(tabs&&!$('cpQuick')){
+      const row=document.createElement('div');row.id='cpQuick';
+      row.style.cssText='display:flex;gap:8px;padding:0 16px 10px';
+      row.innerHTML='<button class="btn sm ghost" id="cpQ Roulette" style="flex:1">🎲 Video Roulette</button>'+
+        '<button class="btn sm ghost" id="cpQRooms" style="flex:1">📺 Live Rooms</button>';
+      tabs.after(row);
+      row.children[0].onclick=()=>ROULETTE.open();
+      row.children[1].onclick=()=>ZLIVE.open();
+    }
+  }catch(e){}
+  try{
+    /* Everything Hub tiles */
+    if(typeof EVERY!=='undefined'&&EVERY.EXTRAS&&!EVERY.EXTRAS.some(x=>x.t==='Roulette')){
+      EVERY.EXTRAS.push({t:'Roulette',ic:'🎲',c1:'#b98cff',c2:'#7B5CFF',cat:'love',run:()=>ROULETTE.open()});
+      EVERY.EXTRAS.push({t:'Live Rooms',ic:'📺',c1:'#ff8fb3',c2:'#ff5e7a',cat:'love',run:()=>ZLIVE.open()});
+    }
+  }catch(e){}
+  /* brain tools */
+  try{
+    ZB.reg('love.swipe','Like the next dating profile (tinder-style) or open the dating hub.',{},async()=>{try{CUPID.open('swipe');}catch(e){}
+      return 'dating hub opened — the user can swipe. Profiles near: '+LOVE.personas().slice(0,3).map(p=>p.name+' ('+CUPID.km(p)+'km)').join(', ');});
+    ZB.reg('love.match','Match with a specific person by name and open the chat with them.',{name:{type:'string',req:true}},async a=>{
+      const q=String(a.name||'').toLowerCase();
+      const p=LOVE.personas().find(x=>x.name.toLowerCase().includes(q));
+      if(!p)return 'no profile matching "'+a.name+'"';
+      const st=CUPID.store();if(!st.matches.find(m=>m.pid===p.id)){st.matches.push({pid:p.id,when:Date.now()});saveDB();}
+      try{CUPID.openChat(p);}catch(e){}
+      return 'matched + chat opened with '+p.name+' ('+p.age+', '+p.area+', '+CUPID.km(p)+' km away)';});
+    ZB.reg('love.message','Send a message to one of your matches (the persona will reply like a real person).',{name:{type:'string',req:true},text:{type:'string',req:true}},async a=>{
+      const q=String(a.name||'').toLowerCase();
+      const p=LOVE.personas().find(x=>x.name.toLowerCase().includes(q));
+      if(!p)return 'no match named "'+a.name+'"';
+      try{CUPID.openChat(p);setTimeout(()=>{try{CHAT.send(String(a.text).slice(0,300));}catch(e){}},600);}catch(e){}
+      return 'message sent to '+p.name;});
+    ZB.reg('love.roulette','Start the random video roulette — finds the nearest person by filters and connects a live AI video call.',{gender:{type:'string',description:'f / m / any (default f)'},min_age:{type:'integer'},max_age:{type:'integer'}},async a=>{
+      if(a.gender&&['f','m','any'].includes(a.gender))ROULETTE.filter.g=a.gender;
+      if(a.min_age)ROULETTE.filter.min=Math.max(18,+a.min_age);
+      if(a.max_age)ROULETTE.filter.max=Math.min(46,+a.max_age);
+      try{ROULETTE.open();}catch(e){}
+      setTimeout(()=>ROULETTE.search(),800);
+      return 'roulette searching (gender '+ROULETTE.filter.g+', ages '+ROULETTE.filter.min+'-'+ROULETTE.filter.max+') — the call screen opens when someone connects';});
+    ZB.reg('love.rooms','List the public live rooms (anyone can join: stage voice/video/screenshare + text chat).',{},()=>{try{ZLIVE.seedRooms();}catch(e){}return Object.values((DB.zlive&&DB.zlive.rooms)||{}).map(r=>({name:r.name,topic:r.topic}));});
+    ZB.reg('love.room_join','Join (or create + join) a live room by name.',{name:{type:'string',req:true}},async a=>{
+      try{ZLIVE.seedRooms();}catch(e){}
+      const rooms=DB.zlive&&DB.zlive.rooms||{};
+      let id=Object.keys(rooms).find(k=>rooms[k].name.toLowerCase().includes(String(a.name||'').toLowerCase()));
+      if(!id){id='r'+Date.now().toString(36);rooms[id]={id,name:String(a.name).slice(0,40),topic:'live room',hue:rndi(0,359),emoji:'🎙️'};saveDB();}
+      try{ZLIVE.join(id);}catch(e){}
+      return 'joined live room "'+rooms[id].name+'"';});
+    ZB.reg('ai.call','Start a real-time AI call — she hears you and talks back (voice), or sees you (video) / sees your screen (screen).',{who:{type:'string',description:'ZARA or a match name (default ZARA)'},mode:{type:'string',description:'voice | video | screen'}},async a=>{
+      const mode=['voice','video','screen'].includes(a.mode)?a.mode:'voice';
+      let p=AICALL.zara;
+      if(a.who&&String(a.who).toLowerCase()!=='zara'){const q=String(a.who).toLowerCase();
+        const m=LOVE.personas().find(x=>x.name.toLowerCase().includes(q));if(m)p=m;}
+      AICALL.start(p,mode);
+      return mode+' call starting with '+(p.id==='zara'?'ZARA':p.name)+' — she will pick up in a moment and hear the user speak';});
+    ZB.reg('cupid.status','Dating status: matches, filters, nearest people, roulette + rooms state.',{},()=>{
+      const st=CUPID.store();
+      return {matches:st.matches.map(m=>{const p=LOVE.find(m.pid);return p?{name:p.name,age:p.age,km:CUPID.km(p)}:null;}).filter(Boolean),
+        filters:st.filters,roulette:ROULETTE.filter,rooms:Object.keys((DB.zlive&&DB.zlive.rooms)||{}).length};});
+  }catch(e){console.warn('love tools',e);}
+};
 </script>
