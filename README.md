@@ -4,12 +4,13 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v4.9.0 "everything edition"** (versionCode 19) · **71 parts** · up to 42
+**Current version: v6.0.0 "Z-Brain edition"** (versionCode 23) · **73 parts** · Z-BRAIN: free GLM models drive the app through 61 tools (see `docs/ZBRAIN_PLAN.md`) · up to 42
 dashboard tiles · **8 account types** (Customer / Driver / Worker / Business / Emergency /
 Entertainment / AI Tools / **Master**) — every account gets its own role-scoped dashboard
 
 **LIVE: https://zride.pages.dev** — deployed on Cloudflare Pages (redeploy:
-`CF_API_TOKEN=<token> bash scripts/deploy_cloudflare.sh`)
+`CF_API_TOKEN=<token> bash scripts/deploy_cloudflare.sh`; also ships `/Zride.apk` and the
+`/api/brain/*` Pages Function that proxies GLM with CORS for web + APK)
 
 Free stack throughout: Leaflet/OSM maps, MQTT/PeerJS realtime, Web Speech, and AI via the
 user's own free-tier keys (Gemini etc.) — no backend required.

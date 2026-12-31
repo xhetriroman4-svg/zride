@@ -1,3 +1,23 @@
+# PROJECT STATUS — Zride v6.0.0 (Z-BRAIN edition — the app is the body, GLM is the brain)
+
+> Latest: **v6.0.0** (2026-12-31) — **Z-BRAIN**: a real AI brain operating the app through **tool calling**
+> on **free GLM models** (`glm-4.7-flash` → `glm-4.5-flash`, vision `glm-4.6v-flash`; key hardcoded in
+> `p73_zbrain.html`, no env config). **61 tools** over real app APIs (navigate every screen/module, read the
+> screen, click/fill like a human, plan + book rides via `Rider`/`Pricing`, search menus → cart → `ORDERS.place`,
+> bazaar search + message sellers via `CHAT`, wallet, chat threads, FX/theme, voice, memory, reminders, weather /
+> web search / wiki / BS-date / calc / translate, sandboxed terminal + js). **Agent loop** plan → act → observe →
+> report (≤ 10 steps, repeat-call guard, sticky endpoint×model fallback with busy-retry, attempt trace).
+> **Senses**: DOM "eyes" every turn, optional screen-share → vision model every 6 s, ears via Web Speech +
+> new **Android `ZAndroid` bridge** (speech + native TTS fallback), on-device activity memory.
+> **CORS fix**: bigmodel.cn/z.ai send no CORS headers on preflight, so `app/worker/_worker.js` (Cloudflare Pages
+> Function at `/api/brain/*`) answers CORS for web/localhost/APK, injects the key and rate-limits per IP.
+> **UI**: `scr-brain` console (status, goal box, live steps, terminal, eyes, memory, activity, tools), AURA
+> chat → brain (`AURA.think` → `ZB.chat`; offline → scripted `BRAIN` → local guide), 🧠 chip, Everything-Hub tile.
+> **SageX**: Download-APK button/card/footer → `/Zride.apk` (hosted by the deploy). Verified live in browser:
+> wallet task (navigate + read + Nepali report), ride to Thamel (1.7 km, Rs 180), momo order placed (Rs 458),
+> bazaar search + seller message — all through the proxy. `scripts/test_v60.sh` 66 checks (+ LIVE=1 deploy checks),
+> `scripts/smoke_v60.sh` journey. APK 23/6.0.0. Design: docs/ZBRAIN_PLAN.md. Previous: v5.x below.
+
 # PROJECT STATUS — Zride v5.1.0 (ZARA talks + FX squares edition)
 
 > Latest: **v5.1.0** (2026-12-30) — **quiet FX rotation**: the `#fxTag` scene-name pill and ZARA's

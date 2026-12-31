@@ -1,0 +1,313 @@
+<!-- ===== PART 74 — v6.0.0 Z-BRAIN UI + SENSES + INTEGRATION:
+      console screen (status, goal box, live steps, tabs: terminal / memory / activity / eyes / tools),
+      sandboxed in-app terminal (virtual FS + js sandbox, shared by user and brain),
+      screen-share eyes (getDisplayMedia → vision model), ears (Web Speech + Android ZAndroid bridge),
+      AURA.think → brain, activity tracking, Everything-Hub "Brain" tile, SageX APK download button. ===== -->
+<style>
+/* ---- console ---- */
+#scr-brain .sbody{padding:12px 14px 40px;max-width:760px;margin:0 auto}
+.zbcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 8px 28px -18px rgba(0,0,0,.35)}
+.zbstat{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.zbdot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(46,190,120,.18)}
+.zbdot.off{background:var(--red);box-shadow:0 0 0 4px rgba(230,64,90,.18)}
+.zbchip{font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;background:var(--surface2);color:var(--text2);border:1px solid var(--line)}
+.zbchip.on{color:var(--green)}
+.zbgoal{width:100%;min-height:64px;resize:vertical;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:14.5px;background:var(--surface2);color:var(--text);box-sizing:border-box}
+.zbgoal:focus{outline:2px solid #7B5CFF55;border-color:#7B5CFF}
+.zbrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.zbbtn{border:0;border-radius:12px;padding:10px 16px;font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit}
+.zbbtn.p{background:linear-gradient(90deg,#7B5CFF,#9F7CFF);color:#fff;box-shadow:0 8px 22px -10px rgba(123,92,255,.8)}
+.zbbtn.g{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.zbbtn.r{background:rgba(230,64,90,.12);color:var(--red);border:1px solid rgba(230,64,90,.3)}
+.zbbtn:disabled{opacity:.5;cursor:default}
+.zbex{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.zbex button{font-size:11.5px;font-weight:700;padding:7px 11px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--text2);cursor:pointer}
+.zbtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px}
+.zbtabs button{white-space:nowrap;font-size:12px;font-weight:800;padding:8px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text2);cursor:pointer}
+.zbtabs button.on{background:#7B5CFF22;border-color:#7B5CFF88;color:#7B5CFF}
+.dark .zbtabs button.on{color:#b8a6ff}
+.zbpane{display:none}.zbpane.on{display:block}
+.zbsteps{max-height:300px;overflow:auto;font-size:12.5px;line-height:1.45}
+.zbst{padding:6px 10px;border-radius:10px;margin-bottom:6px;background:var(--surface2);color:var(--text2);word-break:break-word}
+.zbst.think{color:#7B5CFF;font-weight:700}.dark .zbst.think{color:#b8a6ff}
+.zbst.tool{color:var(--text);font-weight:700}.zbargs{font-weight:500;opacity:.75;font-size:11.5px}
+.zbst.done{margin-left:18px;opacity:.85}
+.zbst.final{background:rgba(46,190,120,.12);color:var(--green);font-weight:700}
+.zbterm{background:#0f1220;color:#d7dce8;border-radius:14px;padding:12px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:180px;max-height:320px;overflow:auto}
+.zbterm .p{color:#9fe08f}.zbterm .e{color:#ff8f9f}.zbterm .m{color:#8fb8ff}
+.zbtermin{display:flex;gap:8px;margin-top:8px}
+.zbtermin input{flex:1;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:12.5px ui-monospace,Menlo,Consolas,monospace}
+.zblist{font-size:13px;line-height:1.6}.zblist div{padding:5px 0;border-bottom:1px dashed var(--line)}
+.zblist b{color:var(--text)}.zblist span{color:var(--muted)}
+.zbempty{color:var(--muted);font-size:13px;padding:6px 0}
+.zbswitch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.zbswitch b{font-size:13.5px}.zbswitch small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.zbtgl{width:46px;height:26px;border-radius:20px;background:var(--surface3);position:relative;cursor:pointer;border:1px solid var(--line);flex:none;transition:background .2s}
+.zbtgl i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.zbtgl.on{background:#7B5CFF}.zbtgl.on i{left:24px}
+.zbtools{display:flex;flex-wrap:wrap;gap:6px}
+.zbtools span{font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);color:var(--text2)}
+#auraBrainBtn{background:#7B5CFF22;border:1px solid #7B5CFF66;color:#7B5CFF;font-size:13px}
+.dark #auraBrainBtn{color:#b8a6ff}
+/* ---- SageX APK download ---- */
+.sxapk{margin-top:22px;display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 18px;color:#fff}
+.sxapk b{font-size:14px}.sxapk small{display:block;color:rgba(255,255,255,.6);font-size:12px}
+.sxapk a{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,#7B5CFF,#9F7CFF);color:#fff;font-weight:800;font-size:13.5px;padding:10px 18px;border-radius:24px;text-decoration:none;box-shadow:0 10px 30px -12px rgba(123,92,255,.9)}
+.sxapk a.done{background:rgba(46,190,120,.25);box-shadow:none;border:1px solid rgba(46,190,120,.5)}
+</style>
+
+<section class="screen" id="scr-brain">
+  <div class="shead"><button class="ibtn" data-close="scr-brain" onclick="UI.show('scr-search')"><svg class="ic"><use href="#i-back"/></svg></button><h2>Z-Brain console</h2><span class="zbdot" id="zbDot" style="margin-left:auto"></span></div>
+  <div class="sbody">
+    <div class="zbcard">
+      <div class="zbstat"><span class="zbchip on" id="zbModel">🧠 Z-BRAIN v6.0</span><span class="zbchip" id="zbTools">tools: —</span><span class="zbchip" id="zbState">idle</span></div>
+      <p class="small muted" style="margin:10px 0 0">The app is the body — GLM-4.7-Flash / GLM-4.5-Flash (free) is the brain. It sees the screen, hears you, and acts through tools. Say any task; it does every step, then reports.</p>
+    </div>
+    <div class="zbcard">
+      <textarea class="zbgoal" id="zbGoal" placeholder="e.g. Book me a ride to Thamel · Order a plate of momo · Search bazaar for rice and message the seller to deliver in 1 hour · What can you do?"></textarea>
+      <div class="zbrow"><button class="zbbtn p" id="zbRun">▶ Run task</button><button class="zbbtn r" id="zbStop">■ Stop</button><button class="zbbtn g" id="zbMic">🎤 Speak</button><button class="zbbtn g" id="zbShare">👁 Share my screen</button></div>
+      <div class="zbex" id="zbEx"></div>
+    </div>
+    <div class="zbcard">
+      <div class="zbtabs" id="zbTabs">
+        <button data-p="steps" class="on">Steps</button><button data-p="term">Terminal</button><button data-p="eyes">Eyes</button><button data-p="mem">Memory</button><button data-p="act">Activity</button><button data-p="tools">Tools</button>
+      </div>
+      <div class="zbpane on" id="zp-steps"><div class="zbsteps" id="zbSteps"><div class="zbempty">No task yet. Type a goal above or talk to AURA — every tool call the brain makes shows up here live.</div></div></div>
+      <div class="zbpane" id="zp-term">
+        <div class="zbterm" id="zbTermOut"><div class="m">Z-Brain terminal — sandboxed in-app shell (a web page cannot run OS commands). Type <b>help</b>.</div></div>
+        <div class="zbtermin"><input id="zbTermIn" placeholder="help · nav wallet · ride thamel · order momo · calc 12*4 · js …" autocomplete="off"><button class="zbbtn p" id="zbTermGo">run</button></div>
+      </div>
+      <div class="zbpane" id="zp-eyes">
+        <div class="zbswitch"><div><b>👁 Screen share (live vision)</b><small>Pick a tab/screen; the vision model describes a frame every 6 s and the brain can act on what it sees. Chrome/Edge desktop; the APK uses the in-app eyes instead.</small></div><div class="zbtgl" id="zbTglShare"><i></i></div></div>
+        <div class="zbswitch"><div><b>🗣 Narrate what changes on screen</b><small>Z-Brain comments out loud / with a toast when the shared screen changes noticeably.</small></div><div class="zbtgl" id="zbTglNarr"><i></i></div></div>
+        <div class="zbrow"><button class="zbbtn g" id="zbRead">Read this screen (DOM eyes)</button><button class="zbbtn g" id="zbSeeNow">Describe shared screen now</button></div>
+        <div class="zbsteps" id="zbSeen" style="margin-top:10px"><div class="zbempty">Nothing seen yet.</div></div>
+      </div>
+      <div class="zbpane" id="zp-mem">
+        <div class="sect">Remembered facts</div><div class="zblist" id="zbFacts"></div>
+        <div class="sect">Notes</div><div class="zblist" id="zbNotes"></div>
+        <div class="sect">Reminders</div><div class="zblist" id="zbRems"></div>
+        <div class="sect">Recent goals</div><div class="zblist" id="zbGoals"></div>
+        <div class="zbrow"><button class="zbbtn g" id="zbForget">Forget everything</button></div>
+      </div>
+      <div class="zbpane" id="zp-act"><div class="zblist" id="zbAct"></div></div>
+      <div class="zbpane" id="zp-tools"><p class="small muted">Every capability the brain can call (whitelist — nothing else is reachable):</p><div class="zbtools" id="zbToolList"></div></div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ================= console + senses + integration ================= */
+ZB.ui={
+  open(){this.render();UI.show('scr-brain');return 'brain console opened';},
+  status(){
+    const d=$('zbDot');if(d)d.classList.toggle('off',!ZB.cfg.online);
+    const m=$('zbModel');if(m)m.textContent=(ZB.cfg.online?'🧠':'🧠 offline')+' '+(ZB.lastModel||'glm-4.7-flash → 4.5-flash');
+    const t=$('zbTools');if(t)t.textContent='tools: '+ZB.count();
+    const s=$('zbState');if(s)s.textContent=ZB.busy?'working…':'idle';
+  },
+  step(a){
+    const el=$('zbSteps');if(!el)return;const first=el.querySelector('.zbempty');if(first)first.remove();
+    if(a.k==='done'){const th=[...el.querySelectorAll('.zbst.think')].pop();if(th)th.remove();}
+    let h='';
+    if(a.k==='think')h='<div class="zbst think">🧠 thinking — step '+a.n+'…</div>';
+    else if(a.k==='tool')h='<div class="zbst tool">⚙ '+esc(a.name||'')+' <span class="zbargs">'+esc(JSON.stringify(a.args||{}).slice(0,140))+'</span></div>';
+    else if(a.k==='done')h='<div class="zbst done">↳ '+esc(a.out||'')+'</div>';
+    else if(a.k==='final')h='<div class="zbst final">'+(String(a.out||'').startsWith('⚠')?'⚠':'✅')+' '+esc(a.out||'')+'</div>';
+    el.insertAdjacentHTML('beforeend',h);el.scrollTop=el.scrollHeight;
+    this.status();
+  },
+  run(goal){
+    goal=(goal!==undefined?goal:$('zbGoal').value).trim();if(!goal)return;
+    if(ZB.busy){UI.toast('brain is busy — tap Stop first','err');return;}
+    if($('zbGoal'))$('zbGoal').value=goal;
+    ZB.mem.activity('goal',goal.slice(0,60));
+    this.step({k:'think',n:1});this.status();
+    ZB.run(goal).then(r=>{
+      if(r.ok){ZB.say(r.final);this.step({k:'final',out:r.final});}
+      else{this.step({k:'final',out:'⚠ '+((r.err||'brain failed')+' — scripted fallback used if you asked through AURA')});}
+      this.render();this.status();
+    });
+  },
+  render(){
+    try{
+      const z=DB.zbrain||{facts:[],notes:[],reminders:[],activity:[],goals:[]};
+      const put=(id,rows)=>{const el=$(id);if(!el)return;el.innerHTML=rows.length?rows.map(r=>'<div>'+r+'</div>').join(''):'<div class="zbempty">—</div>';};
+      put('zbFacts',z.facts.map(f=>'<b>'+esc(f)+'</b>'));
+      put('zbNotes',z.notes.map(n=>'<b>'+esc(n.x)+'</b> <span>'+new Date(n.t).toLocaleString('en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span>'));
+      put('zbRems',z.reminders.filter(r=>!r.done).map(r=>'<b>'+esc(r.text)+'</b> <span>due '+new Date(r.due).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</span>'));
+      put('zbGoals',z.goals.slice().reverse().map(g=>'<b>'+esc(g.goal)+'</b> → '+esc(String(g.final||'').slice(0,90))+' <span>'+g.steps+' steps</span>'));
+      put('zbAct',z.activity.slice().reverse().slice(0,60).map(a=>'<span>'+new Date(a.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</span> <b>'+esc(a.w)+'</b> '+esc(a.d||'')));
+      const tl=$('zbToolList');if(tl&&!tl.children.length)tl.innerHTML=Object.keys(ZB.tools).map(n=>'<span title="'+esc(ZB.tools[n].d)+'">'+esc(n)+'</span>').join('');
+      const sg=$('zbTglShare');if(sg)sg.classList.toggle('on',!!ZB.eyes.stream);
+      const nr=$('zbTglNarr');if(nr)nr.classList.toggle('on',!!ZB.eyes.narrate);
+    }catch(e){}
+  },
+  init(){
+    const EX=['What can you do?','Open my wallet and tell me my balance','Book me a ride to Thamel','Order a plate of momo','Search bazaar for rice and message the seller to deliver in 1 hour','What is the weather today?','Remember that my home area is Patan','Set the fire effect','Remind me in 2 minutes to check the ride'];
+    const ex=$('zbEx');if(ex)ex.innerHTML=EX.map(t=>'<button data-ex="'+esc(t)+'">'+esc(t)+'</button>').join('');
+    ex&&ex.addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)this.run(b.dataset.ex);});
+    $('zbRun').onclick=()=>this.run();
+    $('zbStop').onclick=()=>{ZB.stop=true;UI.toast('stopping after the current step');};
+    $('zbGoal').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();this.run();}});
+    $('zbTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+      [...$('zbTabs').children].forEach(x=>x.classList.toggle('on',x===b));
+      ['steps','term','eyes','mem','act','tools'].forEach(p=>{$('zp-'+p).classList.toggle('on',p===b.dataset.p);});
+      if(b.dataset.p==='mem'||b.dataset.p==='act')this.render();});
+    $('zbMic').onclick=()=>{const r=ZB.ears.listen();UI.toast(r);};
+    $('zbShare').onclick=()=>{const r=ZB.eyes.share(!ZB.eyes.stream);UI.toast(r);this.render();};
+    $('zbTglShare').onclick=()=>{ZB.eyes.share(!ZB.eyes.stream);this.render();};
+    $('zbTglNarr').onclick=()=>{ZB.eyes.narrate=!ZB.eyes.narrate;this.render();};
+    $('zbRead').onclick=()=>{const d=ZB.eyes.dom(1500);const el=$('zbSeen');el.innerHTML='<div class="zbst tool">👁 '+esc(d.title)+'</div><div class="zbst done">'+esc(d.text)+'</div><div class="zbst done">buttons: '+esc(d.buttons.join(', '))+'</div>';};
+    $('zbSeeNow').onclick=()=>{ZB.eyes.frame(true).then(t=>{const el=$('zbSeen');if(el&&t)el.innerHTML='<div class="zbst tool">👁 '+esc(t)+'</div>';});};
+    $('zbForget').onclick=()=>{if(confirm('Forget all remembered facts, notes, reminders and goal history?')){DB.zbrain={facts:[],notes:[],reminders:[],activity:[],goals:[],fs:{}};saveDB();this.render();UI.toast('Z-Brain memory cleared');}};
+    /* terminal */
+    $('zbTermGo').onclick=()=>{const i=$('zbTermIn');const v=i.value;i.value='';if(v.trim())ZB.term.exec(v,true);};
+    $('zbTermIn').addEventListener('keydown',e=>{const i=e.target;
+      if(e.key==='Enter'){const v=i.value;i.value='';if(v.trim())ZB.term.exec(v,true);}
+      else if(e.key==='ArrowUp'){e.preventDefault();if(ZB.term.hi>0){ZB.term.hi--;i.value=ZB.term.hist[ZB.term.hi]||'';}}
+      else if(e.key==='ArrowDown'){e.preventDefault();if(ZB.term.hi<ZB.term.hist.length){ZB.term.hi++;i.value=ZB.term.hist[ZB.term.hi]||'';}}});
+    /* AURA header chip + command hook */
+    try{const hb=$('auraHeadBar');if(hb&&!$('auraBrainBtn')){const b=document.createElement('button');b.className='ibtn';b.id='auraBrainBtn';b.title='Z-Brain console';b.textContent='🧠';b.onclick=()=>this.open();hb.appendChild(b);}}catch(e){}
+    try{const _cmd=AURA.cmd.bind(AURA);AURA.cmd=function(c,ann){if(c&&c.do==='open'&&c.mod==='brain')return ZB.ui.open();return _cmd(c,ann);};}catch(e){}
+    try{const _think=AURA.think.bind(AURA);AURA.think=function(v){return ZB.chat(v);};}catch(e){}
+    /* Everything Hub "Brain" tile → console */
+    for(const k in window){try{const o=window[k];if(o&&Array.isArray(o.EXTRAS)){const b=o.EXTRAS.find(x=>x.t==='Brain');if(b)b.run=()=>ZB.ui.open();
+      if(!o.EXTRAS.find(x=>x.t==='Z-Brain'))o.EXTRAS.push({t:'Z-Brain',ic:'🧠',c1:'#c9b6ff',c2:'#7B5CFF',cat:'ai',run:()=>ZB.ui.open()});}}catch(e){}}
+    /* activity tracking: screens + sheets */
+    try{const _show=UI.show.bind(UI);UI.show=function(id){if(id!=='scr-brain')ZB.mem.activity('screen',String(id).replace('scr-',''));return _show(id);};}catch(e){}
+    try{const _os=UI.openSheet.bind(UI);UI.openSheet=function(id){ZB.mem.activity('sheet',id);return _os(id);};}catch(e){}
+    /* SageX — APK download button + card + footer */
+    try{this.sagex();}catch(e){}
+    this.status();this.render();
+  },
+  sagex(){
+    const inApk=(location.protocol==='file:')||(typeof window.ZAndroid!=='undefined');
+    const hero=document.querySelector('.sxhero .sxbtns');
+    if(hero&&!$('sxApkHero'))hero.insertAdjacentHTML('beforeend','<a class="sxbtn g" id="sxApkHero" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center;gap:8px">'+(inApk?'✓ Installed (APK)':'⬇ Download Android APK')+'</a>');
+    const heroEl=document.querySelector('.sxhero');
+    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.0 "Z-Brain"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
+      +(inApk?'<span style="color:#9fe08f;font-weight:800">✓ you are using it</span>':'<a href="Zride.apk" download="Zride.apk">⬇ Download APK · free</a>')+'</div>');
+    const foot=$('sxFootOpen')&&$('sxFootOpen').parentElement;
+    if(foot&&!$('sxApkFoot'))foot.insertAdjacentHTML('beforeend',inApk?'<span class="sxbtn g" style="opacity:.8;cursor:default">✓ APK installed</span>':'<a class="sxbtn g" id="sxApkFoot" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center">⬇ Get the Android app</a>');
+  }
+};
+
+/* ================= terminal: sandboxed in-app shell (shared by user and brain) ================= */
+ZB.term={
+  hist:[],hi:0,
+  print(line,cls){const o=$('zbTermOut');if(!o)return;const d=document.createElement('div');if(cls)d.className=cls;d.textContent=line;d.style.whiteSpace='pre-wrap';o.appendChild(d);o.scrollTop=o.scrollHeight;},
+  async exec(cmd,echo){
+    cmd=String(cmd||'').trim();if(!cmd)return '';
+    if(echo)this.print('zride@brain:~$ '+cmd,'m');
+    this.hist.push(cmd);this.hi=this.hist.length;
+    const sp=cmd.indexOf(' ');const c=(sp<0?cmd:cmd.slice(0,sp)).toLowerCase();const arg=sp<0?'':cmd.slice(sp+1).trim();
+    const T=ZB.tools;const call=(n,a)=>T[n]?T[n].f(a||{}):('no tool '+n);const res=async v=>{const r=await v;const s=typeof r==='string'?r:JSON.stringify(r);if(echo)this.print(s);return s;};
+    switch(c){
+      case 'help':return 'Z-Brain terminal — commands:\n  help · whoami · tools · screens · read · nav <screen> · click <button> · stop\n  ai <goal>            (hand a task to the brain)\n  ride <destination>   plan route   · book · ridecancel · ridestatus\n  order <dish> [qty]   add to cart  · cart · place · cartclear\n  shops <query> · msg <shop> <text>   bazaar search + message seller\n  wallet · topup <amount> · history\n  chat <name> <text>   send a chat · chats\n  say <text> · listen · share on|off|now · fx <scene> · theme dark|light\n  weather · time · date [bs|ad <yyyy-mm-dd>] · calc <expr> · search <query> · wiki <query>\n  remember <fact> · recall [topic] · note <text> · remind <minutes> <text> · activity\n  ls · cat <file> · write <file> <text> · rm <file> · js <code>\n  clear · brain · version';
+      case 'clear':{const o=$('zbTermOut');if(o)o.innerHTML='';return 'cleared';}
+      case 'version':return 'Zride '+ZB.ver+' · Z-BRAIN · models '+ZB.cfg.models.join(' / ')+' · vision '+ZB.cfg.visionModel+' · online='+ZB.cfg.online;
+      case 'whoami':return await res(call('user.profile',{}));
+      case 'tools':return Object.keys(T).length+' tools: '+Object.keys(T).join(', ');
+      case 'screens':return ZB.screens().map(s=>s.id.replace('scr-','')+' ('+s.title+')').join('\n');
+      case 'read':return await res(call('app.screen_read',{}));
+      case 'nav':case 'open':case 'go':{if(!arg)return 'usage: nav <screen>';const r=ZB.go(arg);return r===null?('no screen "'+arg+'"'):r;}
+      case 'click':return await res(call('ui.click',{text:arg}));
+      case 'stop':ZB.stop=true;return 'stop requested';
+      case 'ai':{if(!arg)return 'usage: ai <goal>';if(ZB.busy)return 'brain busy';ZB.ui.run(arg);return 'task handed to the brain — watch Steps';}
+      case 'ride':{if(!arg)return 'usage: ride <destination>';const r=await call('ride.set_route',{destination:arg});if(echo)this.print(typeof r==='string'?r:JSON.stringify(r));return r;}
+      case 'book':return await res(call('ride.book',{}));
+      case 'ridestatus':return await res(call('ride.status',{}));
+      case 'ridecancel':return await res(call('ride.cancel',{}));
+      case 'order':{if(!arg)return 'usage: order <dish> [qty]';const p=arg.split(/\s+/);const qty=p.length>1&&/^\d+$/.test(p[p.length-1])?+p.pop():1;return await res(call('food.add_to_cart',{item:p.join(' '),qty}));}
+      case 'cart':return await res(call('cart.view',{}));
+      case 'place':return await res(call('cart.place',{}));
+      case 'cartclear':return await res(call('cart.clear',{}));
+      case 'shops':case 'bazaar':return await res(call('shop.search',{query:arg||'rice'}));
+      case 'msg':{const p=arg.indexOf(' ');if(p<0)return 'usage: msg <shop> <text>';return await res(call('shop.message',{shop:arg.slice(0,p),text:arg.slice(p+1)}));}
+      case 'wallet':case 'balance':return await res(call('wallet.balance',{}));
+      case 'topup':{if(!/^\d+$/.test(arg))return 'usage: topup <amount 50-5000>';return await res(call('wallet.topup',{amount:+arg}));}
+      case 'history':return await res(call('wallet.history',{n:8}));
+      case 'chats':return await res(call('chat.list',{}));
+      case 'chat':{const p=arg.indexOf(' ');if(p<0)return 'usage: chat <name> <text>';return await res(call('chat.send',{to:arg.slice(0,p),text:arg.slice(p+1)}));}
+      case 'say':return await res(call('voice.say',{text:arg||'Namaste'}));
+      case 'listen':return ZB.ears.listen();
+      case 'share':{if(/^on/i.test(arg))return ZB.eyes.share(true);if(/^off/i.test(arg))return ZB.eyes.share(false);if(/^now/i.test(arg))return await ZB.eyes.frame(true);return 'usage: share on|off|now';}
+      case 'fx':return await res(call('fx.set',{scene:arg||'auto'}));
+      case 'theme':return await res(call('theme.set',{dark:/dark|night|raat/i.test(arg)}));
+      case 'weather':return await res(call('weather.get',{city:arg||'Kathmandu'}));
+      case 'time':return await res(call('time.now',{}));
+      case 'date':{const p=arg.split(/\s+/);if(p[0]==='bs'||p[0]==='ad')return await res(call('date.convert',{date:p[1],to:p[0]}));return await res(call('date.bs',{}));}
+      case 'calc':return await res(call('calc.evaluate',{expression:arg}));
+      case 'search':return await res(call('web.search',{query:arg}));
+      case 'wiki':{const w=await call('web.search',{query:arg});const r=w&&w.wiki?w.wiki.map(x=>x.title+' — '+x.snippet).join('\n'):w;if(echo)this.print(typeof r==='string'?r:JSON.stringify(r));return r;}
+      case 'remember':return await res(call('memory.remember',{fact:arg}));
+      case 'recall':return await res(call('memory.recall',{query:arg}));
+      case 'note':return await res(call('notes.save',{text:arg}));
+      case 'remind':{const p=arg.indexOf(' ');if(p<0||!/^\d+$/.test(arg.slice(0,p)))return 'usage: remind <minutes> <text>';return await res(call('reminder.set',{minutes:+arg.slice(0,p),text:arg.slice(p+1)}));}
+      case 'activity':return await res(call('activity.recent',{n:15}));
+      case 'ls':{const k=Object.keys(DB.zbrain.fs||{});return k.length?k.join('  '):'(empty — write <file> <text>)';}
+      case 'cat':return (DB.zbrain.fs||{})[arg]!==undefined?DB.zbrain.fs[arg]:'no such file: '+arg;
+      case 'write':{const p=arg.indexOf(' ');if(p<0)return 'usage: write <file> <text>';DB.zbrain.fs=DB.zbrain.fs||{};DB.zbrain.fs[arg.slice(0,p)]=arg.slice(p+1);saveDB();return 'wrote '+arg.slice(0,p)+' ('+(arg.length-p-1)+' chars)';}
+      case 'rm':{if((DB.zbrain.fs||{})[arg]===undefined)return 'no such file';delete DB.zbrain.fs[arg];saveDB();return 'removed '+arg;}
+      case 'js':return await res(Promise.resolve(this.js(arg)));
+      case 'brain':return ZB.ui.open();
+      default:return 'unknown command "'+c+'" — type help';
+    }
+  },
+  js(code){
+    try{const AF=Object.getPrototypeOf(async function(){}).constructor;
+      const api={run:(n,a)=>ZB.exec(n,a),tools:Object.keys(ZB.tools),snapshot:()=>ZB.snapshot(),say:t=>ZB.say(String(t)),go:t=>ZB.go(t),read:()=>ZB.eyes.dom(1200)};
+      const fn=new AF('ZB','window','document','globalThis','self','parent','top','frames','localStorage','sessionStorage','fetch','XMLHttpRequest','eval','Function','"use strict";\n'+code);
+      const U=undefined;
+      return Promise.resolve(fn(api,U,U,U,U,U,U,U,U,U,U,U,U,U)).then(v=>typeof v==='string'?v:JSON.stringify(v===undefined?null:v)).catch(e=>'js error: '+e.message);
+    }catch(e){return 'js error: '+e.message;}
+  }
+};
+
+/* ================= ears: Web Speech (browser) + ZAndroid bridge (APK) ================= */
+ZB.ears.listen=function(){
+  try{if(window.ZAndroid&&ZAndroid.speech){ZAndroid.speech();return 'listening (Android)… speak now';}}catch(e){}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return 'this browser cannot hear (Chrome/Android can) — type instead';
+  if(this.rec){try{this.rec.stop();}catch(e){}this.rec=null;return 'stopped listening';}
+  const av=$('auraAvatar');const r=new SR();this.rec=r;r.lang='en-IN';r.interimResults=false;
+  r.onresult=e=>{const t=e.results[0][0].transcript;this.rec=null;ZB._heard(t);};
+  r.onend=()=>{this.rec=null;av&&av.classList.remove('listening');};
+  r.onerror=()=>{this.rec=null;av&&av.classList.remove('listening');};
+  try{r.start();av&&av.classList.add('listening');return 'listening… speak now';}catch(e){return 'microphone busy — try again';}
+};
+ZB._heard=function(t){t=String(t||'').trim();if(!t)return;try{AURA.addMsg('me',t);}catch(e){}ZB.chat(t);};
+ZB._nativeSpeech=function(t){ZB._heard(t);};
+
+/* ================= eyes: screen share → vision model ================= */
+ZB.eyes.share=function(on){
+  const E=ZB.eyes;
+  if(on===false){if(E.stream)E.stream.getTracks().forEach(t=>t.stop());E.stream=null;clearInterval(E.timer);const v=$('zbShareVid');if(v)v.srcObject=null;try{ZB.ui.render();}catch(e){}return 'screen share stopped';}
+  if(E.stream)return 'already sharing';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return 'screen share needs Chrome/Edge on desktop — in the APK the brain uses the in-app eyes (app.screen_read)';
+  navigator.mediaDevices.getDisplayMedia({video:{width:960,height:540},audio:false}).then(st=>{
+    E.stream=st;let v=$('zbShareVid');
+    if(!v){v=document.createElement('video');v.id='zbShareVid';v.muted=true;v.playsInline=true;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(v);}
+    v.srcObject=st;v.play().catch(()=>{});
+    st.getVideoTracks()[0].addEventListener('ended',()=>E.share(false));
+    clearInterval(E.timer);E.timer=setInterval(()=>E.frame(false),6000);E.frame(true);try{ZB.ui.render();}catch(e){}
+  }).catch(()=>{try{ZB.ui.render();}catch(e){}});
+  return 'choose what to share in the browser popup';
+};
+ZB.eyes.frame=async function(force){
+  const E=ZB.eyes;if(!E.stream)return 'screen share is off — turn it on in the Eyes tab';
+  const v=$('zbShareVid');if(!v||!v.videoWidth)return 'no frame yet';
+  const cv=document.createElement('canvas');const w=512;cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
+  cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+  const b64=cv.toDataURL('image/jpeg',0.6).split(',')[1];
+  const desc=await ZB.vision(b64);
+  if(desc){const changed=!E.lastSeen||E.lastSeen.desc.slice(0,60)!==desc.slice(0,60);E.lastSeen={t:Date.now(),desc};
+    const el=$('zbSeen');if(el)el.innerHTML='<div class="zbst tool">👁 '+esc(desc)+'</div>';
+    if(changed&&E.narrate&&!force){try{UI.toast('👁 '+desc.slice(0,90),'ok');}catch(e){}}}
+  return desc||'vision model busy — try again';
+};
+
+/* boot: run after the whole chain */
+const _boot74=Boot.init;
+Boot.init=async function(){await _boot74();try{ZB.init();ZB.ui.init();}catch(e){console.warn('zbrain',e);}};
+</script>

@@ -21,6 +21,9 @@ python3 scripts/build_app.py
 # 2. stage ONLY the app file — never upload parts/, android/ (keystore!) or build/
 mkdir -p .deploy
 cp app/index.html .deploy/index.html
+cp app/worker/_worker.js .deploy/_worker.js          # Z-Brain proxy (Pages Function) — CORS + key + rate limit
+[ -f download/Zride.apk ] && cp download/Zride.apk .deploy/Zride.apk   # APK download (SageX button → /Zride.apk)
+ls -la .deploy
 
 # 3. deploy via wrangler (npx fetches it on first run)
 export CLOUDFLARE_API_TOKEN="$CF_API_TOKEN"

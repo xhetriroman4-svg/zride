@@ -1,0 +1,395 @@
+<!-- ===== PART 73 — v6.0.0 Z-BRAIN CORE: the app is the body, GLM is the brain.
+      Free models only (glm-4.7-flash / glm-4.5-flash + glm-4.6v-flash vision), key hardcoded,
+      direct browser calls (bigmodel.cn answers CORS) — no server, no env config.
+      LLM client with endpoint×model fallback → ~50 tools over real app APIs → tool-calling agent loop
+      (plan → act → observe → report) → state snapshot + DOM "eyes" + memory (facts/notes/reminders/activity). ===== -->
+<script>
+/* ================= Z-BRAIN — GLM brain over the Zride body ================= */
+const ZB={
+  ver:'6.0.0',
+  cfg:{
+    key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
+    /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
+       3–4: direct upstreams — kept as fallback (they only work where no CORS preflight applies) */
+    endpoints:['https://zride.pages.dev/api/brain/chat/completions',
+               'https://zride.pages.dev/api/brain/chat/completions?up=zai',
+               'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+               'https://api.z.ai/api/paas/v4/chat/completions'],
+    models:['glm-4.7-flash','glm-4.5-flash'],      /* free text models with tool calling */
+    visionModel:'glm-4.6v-flash',                   /* free vision model (screen eyes) */
+    maxSteps:10,timeout:45000,histTurns:6,maxToolChars:1200,online:true,sticky:null
+  },
+  busy:false,stop:false,steps:[],lastGoal:null,tools:{},lastModel:null,
+
+  /* ================= LLM client (endpoint × model fallback, busy-retry, sticky) ================= */
+  async llm(messages,opt={}){
+    const c=this.cfg,order=[];
+    for(let e=0;e<c.endpoints.length;e++)for(let m=0;m<c.models.length;m++)order.push([e,m]);
+    if(c.sticky)order.sort((a,b)=>((a[0]===c.sticky[0]&&a[1]===c.sticky[1])?0:1)-((b[0]===c.sticky[0]&&b[1]===c.sticky[1])?0:1));
+    let lastErr=null;c.trace=[];
+    for(const [e,m] of order){
+      for(let tryN=0;tryN<2;tryN++){
+        const t0=Date.now();
+        try{const r=await this._call(c.endpoints[e],c.models[m],messages,opt);c.sticky=[e,m];c.online=true;this.lastModel=c.models[m]+' @ '+(e<2?'proxy→'+(e?'z.ai':'bigmodel'):(e===2?'bigmodel':'z.ai'));return r;}
+        catch(err){const msg=String(err&&err.message);lastErr=err;
+          const busy=/1305|429|overload|busy|访问量|zb-rate/i.test(msg);
+          const transient=e<2&&/fetch|network|zb-upstream|abort|load failed/i.test(msg);   /* the proxy is same-origin & reliable: a hiccup there is worth one retry */
+          c.trace.push({ep:e,model:c.models[m],err:msg.slice(0,90),ms:Date.now()-t0});
+          if(!busy&&!transient)break;
+          await new Promise(r=>setTimeout(r,1200));}
+      }
+    }
+    c.online=false;throw lastErr||new Error('all brain models are busy');
+  },
+  async _call(url,model,messages,opt){
+    const body={model,messages,temperature:opt.temperature!=null?opt.temperature:0.45,max_tokens:opt.maxTokens||900,thinking:{type:'disabled'}};
+    if(opt.tools&&opt.tools.length){body.tools=opt.tools;body.tool_choice='auto';}
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),this.cfg.timeout);let res;
+    try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.key},body:JSON.stringify(body),signal:ctl.signal});}
+    finally{clearTimeout(t);}
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||j.error)throw new Error((j.error&&(j.error.code+' '+j.error.message))||('HTTP '+res.status));
+    const msg=j.choices&&j.choices[0]&&j.choices[0].message;if(!msg)throw new Error('empty completion');
+    msg._usage=j.usage||null;msg._model=model;return msg;
+  },
+  /* screen frame → words (free vision model) */
+  async vision(b64,prompt){
+    for(const url of this.cfg.endpoints){
+      try{
+        const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),30000);
+        const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.key},
+          body:JSON.stringify({model:this.cfg.visionModel,max_tokens:300,thinking:{type:'disabled'},messages:[{role:'user',content:[
+            {type:'image_url',image_url:{url:'data:image/jpeg;base64,'+b64}},
+            {type:'text',text:prompt||'You are the eyes of a phone assistant. In 2 short sentences: what app/screen is this and what is the user doing? Note anything important (errors, buttons, amounts).'}]}]}),signal:ctl.signal});
+        clearTimeout(t);
+        const j=await res.json();const m=j.choices&&j.choices[0]&&j.choices[0].message;const txt=(m&&(m.content||'')||'').trim();
+        if(txt)return txt;
+      }catch(e){}
+    }
+    return '';
+  },
+
+  /* ================= registry ================= */
+  reg(name,d,p,f){this.tools[name]={d,p:p||{},f};},
+  toolsSpec(){
+    return Object.entries(this.tools).map(([name,t])=>{const props={};for(const [k,v] of Object.entries(t.p)){props[k]={type:v.type||'string',description:v.description||k};}
+      return {type:'function',function:{name,description:t.d,parameters:{type:'object',properties:props,required:Object.entries(t.p).filter(([k,v])=>v.req).map(([k])=>k)}}};});
+  },
+  async exec(name,args){
+    const t=this.tools[name];if(!t)return 'unknown tool "'+name+'" — use only the tools provided';
+    try{const r=await t.f(args||{});const s=typeof r==='string'?r:JSON.stringify(r);return s.length>this.cfg.maxToolChars?s.slice(0,this.cfg.maxToolChars)+'…':s;}
+    catch(e){return 'tool "'+name+'" error: '+((e&&e.message)||e);}
+  },
+  count(){return Object.keys(this.tools).length;},
+
+  /* ================= body: where am I, what is visible ================= */
+  cur(){const el=document.querySelector('.screen.show');return el?el.id.replace('scr-',''):'home';},
+  screens(){return [...document.querySelectorAll('.screen')].map(el=>({id:el.id,title:(((el.querySelector('h1,h2,h3'))||{}).textContent||el.id).replace(/\s+/g,' ').trim()}));},
+  bal(){const w=DB&&DB.wallet;return typeof w==='number'?w:((w&&w.main)||0);},
+  snapshot(){
+    const s=(typeof S!=='undefined'&&S)||{};const z=(DB&&DB.zbrain)||{};const trip=s.trip;const pl=s.planned;
+    let bs='';try{const b=CITYLIFE.bsToday();bs=b.day+' '+b.month+' '+b.year+' BS'+(b.fest?' ('+b.fest+')':'');}catch(e){}
+    return {
+      screen:this.cur(),role:s.role||(DB&&DB.role)||'rider',name:(DB&&DB.name)||'',wallet:this.bal(),points:(DB&&DB.points)||0,
+      time:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),bsDate:bs,
+      trip:trip?{phase:trip.phase,driver:trip.driver&&trip.driver.name,to:trip.planned&&trip.planned.dest&&trip.planned.dest.name,fare:trip.fare&&trip.fare.total}:null,
+      planned:(pl&&pl.dest)?{from:pl.pickup&&pl.pickup.name,to:pl.dest.name,km:pl.distKm,vehicle:pl.classId}:null,
+      cart:(typeof CART!=='undefined'&&CART.items&&CART.items.length)?{n:CART.items.length,shop:CART.biz&&CART.biz.name}:null,
+      sharing:!!(this.eyes&&this.eyes.stream),lastSeen:(this.eyes&&this.eyes.lastSeen&&this.eyes.lastSeen.desc)||null,
+      facts:(z.facts||[]).slice(-8),recent:(z.activity||[]).slice(-6).map(a=>a.w+(a.d?' '+a.d:''))
+    };
+  },
+  /* the cheap eyes: text of whatever is on screen right now */
+  eyes:{
+    stream:null,video:null,timer:null,lastSeen:null,narrate:false,
+    vis(el){if(el.closest('#auraChat,#scr-brain,#zbShareVid'))return false;
+      try{if(el.checkVisibility&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return false;}catch(e){}
+      const cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden';},
+    dom(max){
+      max=max||1500;const roots=[...document.querySelectorAll('.dialog.on,.modal.on')];
+      roots.push(...[...document.querySelectorAll('[id$="Wrap"].on')]);roots.push(...document.querySelectorAll('.screen.show'));roots.push(...document.querySelectorAll('.sheet.up'));const dr=document.querySelector('#drawer.open');if(dr)roots.push(dr);
+      if(!roots.length)roots.push(document.querySelector('#sh-home')||document.body);
+      const seen=new Set(),lines=[],btns=[];
+      for(const root of roots){
+        root.querySelectorAll('h1,h2,h3,h4,p,small,.small,label,.badge,.chip,span,button,.btn,a,input,textarea').forEach(el=>{
+          if(!this.vis(el))return;let t='';
+          if(/^(input|textarea)$/i.test(el.tagName))t=el.getAttribute('placeholder')||'';
+          else t=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
+          if(!t||t.length>160||seen.has(t))return;seen.add(t);
+          const clickable=/^(button|a)$/i.test(el.tagName)||el.classList.contains('btn')||el.getAttribute('onclick');
+          if(clickable)btns.push(t);lines.push(t);
+        });
+      }
+      return {title:lines[0]||'',text:lines.slice(0,80).join(' | ').slice(0,max),buttons:[...new Set(btns)].slice(0,30)};
+    },
+    click(text){
+      text=String(text||'').toLowerCase();if(!text)return 'empty target';
+      if(/wipe|reset app|clear data|delete account|erase|factory/.test(text))return 'blocked: destructive button (wipe/reset/delete) — ask the user to tap it personally';
+      const els=[...document.querySelectorAll('button,a,.btn,[onclick],[data-go],.tile,.hcard,.bizcard,.resrow')].filter(el=>this.vis(el));
+      const hit=els.find(el=>((el.innerText||el.textContent||'').trim().toLowerCase()===text))
+            ||els.find(el=>((el.innerText||el.textContent||'').trim().toLowerCase().includes(text)));
+      if(!hit){const d=this.dom();return 'no visible button matching "'+text+'". Visible buttons: '+d.buttons.slice(0,20).join(', ');}
+      try{hit.click();}catch(e){return 'click failed: '+e.message;}
+      return 'clicked "'+((hit.innerText||hit.textContent||'').trim().slice(0,40))+'"';
+    },
+    fill(sel,text){
+      let el=null;try{el=document.querySelector(sel);}catch(e){}
+      if(!el){el=[...document.querySelectorAll('input,textarea')].find(i=>this.vis(i)&&((i.getAttribute('placeholder')||'').toLowerCase().includes(String(sel).toLowerCase())||(i.id||'').toLowerCase().includes(String(sel).toLowerCase())));}
+      if(!el)return 'no input matching "'+sel+'"';
+      el.value=String(text||'');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+      return 'filled '+(el.id||el.getAttribute('placeholder')||'input')+' with "'+String(text).slice(0,60)+'"';
+    }
+  },
+
+  /* ================= memory (on-device, persisted with the app DB) ================= */
+  mem:{
+    init(){if(!DB.zbrain)DB.zbrain={facts:[],notes:[],reminders:[],activity:[],goals:[],fs:{}};
+      const z=DB.zbrain;['facts','notes','reminders','activity','goals'].forEach(k=>{if(!Array.isArray(z[k]))z[k]=[];});if(!z.fs||typeof z.fs!=='object')z.fs={};},
+    activity(w,d){try{const z=DB.zbrain||(DB.zbrain={activity:[]});z.activity=z.activity||[];z.activity.push({t:Date.now(),w:String(w).slice(0,40),d:String(d||'').slice(0,90)});
+      if(z.activity.length>200)z.activity.shift();if(z.activity.length%8===0)saveDB();}catch(e){}},
+    remember(f){const z=DB.zbrain;f=String(f).trim();if(!f)return 'empty fact';if(!z.facts.includes(f)){z.facts.push(f);if(z.facts.length>60)z.facts.shift();saveDB();}return 'remembered ('+z.facts.length+' facts total)';},
+    recall(q){const w=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);const z=DB.zbrain;
+      const hits=z.facts.filter(f=>{const s=f.toLowerCase();return !w.length||w.some(k=>s.includes(k));});return hits.length?hits:'nothing remembered about that';},
+    note(t){const z=DB.zbrain;t=String(t).trim();if(!t)return 'empty note';z.notes.unshift({t:Date.now(),x:t.slice(0,500)});if(z.notes.length>40)z.notes.pop();saveDB();return 'saved note #'+z.notes.length;},
+    remind(text,min){const z=DB.zbrain;min=Math.min(24*60,Math.max(1,+min||10));z.reminders.push({text:String(text).slice(0,160),due:Date.now()+min*60000,done:false});saveDB();return 'reminder set: "'+text+'" in '+min+' min';},
+    tick(){try{const z=DB.zbrain;if(!z||!z.reminders)return;z.reminders.forEach(r=>{if(!r.done&&r.due<=Date.now()){r.done=true;UI.toast('⏰ Reminder: '+r.text,'ok');
+      try{ZRv5.bus.emit('say','सम्झना: '+r.text)}catch(e){}try{SND.ping()}catch(e){}}});saveDB();}catch(e){}}
+  },
+
+  /* ================= navigation map (body → muscles) ================= */
+  go(t){
+    t=String(t||'').trim().toLowerCase().replace(/^scr-/,'');
+    const M={wallet:()=>UI.show('scr-wallet'),profile:()=>UI.show('scr-profile'),settings:()=>UI.show('scr-settings'),
+      food:()=>UI.show('scr-food'),ride:()=>((typeof Rider!=='undefined'&&Rider.enter)?Rider.enter():UI.show('scr-search')),home:()=>UI.show('scr-search'),
+      jobs:()=>UI.show('scr-jobs'),health:()=>UI.show('scr-health'),khata:()=>UI.show('scr-khata'),market:()=>UI.show('scr-market'),bus:()=>UI.show('scr-bus'),
+      tools:()=>TOOLS.open(),apps:()=>APPS.open(),date:()=>DATE.open(),ktmlive:()=>KTM_LIVE.open(),social:()=>SOCIAL.open('feed'),
+      aistudio:()=>AISTUDIO.open('tools'),sagex:()=>SAGEX.open(),discover:()=>DISCOVER.open(),arcade:()=>ARCADE.open(),fun:()=>FUN.open(),
+      browser:()=>BROWSER.open(''),connect:()=>CONNECT.open(),citylife:()=>CITYLIFE.open(),livemap:()=>LIVEMAP.enter(),zos:()=>ZOS.open(),
+      bazaar:()=>BAZAAR.open(),shops:()=>UI.show('scr-shops'),brain:()=>ZB.ui.open(),fxstudio:()=>FX.studio(),everything:()=>{if(typeof EVERY!=='undefined'&&EVERY.open)return EVERY.open();UI.toast('Everything Hub is on the home dashboard');}};
+    let f=M[t],id=null;
+    if(!f){const scr=this.screens().find(s=>s.id==='scr-'+t||s.title.toLowerCase()===t)||this.screens().find(s=>s.id.includes(t)||s.title.toLowerCase().includes(t));
+      if(scr){id=scr.id;f=()=>UI.show(id);}}
+    if(!f)return null;
+    try{f();}catch(e){return 'failed to open '+t+': '+(e.message||e);}
+    return 'opened '+(id?id.replace('scr-',''):t);
+  },
+  poi(q){q=String(q||'').toLowerCase().trim();if(!q)return null;
+    const x=POIS.find(x=>x[0].toLowerCase()===q)||POIS.find(x=>x[0].toLowerCase().includes(q))||POIS.find(x=>(x[0]+' '+x[1]).toLowerCase().includes(q));
+    return x?{name:x[0],detail:x[1],lat:x[2],lng:x[3],icon:x[4]}:null;},
+  rest(q){q=String(q||'').toLowerCase();return RESTAURANTS.find(r=>r.name.toLowerCase().includes(q))||null;},
+
+  /* ================= the tools (~50) — whitelist over real app APIs ================= */
+  buildTools(){
+    const T=this;
+    /* ---- body & navigation ---- */
+    this.reg('app.navigate','Open a screen or module of the app (wallet, food, ride, jobs, date, arcade, discover, settings, ktmlive, social, sagex, zos, bazaar, tools, apps, brain…). Returns what is visible now.',
+      {target:{type:'string',description:'screen key, module name or screen id',req:true}},
+      a=>{const r=T.go(a.target);if(r===null)return 'no screen named "'+a.target+'". Known: '+T.screens().map(s=>s.id.replace('scr-','')).join(', ');const d=T.eyes.dom(500);return r+' | now: '+(d.title||'')+' | buttons: '+d.buttons.slice(0,12).join(', ');});
+    this.reg('app.screen_read','Eyes: read the text currently visible on screen (title, labels, button captions). Use after navigating to verify, and to find button captions for ui.click.',{},
+      ()=>T.eyes.dom(2000));
+    this.reg('app.screen_search','Find app screens by name.',{query:{type:'string',req:true}},a=>T.screens().filter(s=>(s.id+s.title).toLowerCase().includes(String(a.query).toLowerCase())).slice(0,12));
+    this.reg('app.back','Go back one level (close dialog/sheets; screens return to home).',{},()=>{try{UI.closeDialog&&UI.closeDialog();}catch(e){}try{UI.closeSheets&&UI.closeSheets();}catch(e){}
+      const cur=document.querySelector('.screen.show');if(cur&&cur.id!=='scr-search')UI.show('scr-search');return 'back → '+T.cur();});
+    this.reg('app.open_drawer','Open the side menu drawer.',{},()=>{UI.drawer(true);return 'drawer opened';});
+    this.reg('app.close_sheets','Close all sheets and dialogs.',{},()=>{try{UI.closeSheets&&UI.closeSheets();}catch(e){}try{UI.closeDialog&&UI.closeDialog();}catch(e){}return 'closed';});
+    this.reg('app.toast','Show a short toast message to the user.',{text:{type:'string',req:true}},a=>{UI.toast(String(a.text).slice(0,120),'ok');return 'toast shown';});
+    this.reg('app.info','Brain + app status: version, model, online, tool count, last goal.',{},()=>({app:'Zride '+ZB.ver,brain:'Z-BRAIN',model:ZB.lastModel,online:ZB.cfg.online,tools:ZB.count(),busy:ZB.busy,lastGoal:ZB.lastGoal,trace:(ZB.cfg.trace||[]).slice(-4)}));
+    this.reg('ui.click','Tap a visible button/link by its caption text (like a human would). Destructive buttons (wipe/reset/delete) are refused.',
+      {text:{type:'string',description:'button caption, e.g. "Top up"',req:true}},a=>T.eyes.click(a.text));
+    this.reg('ui.fill','Type text into an input (by CSS selector, id or placeholder).',{selector:{type:'string',req:true},text:{type:'string',req:true}},a=>T.eyes.fill(a.selector,a.text));
+    /* ---- rides ---- */
+    this.reg('ride.list_places','List known Kathmandu places for ride destinations (optionally filtered).',{query:{type:'string'}},a=>{const q=String(a.query||'').toLowerCase();
+      return POIS.filter(p=>!q||(p[0]+' '+p[1]).toLowerCase().includes(q)).slice(0,15).map(p=>p[0]+' — '+p[1]);});
+    this.reg('ride.set_route','Plan a ride to a destination (pickup = current location). Returns distance + fare. Then call ride.book to confirm.',
+      {destination:{type:'string',description:'place name, e.g. Thamel, Airport, Patan',req:true}},
+      async a=>{const p=T.poi(a.destination);if(!p)return 'destination not found. Known places: '+POIS.slice(0,15).map(x=>x[0]).join(', ');
+        UI.show('scr-search');try{await Rider.pickResult(p);}catch(e){}
+        let P=null;for(let i=0;i<16;i++){await new Promise(r=>setTimeout(r,250));if(S.planned&&S.planned.coords){P=S.planned;break;}}
+        if(!P)return 'route to '+p.name+' could not be planned (the map router did not answer) — open the ride screen and set it on the map.';
+        const f=Pricing.calc(P.classId,P,P.surge);return {from:(P.pickup&&P.pickup.name)||'current location',to:P.dest.name,km:+(P.distKm||0).toFixed(1),fare:f.total,vehicle:P.classId,next:'call ride.book to confirm'};});
+    this.reg('ride.book','Confirm and book the planned ride (driver search starts, ZARA announces). Requires ride.set_route first.',{},()=>{
+      if(!S.planned||!S.planned.coords)return 'no route planned yet — call ride.set_route first';try{Rider.order();}catch(e){return 'booking failed: '+(e.message||e);}
+      return (S.trip&&S.trip.phase==='searching')?'ride booked — searching for a driver (ZARA will announce when one accepts).':'could not book (outside service area or payment issue) — check the toast on screen';});
+    this.reg('ride.status','Status of the current trip (searching / approaching / arrived / ended) with driver and fare.',{},()=>S.trip?{phase:S.trip.phase,driver:S.trip.driver&&S.trip.driver.name,to:S.trip.planned&&S.trip.planned.dest&&S.trip.planned.dest.name,fare:S.trip.fare&&S.trip.fare.total}:'no active trip');
+    this.reg('ride.cancel','Open the cancel dialog for the active trip (user confirms any fee).',{},()=>{if(!S.trip)return 'no active trip';try{Rider.openCancel();return 'cancel dialog opened';}catch(e){return 'could not open cancel: '+e.message;}});
+    this.reg('ride.open_schedule','Open the ride-later scheduling dialog.',{},()=>{try{Rider.openScheduleDialog();return 'schedule dialog opened';}catch(e){return 'not available now: '+e.message;}});
+    this.reg('ride.open_chat','Open the chat with the current driver.',{},()=>{if(!S.trip||!S.trip.driver)return 'no driver yet';try{Rider.openChat();return 'driver chat opened';}catch(e){return 'not available: '+e.message;}});
+    /* ---- food & shops ---- */
+    this.reg('food.search','Search restaurant menus (momo, thali, pizza…). Returns restaurant, item, price.',{query:{type:'string',req:true}},a=>{const q=String(a.query).toLowerCase();const hits=[];
+      RESTAURANTS.forEach(r=>r.menu.forEach(m=>{if((r.name+' '+m.n).toLowerCase().includes(q))hits.push({restaurant:r.name,item:m.n,price:m.p});}));return hits.length?hits.slice(0,12):'nothing matched "'+a.query+'" — try momo, thali, pizza, burger, chiya';});
+    this.reg('food.add_to_cart','Add a dish to the cart (optionally N times, optionally from a named restaurant). Use cart.place to order.',
+      {item:{type:'string',description:'dish name e.g. "momo"',req:true},restaurant:{type:'string'},qty:{type:'integer'}},a=>{
+      const q=String(a.item).toLowerCase();let rest=a.restaurant?T.rest(a.restaurant):null,item=null;
+      if(rest)item=rest.menu.find(m=>m.n.toLowerCase().includes(q));
+      if(!item){for(const r of RESTAURANTS){const m=r.menu.find(m=>m.n.toLowerCase().includes(q));if(m){rest=r;item=m;break;}}}
+      if(!item)return 'dish not found — use food.search';
+      const n=Math.min(10,Math.max(1,+a.qty||1));for(let i=0;i<n;i++)CART.add(rest,item,'food');try{FOOD.openRest(rest.id);}catch(e){}
+      return n+'× '+item.n+' ('+fmt(item.p)+' each) from '+rest.name+' added to cart. Call cart.place to order.';});
+    this.reg('food.open_restaurant','Open a restaurant page by name.',{name:{type:'string',req:true}},a=>{const r=T.rest(a.name);if(!r)return 'restaurant not found';FOOD.openRest(r.id);return 'opened '+r.name;});
+    this.reg('cart.view','What is in the cart now.',{},()=>CART.items.length?{shop:CART.biz&&CART.biz.name,items:CART.items.map(i=>(i.n||i.name)+' ×'+(i.q||i.qty||1)+' '+(i.p||i.price?'@ '+fmt(i.p||i.price):''))}:'cart is empty');
+    this.reg('cart.place','Place the current cart order (delivery to the current location; cash by default, or wallet). Returns the order summary.',{pay:{type:'string',description:'cash or wallet'}},a=>{
+      if(!CART.items.length)return 'cart is empty — use food.add_to_cart first';
+      const r=CART.biz;const addr=CART.addr||{name:'My location',lat:(S.userPos||{}).lat||27.7172,lng:(S.userPos||{}).lng||85.3240};
+      const itemTotal=CART.itemsTotal?CART.itemsTotal():CART.items.reduce((s,i)=>s+((i.p||0)*(i.q||1)),0);
+      const svc=Math.max(20,Math.round(itemTotal*0.1));const deliv=CART.mode==='pickup'?0:((r&&r.fee)||0);const total=itemTotal+svc+deliv;
+      const pay=/wallet/i.test(a.pay||'')?'Wallet':'Cash';
+      if(pay==='Wallet'){if(T.bal()<total)return 'not enough wallet balance (Rs '+T.bal()+' < Rs '+total+') — say "pay cash"';DB.wallet=T.bal()-total;DB.tx=DB.tx||[];DB.tx.unshift({id:uid(),t:'Food order — '+(r&&r.name),a:-total,d:Date.now(),ic:'i-food'});}
+      const o={id:uid(),type:CART.type||'food',bizId:r&&r.id,bizName:(r&&r.name)||'Shop',demo:true,items:JSON.parse(JSON.stringify(CART.items)),itemTotal,fees:{deliv,svc},total,mode:CART.mode||'delivery',pay,addr,bizLat:r&&r.lat,bizLng:r&&r.lng,status:'placed',ts:Date.now(),courier:null,rating:0};
+      try{ORDERS.place(o);}catch(e){}
+      const placed=DB.orders&&DB.orders[0]&&DB.orders[0].id===o.id;CART.clear();try{saveDB();}catch(e){}
+      return placed?('order placed at '+o.bizName+' — '+o.items.map(i=>i.n+' ×'+(i.q||1)).join(', ')+' — total '+fmt(total)+' ('+pay+', '+o.mode+'). Status flows placed → confirmed → preparing → on the way → delivered; the order sheet is open on screen.'):'order could not be placed (orders module error)';});
+    this.reg('cart.clear','Empty the cart.',{},()=>{CART.clear();return 'cart cleared';});
+    this.reg('shop.search','Search Bazaar listings/shops near the user (title, seller, area, price).',{query:{type:'string',req:true}},a=>{const q=String(a.query).toLowerCase();try{if(!(DB.bazaar&&DB.bazaar.length)&&typeof BAZAAR!=='undefined'&&BAZAAR.seed)BAZAAR.seed();}catch(e){}
+      const ads=(DB.bazaar||[]).filter(x=>((x.title||'')+' '+((x.seller&&x.seller.name)||'')+' '+(x.area||'')).toLowerCase().includes(q));
+      return ads.length?ads.slice(0,12).map(x=>({id:x.id,title:x.title,price:x.price,seller:x.seller&&x.seller.name,area:x.area})):('no bazaar listing matched "'+a.query+'" — try rice, dal, momo, shop');});
+    this.reg('shop.open','Open the Bazaar module (optionally focused on a listing title).',{name:{type:'string'}},a=>{try{BAZAAR.open();}catch(e){UI.show('scr-bazaar');}return a.name?('bazaar opened — look for "'+a.name+'"'):'bazaar opened';});
+    this.reg('shop.message','Message a shop/seller (opens the chat thread and sends the text). Use for delivery instructions, questions, bulk orders.',
+      {shop:{type:'string',description:'listing title or seller name',req:true},text:{type:'string',req:true}},a=>{
+      try{if(!(DB.bazaar&&DB.bazaar.length)&&typeof BAZAAR!=='undefined'&&BAZAAR.seed)BAZAAR.seed();}catch(e){}
+      const q=String(a.shop).toLowerCase();const ad=(DB.bazaar||[]).find(x=>((x.title||'')+' '+((x.seller&&x.seller.name)||'')).toLowerCase().includes(q));
+      if(!ad)return 'no shop matching "'+a.shop+'" — use shop.search first';
+      try{CHAT.open({id:'seller_'+ad.id,name:ad.seller&&ad.seller.name||ad.title,emoji:'👤',peer:true,area:ad.area});CHAT.send(String(a.text).slice(0,400));}catch(e){return 'could not message: '+(e.message||e);}
+      return 'message sent to '+(ad.seller&&ad.seller.name||ad.title)+': "'+String(a.text).slice(0,120)+'"';});
+    /* ---- money ---- */
+    this.reg('wallet.balance','Wallet balance and points.',{},()=>({balance:T.bal(),points:DB.points||0,currency:'NPR'}));
+    this.reg('wallet.topup','Add money to the wallet (demo top-up, cap Rs 5000).',{amount:{type:'number',req:true}},a=>{const n=Math.min(5000,Math.max(50,Math.round(+a.amount||0)));if(!n)return 'amount must be 50–5000';
+      DB.wallet=T.bal()+n;DB.tx=DB.tx||[];DB.tx.unshift({id:uid(),t:'Z-Brain top-up',a:n,d:Date.now(),ic:'i-plus'});saveDB();try{WALLET.render();}catch(e){}UI.show('scr-wallet');return 'topped up Rs '+n+' — new balance Rs '+T.bal();});
+    this.reg('wallet.history','Last wallet transactions.',{n:{type:'integer'}},a=>(DB.tx||[]).slice(0,Math.min(30,Math.max(1,+a.n||8))).map(t=>({what:t.t,amount:t.a,when:new Date(t.d).toLocaleString('en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})})));
+    /* ---- chat ---- */
+    this.reg('chat.list','List chat threads (name, id, last message).',{},()=>{try{return CHAT.threads().slice(0,15).map(t=>({id:t.id,name:t.name,last:(t.msgs&&t.msgs.length)?String(t.msgs[t.msgs.length-1].t).slice(0,60):''}));}catch(e){return 'chat unavailable';}});
+    this.reg('chat.open','Open a chat thread by name (or an AI persona).',{name:{type:'string',req:true}},a=>{const q=String(a.name).toLowerCase();try{const th=CHAT.threads().find(t=>String(t.name).toLowerCase().includes(q));
+      if(th){CHAT.open(th);return 'opened chat with '+th.name;}
+      const p=(typeof NPC_PERSONAS!=='undefined')&&NPC_PERSONAS.find(p=>p.name.toLowerCase().includes(q));if(p){CHAT.open({id:'npc-'+p.id,name:p.name,emoji:p.avatar,isNPC:true,pid:p.id});return 'opened chat with '+p.name;}
+      return 'no thread named "'+a.name+'" — use chat.list';}catch(e){return 'chat unavailable: '+e.message;}});
+    this.reg('chat.send','Send a message to a thread or persona by name (opens the chat first).',{to:{type:'string',req:true},text:{type:'string',req:true}},a=>{const q=String(a.to).toLowerCase();try{let th=CHAT.threads().find(t=>String(t.name).toLowerCase().includes(q));
+      if(th)CHAT.open(th);else{const p=(typeof NPC_PERSONAS!=='undefined')&&NPC_PERSONAS.find(p=>p.name.toLowerCase().includes(q));if(p)CHAT.open({id:'npc-'+p.id,name:p.name,emoji:p.avatar,isNPC:true,pid:p.id});else return 'no thread named "'+a.to+'" — use chat.list';}
+      CHAT.send(String(a.text).slice(0,400));return 'sent to '+a.to+': "'+String(a.text).slice(0,120)+'"';}catch(e){return 'could not send: '+(e.message||e);}});
+    this.reg('chat.read','Read the last messages of the open chat.',{n:{type:'integer'}},a=>{try{const th=CHAT.threads().find(t=>t.id===(CHAT.peer&&CHAT.peer.id))||CHAT.threads()[0];if(!th)return 'no messages';return (th.msgs||[]).slice(-(Math.min(20,Math.max(1,+a.n||6)))).map(m=>(m.me?'me: ':(th.name||'them')+': ')+String(m.t).slice(0,120));}catch(e){return 'chat unavailable';}});
+    /* ---- look & feel ---- */
+    const FXN=['snow','fire','lightning','thunder','rain','storm','meteor','comet','stars','aurora','fireworks','magic','fireflies','bubbles','embers'];
+    this.reg('fx.set','Set the cinematic screen effect: '+FXN.join(', ')+', off, or auto (rotate every 5s).',{scene:{type:'string',req:true}},a=>{let s=String(a.scene).toLowerCase();if(s==='auto')s=null;else if(s!=='off'&&!FXN.includes(s))return 'unknown effect. Use fx.list';try{FX.mode(s);return 'effect: '+(s||'auto');}catch(e){return 'fx unavailable';}});
+    this.reg('fx.list','List available screen effects.',{},()=>FXN.concat(['off','auto']));
+    this.reg('theme.set','Switch dark / light theme.',{dark:{type:'boolean',req:true}},a=>{const d=!!a.dark;if(document.body.classList.contains('dark')!==d)document.body.classList.toggle('dark',d);try{DB.settings.dark=d;saveDB();}catch(e){}return d?'dark mode on':'light mode on';});
+    this.reg('settings.festival','Toggle festival mode (festive theme + FESTIVAL10 promo).',{on:{type:'boolean',req:true}},a=>{DB.settings.festival=!!a.on;saveDB();try{document.dispatchEvent(new Event('zfest'));}catch(e){}return 'festival mode '+(a.on?'on':'off');});
+    /* ---- senses ---- */
+    this.reg('voice.say','Speak aloud with the assistant voice (Nepali/English).',{text:{type:'string',req:true}},a=>{const t=String(a.text).slice(0,300);
+      try{if(window.ZAndroid&&ZAndroid.tts&&!(window.speechSynthesis&&speechSynthesis.getVoices().length))ZAndroid.tts(t);else if(window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t);else if(typeof AURA!=='undefined')AURA.speak(t);}catch(e){}return 'spoken: '+t.slice(0,80);});
+    this.reg('voice.listen','Start listening with the microphone (result is sent to the assistant as the next message).',{},()=>{try{if(typeof ZB.ears.listen==='function')return ZB.ears.listen();AURA.mic();return 'listening…';}catch(e){return 'microphone unavailable here';}});
+    this.reg('screen_share.start','Share the user screen so the brain can SEE it live (frames described by the vision model every few seconds). Needs user consent popup.',
+      {},()=>T.eyes&&T.eyes.share?T.eyes.share(true):'screen share not supported in this build');
+    this.reg('screen_share.stop','Stop sharing the screen.',{},()=>T.eyes&&T.eyes.share?T.eyes.share(false):'not sharing');
+    this.reg('screen_share.describe','Describe the latest shared-screen frame (forces a fresh capture).',{},()=>T.eyes&&T.eyes.frame?T.eyes.frame(true):'screen share is off — call screen_share.start');
+    /* ---- knowledge & utilities ---- */
+    this.reg('time.now','Current local time & date (Kathmandu).',{},()=>({time:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),tz:'Asia/Kathmandu'}));
+    this.reg('date.bs','Today in the Bikram Sambat calendar (+ festival).',{},()=>{try{return CITYLIFE.bsToday();}catch(e){return 'calendar unavailable';}});
+    this.reg('date.convert','Convert a date between AD (YYYY-MM-DD) and BS (YYYY-MM-DD BS).',{date:{type:'string',req:true},to:{type:'string',description:'bs or ad',req:true}},a=>{try{const d=String(a.date);if(/bs/i.test(a.to)){const r=TOOLS.adToBs(d);return r||'could not convert (use YYYY-MM-DD, 1975–2099 BS range)';}
+      const p=d.split('-').map(Number);const r=TOOLS.bsToAd(p[0],p[1],p[2]);return r||'could not convert (use YYYY-MM-DD BS)';}catch(e){return 'converter unavailable';}});
+    this.reg('weather.get','Live weather (open-meteo, free) for a city — default Kathmandu.',{city:{type:'string'}},async a=>{const q=String(a.city||'Kathmandu').trim();let lat=27.7172,lon=85.3240,name='Kathmandu';
+      try{if(!/kathmandu|ktm/i.test(q)){const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=1')).json();if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude;name=g.results[0].name;}}
+        const r=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2')).json();
+        const c=r.current,W={0:'clear',1:'mostly clear',2:'partly cloudy',3:'overcast',45:'foggy',48:'foggy',51:'light drizzle',53:'drizzle',55:'drizzle',61:'light rain',63:'rain',65:'heavy rain',80:'showers',81:'showers',82:'heavy showers',95:'thunderstorm',96:'thunderstorm + hail',99:'thunderstorm + hail'};
+        return {city:name,temp:c.temperature_2m,humidity:c.relative_humidity_2m,wind:c.wind_speed_10m,sky:W[c.weather_code]||('code '+c.weather_code),tomorrow:{hi:r.daily.temperature_2m_max[1],lo:r.daily.temperature_2m_min[1]}};}catch(e){return 'weather service unavailable (offline?)';}});
+    this.reg('web.search','Search the web (DuckDuckGo instant answers + Wikipedia) for current facts.',{query:{type:'string',req:true}},async a=>{const q=String(a.query).trim();if(!q)return 'empty query';const out={query:q,answer:null,wiki:[]};
+      const [d,w]=await Promise.allSettled([
+        fetch('https://api.duckduckgo.com/?q='+encodeURIComponent(q)+'&format=json&no_html=1&skip_disambig=1').then(r=>r.json()),
+        fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=4').then(r=>r.json())]);
+      try{if(d.status==='fulfilled'&&d.value){const v=d.value;out.answer=v.AbstractText||(v.Answer?String(v.Answer):'')||((v.RelatedTopics&&v.RelatedTopics[0])?String(v.RelatedTopics[0].Text||'').slice(0,300):'');out.heading=v.Heading||null;}}catch(e){}
+      try{if(w.status==='fulfilled'&&w.value&&w.value.query&&w.value.query.search)out.wiki=w.value.query.search.map(s=>({title:s.title,snippet:String(s.snippet||'').replace(/<\/?[^>]+>/g,'').slice(0,220)}));}catch(e){}
+      return (out.answer||out.wiki.length)?out:'no results for "'+q+'"';});
+    this.reg('translate','Translate text (uses the brain itself).',{text:{type:'string',req:true},to:{type:'string',description:'target language, e.g. Nepali, English, Hindi',req:true}},
+      async a=>{const m=await T.llm([{role:'system',content:'Translate the user text into '+String(a.to)+'. Output ONLY the translation.'},{role:'user',content:String(a.text).slice(0,1500)}],{maxTokens:600});return {to:a.to,text:(m.content||'').trim()};});
+    this.reg('calc.evaluate','Evaluate a maths expression.',{expression:{type:'string',req:true}},a=>{const e=String(a.expression||'').replace(/[^0-9+\-*/().%\s^]/g,'');if(!e)return 'empty expression';
+      try{const v=Function('"use strict";return ('+e.replace(/\^/g,'**')+')')();return {expr:e,result:v};}catch(err){return 'invalid expression';}});
+    /* ---- memory ---- */
+    this.reg('memory.remember','Remember a durable fact about the user (name, home area, preferences, usual orders).',{fact:{type:'string',req:true}},a=>T.mem.remember(a.fact));
+    this.reg('memory.recall','Recall remembered facts (optionally about a topic).',{query:{type:'string'}},a=>T.mem.recall(a.query));
+    this.reg('notes.save','Save a note.',{text:{type:'string',req:true}},a=>T.mem.note(a.text));
+    this.reg('notes.list','List saved notes.',{},()=>DB.zbrain.notes.length?DB.zbrain.notes.slice(0,20).map(n=>n.x):'no notes yet');
+    this.reg('reminder.set','Set a reminder in N minutes (toast + voice when due).',{text:{type:'string',req:true},minutes:{type:'number',req:true}},a=>T.mem.remind(a.text,a.minutes));
+    this.reg('activity.recent','Recent in-app activity (screens opened, actions).',{n:{type:'integer'}},a=>DB.zbrain.activity.slice(-(Math.min(50,Math.max(1,+a.n||10)))).map(x=>new Date(x.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' '+x.w+(x.d?' '+x.d:'')));
+    /* ---- power ---- */
+    this.reg('terminal.run','Run a command in the in-app terminal (help, nav <screen>, read, ride <dest>, order <item>, wallet, calc <expr>, js <code>, ls, write <file> <text>…). The same shell the user sees.',
+      {command:{type:'string',req:true}},a=>T.term.exec(String(a.command)));
+    this.reg('js.eval','Run JavaScript inside a sandbox that exposes ZB.api (run tools, snapshot, say). Window/document/storage are shadowed.',{code:{type:'string',req:true}},a=>T.term.js(String(a.code)));
+    this.reg('user.profile','User profile: name, phone, role, rating, level.',{},()=>({name:DB.name||'',phone:DB.phone||'',role:(typeof S!=='undefined'&&S.role)||DB.role||'rider',level:DB.level||'',xp:DB.xp||0,rating:DB.rating||null}));
+    this.reg('user.set_name','Set the user display name.',{name:{type:'string',req:true}},a=>{DB.name=String(a.name).slice(0,30);saveDB();try{ZRv5.mem&&ZRv5.mem('name',DB.name)}catch(e){}return 'name set to '+DB.name;});
+    this.reg('user.location','Current location (if the app has it).',{},()=>{const p=(typeof S!=='undefined'&&S.userPos)||(typeof S!=='undefined'&&S.planned&&S.planned.pickup);return p?{lat:p.lat,lng:p.lng,name:p.name||'current position'}:'location unknown — open the ride map once to allow GPS';});
+    this.reg('sos.trigger','Open the SOS / emergency dialog.',{},()=>{try{DIALOGS.sos();return 'SOS dialog opened';}catch(e){UI.show('scr-safety');return 'safety screen opened';}});
+  },
+
+  /* ================= system prompt: the brain knows where it is ================= */
+  sys(){
+    const s=this.snapshot();const d=this.eyes.dom(700);
+    return 'You are AURA (your voice name is ZARA), the brain of "Zride" — a Kathmandu super-app (rides, food, bazaar, chat, wallet, jobs, tools). The app is YOUR BODY: you act only by calling the provided tools — navigate screens, read the screen, plan and book rides, add food to the cart and place orders, search shops and message sellers, send chats, top up the wallet, set effects, remember facts, run the terminal. Never describe an action without doing it.\n'
+      +'User: '+(s.name||'friend')+' (role '+s.role+'). Wallet Rs '+s.wallet+', '+s.points+' pts. Time '+s.time+', '+s.bsDate+'. Currently on: '+s.screen+' — "'+d.title+'"' +(d.text?' | visible: '+d.text:'')+(d.buttons.length?' | buttons: '+d.buttons.slice(0,15).join(', '):'')+'\n'
+      +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED ROUTE: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')
+      +(s.sharing?'SCREEN SHARE IS LIVE — last thing seen: '+(s.lastSeen||'nothing yet')+'. You may comment on it or act inside the app. ':'')
+      +(s.facts.length?'Remembered about the user: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent activity: '+s.recent.join(' > ')+'. ':'')
+      +'\nRules: 0) If the user says open / show / go to / take me to — navigate there with app.navigate first, then do the rest. Be efficient: aim for ≤ 6 tool calls, issue several independent tool calls in ONE turn, and never repeat a call that returned nothing. '
+      +'1) Multi-step requests (book a ride, order food, find a shop and message it, remind me…) — do EVERY step with tools in this one turn, verify with app.screen_read after navigating, then report in 2–4 sentences. '
+      +'2) Ask a question only when a critical detail is missing (destination, dish, amount); otherwise pick a sensible default and say which one you chose. '
+      +'3) Reply in the user\'s language — Nepali (Devanagari or romanized) or English — short, warm, no markdown headers, no bullet walls. '
+      +'4) Never claim something happened unless the tool result confirms it; if a tool fails, say so and offer the manual step. '
+      +'5) Money: top-up cap Rs 5000; never spend without the user asking. 6) You cannot click other apps or see anything outside Zride unless screen share is on.';
+  },
+
+  /* ================= agent loop: plan → act → observe → report ================= */
+  async run(goal,opt={}){
+    goal=String(goal||'').trim();if(!goal)return {ok:false,final:'empty goal'};
+    if(this.busy)return {ok:false,final:'brain is busy with another task — say "stop" first'};
+    this.busy=true;this.stop=false;this.steps=[];this.lastGoal=goal;const t0=Date.now();
+    const emit=a=>{try{(opt.onStep||(this.ui&&this.ui.step?this.ui.step.bind(this.ui):(x=>{})))(a);}catch(e){}};
+    const hist=(AURA.msgs||[]).slice(-(this.cfg.histTurns*2)).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'assistant',content:String(m.txt).replace(/\[\[.*?\]\]/g,'').slice(0,600)}));
+    let final=null;const seen=new Set();
+    try{
+      const messages=[{role:'system',content:this.sys()},...hist,{role:'user',content:goal}];
+      for(let i=0;i<this.cfg.maxSteps;i++){
+        if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
+        emit({k:'think',n:i+1});
+        const m=await this.llm(messages,{tools:this.toolsSpec()});
+        if(m.tool_calls&&m.tool_calls.length){
+          messages.push({role:'assistant',content:m.content||'',tool_calls:m.tool_calls});
+          for(const tc of m.tool_calls){
+            let args={};try{args=JSON.parse((tc.function&&tc.function.arguments)||'{}');}catch(e){}
+            emit({k:'tool',name:tc.function&&tc.function.name,args});
+            let out=await this.exec(tc.function&&tc.function.name,args);
+            const k=(tc.function&&tc.function.name)+JSON.stringify(args||{});if(seen.has(k))out+=' ⚠ you already made this exact call — do NOT repeat it; tell the user and stop.';seen.add(k);
+            this.steps.push({name:tc.function&&tc.function.name,args,out:String(out).slice(0,300)});
+            emit({k:'done',name:tc.function&&tc.function.name,out:String(out).slice(0,160)});
+            messages.push({role:'tool',tool_call_id:tc.id,content:String(out).slice(0,this.cfg.maxToolChars)});
+          }
+          if(this.stop)continue;
+          continue;
+        }
+        final=(m.content||'').replace(/\[\[.*?\]\]/g,'').trim();break;
+      }
+      if(!final){messages.push({role:'user',content:'Stop acting now and report what you did and the result in 2–3 sentences.'});const m=await this.llm(messages,{});final=(m.content||'').trim();}
+    }catch(e){
+      this.busy=false;this.mem.activity('goal',goal.slice(0,50)+' ✗ '+(e.message||e));
+      return {ok:false,final:null,err:String((e&&e.message)||e),steps:this.steps};
+    }
+    this.busy=false;
+    final=String(final||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'').trim();
+    this.mem.activity('goal',goal.slice(0,50)+' → '+this.steps.length+' steps');
+    try{const z=DB.zbrain;z.goals.push({t:Date.now(),goal,steps:this.steps.length,final:final.slice(0,300)});if(z.goals.length>30)z.goals.shift();saveDB();}catch(e){}
+    return {ok:true,final,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
+  },
+  /* AURA entry point: brain first, scripted offline brain second, local guide last */
+  async chat(v){
+    const r=await this.run(v);
+    if(r.ok){this.say(r.final);return r.final;}
+    try{UI.toast('🧠 brain offline — scripted mode','err');}catch(e){}
+    try{const h=(typeof BRAIN!=='undefined')&&BRAIN.handle(v);if(h&&h.say){AURA.addMsg('ai',h.say);if(h.run)try{h.run();}catch(e){}return h.say;}}catch(e){}
+    try{AURA.askLocal(v);const last=(AURA.msgs||[])[(AURA.msgs||[]).length-1];return (last&&last.r==='ai')?String(last.txt):'offline guide could not answer — try again when online.';}catch(e){return 'the brain is offline and the scripted guide hit an error ('+(e.message||e)+') — please try again when online.';}
+  },
+  say(t){try{AURA.addMsg('ai',t);}catch(e){}
+    try{if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t);}catch(e){}},
+
+  /* terminal + ears live in part 74; stubs keep the tools safe if it is missing */
+  term:{exec:()=>'terminal not loaded',js:()=>'terminal not loaded'},
+  ears:{},
+  ui:{step(){},open(){UI.toast('Z-Brain console not loaded','err');},status(){}},
+
+  init(){try{this.mem.init();}catch(e){}this.buildTools();setTimeout(()=>{try{this.mem.init();}catch(e){}},2500);setInterval(()=>this.mem.tick(),30000);}
+};
+</script>

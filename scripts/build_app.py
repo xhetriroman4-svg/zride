@@ -42,7 +42,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
         # v5.0.0 — ZRv5 backbone + ZARA voice guide + Z-OS pack
         'p70_zr5.html','p71_os.html',
         # v5.2.0 — beauty pass 2
-        'p72_beauty2.html']
+        'p72_beauty2.html',
+        # v6.0.0 — Z-BRAIN: GLM brain over the app body (free models, tool-calling agent) + console/senses
+        'p73_zbrain.html','p74_zbrain_ui.html']
 
 def vendor(name):
     return (V/name).read_text()
