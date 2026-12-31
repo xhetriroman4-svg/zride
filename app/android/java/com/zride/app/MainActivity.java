@@ -46,7 +46,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void tts(String text) { speakNative(text); }
         @JavascriptInterface
-        public String version() { return "6.3.0"; }
+        public void ttsStop() { if (tts != null) { try { tts.stop(); } catch (Exception e) {} } }
+        @JavascriptInterface
+        public String version() { return "6.4.0"; }
     }
 
     private void js(final String code) {
@@ -61,9 +63,19 @@ public class MainActivity extends Activity {
         Locale loc = devanagari ? new Locale("ne", "NP") : new Locale("hi", "IN");
         int r = tts.setLanguage(loc);
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-            tts.setLanguage(devanagari ? new Locale("hi", "IN") : Locale.US);
+            r = tts.setLanguage(devanagari ? new Locale("hi", "IN") : Locale.US);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.setLanguage(Locale.US);
+            }
         }
-        tts.speak(text.length() > 400 ? text.substring(0, 400) : text, TextToSpeech.QUEUE_FLUSH, null, "zbrain");
+        try {
+            tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                @Override public void onStart(String id) {}
+                @Override public void onDone(String id) { js("window.ZARA&&ZARA._spoken&&ZARA._spoken()"); }
+                @Override public void onError(String id) { js("window.ZARA&&ZARA._spoken&&ZARA._spoken()"); }
+            });
+        } catch (Exception e) {}
+        tts.speak(text.length() > 500 ? text.substring(0, 500) : text, TextToSpeech.QUEUE_FLUSH, null, "zbrain");
     }
 
     @Override

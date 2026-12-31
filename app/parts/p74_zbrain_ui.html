@@ -271,12 +271,15 @@ ZB.ears.listen=function(){
   try{if(window.ZAndroid&&ZAndroid.speech){ZAndroid.speech();return 'listening (Android)… speak now';}}catch(e){}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return 'this browser cannot hear (Chrome/Android can) — type instead';
   if(this.rec){try{this.rec.stop();}catch(e){}this.rec=null;return 'stopped listening';}
-  const av=$('auraAvatar');const r=new SR();this.rec=r;r.lang='en-IN';r.interimResults=false;
+  const av=$('auraAvatar');const r=new SR();this.rec=r;
+  r.lang=(typeof ZARA!=='undefined'&&ZARA._webLang)||'ne-NP';r.interimResults=false;   /* v6.4: Nepali first — English fallback on unsupported */
   r.onresult=e=>{const t=e.results[0][0].transcript;this.rec=null;ZB._heard(t);};
   r.onend=()=>{this.rec=null;av&&av.classList.remove('listening');};
-  r.onerror=()=>{this.rec=null;av&&av.classList.remove('listening');};
+  r.onerror=e=>{this.rec=null;av&&av.classList.remove('listening');
+    if(/language/i.test(String(e&&e.error))&&typeof ZARA!=='undefined'&&!ZARA._webLang){ZARA._webLang='en-IN';try{ZB.ears.listen();}catch(err){}}};
   try{r.start();av&&av.classList.add('listening');return 'listening… speak now';}catch(e){return 'microphone busy — try again';}
 };
+ZB.ears.stopLoop=function(){};   /* hook used by ZARA.talkToggle */
 ZB._heard=function(t){t=String(t||'').trim();if(!t)return;try{AURA.addMsg('me',t);}catch(e){}ZB.chat(t);};
 ZB._nativeSpeech=function(t){ZB._heard(t);};
 

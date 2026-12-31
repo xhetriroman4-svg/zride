@@ -35,6 +35,15 @@ async function brain(request) {
   if (limited(ip)) return json({ error: { code: 'zb-rate', message: 'too many brain requests from this address — wait a few minutes' } }, 429);
   let body;
   try { body = await request.text(); JSON.parse(body); } catch (e) { return json({ error: { code: 'zb-body', message: 'invalid JSON body' } }, 400); }
+  /* v6.4: a body without a model makes bigmodel.cn crash with a Java NPE (500
+     "Cannot invoke String.toLowerCase() … getModel() is null") — inject the default. */
+  try {
+    const parsed = JSON.parse(body);
+    if (!parsed.model) { parsed.model = 'glm-4.5-flash'; body = JSON.stringify(parsed); }
+    else if (!/^(glm-4\.[5-7](v)?-flash|glm-4-flash)$/.test(String(parsed.model))) {
+      return json({ error: { code: 'zb-model', message: 'model not allowed: ' + parsed.model + ' (use glm-4.5-flash / glm-4.7-flash / glm-4.6v-flash)' } }, 400);
+    }
+  } catch (e) { /* keep the raw body — upstream will complain */ }
   const up = url.searchParams.get('up') === 'zai' ? UP.zai : UP.bm;
   try {
     const r = await fetch(up, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + KEY }, body });

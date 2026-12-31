@@ -45,8 +45,10 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
         'p72_beauty2.html',
         # v6.x — Z-Brain + ZARA Live
         'p73_zbrain.html','p74_zbrain_ui.html','p75_zbrain_tools.html','p76_zaralive.html',
-        # v6.3.0 — Zride Cupid + Live
-        'p77_cupid.html','p78_zlive.html']
+        # v6.4.0 — Zride Cupid + Live
+        'p77_cupid.html','p78_zlive.html',
+        # v6.4.0 — ZARA AWAAZ (voice + toolbox 2)
+        'p79_awaaz.html']
 
 def vendor(name):
     return (V/name).read_text()
@@ -119,7 +121,7 @@ checks=['scr-auth','sh-home','sh-plan','sh-trip','sh-rate','sh-receipt','sh-dhom
         'npcCall','ncEnd','ncMute','ncShareBtn','authWelcomeBack',
         # v4.9.0
         'evWrap','evBody','evSearch','evClose',
-        # v6.3.0
+        # v6.4.0
         'scr-cupid','cpCard','cpYes','cpNo','cpSup','cpMsg','cpWall','cpMatchList','cpRadar','cpTab-swipe',
         'scr-roulette','rlRadar','rlGo','scr-lrooms','lrList','scr-lroom','lrStage','lrChat']
 missing=[c for c in checks if f'id="{c}"' not in html]

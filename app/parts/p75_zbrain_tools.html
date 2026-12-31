@@ -13,7 +13,7 @@
 <script>
 /* ================= Z-BRAIN TOOLBOX ================= */
 const ZBP={
-  ver:'6.3.0',timer:null,track:null,wake:null,
+  ver:'6.4.0',timer:null,track:null,wake:null,
   R:{KTM:{lat:27.7172,lng:85.3240}, PROXY:'https://zride.pages.dev/api/brain/'},
   lim(p,ms,ret){return Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms||6000))]).catch(e=>ret!==undefined?ret:('unavailable: '+((e&&e.message)||e)));},
   hj(a){ /* haversine km between {lat,lng} a and b */

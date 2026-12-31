@@ -35,6 +35,8 @@
 #zaraLiveDot{width:7px;height:7px;border-radius:50%;background:#2ebe78;box-shadow:0 0 0 3px rgba(46,190,120,.18);flex:none}
 #zaraLiveDot.busy{background:#ffb02e;box-shadow:0 0 0 3px rgba(255,176,46,.2)}
 #auraViz{z-index:5}
+.a-msg.ai{cursor:pointer}  /* v6.4: tap a ZARA message to hear it */
+#zaraVoiceTest{animation:zty 2.5s infinite}
 #auraViz video{max-height:34vh;object-fit:cover}
 .zaraTyping{display:inline-flex;gap:4px;align-items:center;padding:4px 2px}
 .zaraTyping i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:zty 1.1s infinite}
@@ -49,12 +51,13 @@
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.3.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,
+  ver:'6.4.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
 
   /* ---------- full screen ---------- */
   fs(on){const c=document.querySelector('#auraChat');if(!c)return;
     c.classList.toggle('fs',on!==false);
     if(on!==false){try{AURA.chat(true);}catch(e){}this.proactive();try{SND.tick();}catch(e){}}
+    else if(this.talk)this.talkToggle(false);   /* v6.4: minimize ends the talk loop */
     return on===false?'minimized':'full screen';},
   toggleFs(){this.fs(!document.querySelector('#auraChat').classList.contains('fs'));},
 
@@ -137,6 +140,33 @@ const ZARA={
       }catch(e){}
     },120000);},
 
+  /* ---------- v6.4 TALK MODE: the hands-free conversation loop ---------- */
+  talkToggle(force){
+    this.talk=force===undefined?!this.talk:!!force;
+    const b=document.querySelector('#zaraTalk');if(b)b.classList.toggle('live',this.talk);
+    const av=document.querySelector('#auraAvatar');if(av)av.classList.toggle('listening',this.talk);
+    if(this.talk){try{UI.toast('🎙️ ZARA talk ON — bolnus, ma sundai xu');}catch(e){}this._hear();}
+    else{if(this._rec){try{this._rec.abort();}catch(e){}this._rec=null;}
+      try{ZB.ears.stopLoop&&ZB.ears.stopLoop();}catch(e){}
+      try{UI.toast('🎙️ talk off');}catch(e){}}},
+  _hear(){ /* one step of the loop — only hears when talk is ON and she is not speaking */
+    if(!this.talk||this._speakDone)return;
+    if(window.ZAndroid&&ZAndroid.speech){try{ZAndroid.speech();return;}catch(e){}}
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){this.talk=false;try{UI.toast('yo browser le sundaina — Chrome/Edge/Android ma ramro','err');}catch(e){}return;}
+    if(this._rec)return;
+    const r=new SR();this._rec=r;r.lang=this._webLang||'ne-NP';r.interimResults=false;r.continuous=false;
+    r.onresult=e=>{const t=(e.results[e.results.length-1][0]||{}).transcript||'';this._rec=null;
+      if(t&&t.trim()){try{AURA.addMsg('me',t);}catch(err){}ZB.chat(t);}};
+    r.onerror=e=>{this._rec=null;
+      if(/language/i.test(String(e&&e.error))&&!this._webLang){this._webLang='en-IN';this._hear();return;}
+      if(this.talk)setTimeout(()=>this._hear(),1200);};
+    r.onend=()=>{if(this._rec===r)this._rec=null;};
+    try{r.start();}catch(e){this._rec=null;setTimeout(()=>this._hear(),1500);}},
+  /* called by the APK bridge when native TTS finishes (and by the speak watchdog) */
+  _spoken(){const f=this._speakDone;this._speakDone=null;clearTimeout(this._speakTO);
+    if(f)f();else if(this.talk)this._hear();},
+
   /* ---------- UI wiring ---------- */
   _setLiveBtns(){
     const E=ZB.eyes;
@@ -155,7 +185,8 @@ const ZARA={
     const mk=(id,ic,fn,title)=>{if(document.querySelector('#'+id))return;const b=document.createElement('button');b.className='zaraBtn';b.id=id;b.textContent=ic;b.title=title||'';b.onclick=fn;hb.appendChild(b);};
     mk('zaraCam','📷',()=>{ZARA.vision(ZARA._visMode==='camera'&&ZB.eyes.stream?false:'camera').then(r=>{ZARA._setLiveBtns();try{UI.toast(r);}catch(e){}});},'ZARA live camera vision');
     mk('zaraScr','🖥',()=>{ZARA.vision(ZARA._visMode==='screen'&&ZB.eyes.stream?false:'screen').then(r=>{ZARA._setLiveBtns();try{UI.toast(r);}catch(e){}});},'ZARA live screen vision');
-    mk('zaraMic','🎤',()=>{try{UI.toast(ZB.ears.listen());}catch(e){}},'talk to ZARA');
+    /* v6.4 TALK MODE: continuous hear→think→speak loop (tap again to end) */
+    mk('zaraTalk','🎙️',()=>ZARA.talkToggle(),'ZARA talk — hands-free voice conversation');
     mk('zaraVoice','🔊',()=>{try{const c=AURA.cfg();c.voice=!c.voice;DB.auraCfg=c;saveDB();UI.toast(c.voice?'ZARA will speak 🔊':'ZARA voice muted 🔇');}catch(e){}},'ZARA voice on/off');
     mk('zaraFsBtn','⤢',()=>ZARA.fs(true),'full screen');
     /* minimize → floating panel */
@@ -166,7 +197,7 @@ const ZARA={
     /* Hub AURA tile + AURA.toggle → full screen */
     try{const _tg=AURA.toggle.bind(AURA);AURA.toggle=function(){_tg();try{ZARA.fs(true);}catch(e){}};}catch(e){}
     /* welcome: replace the old offline/Gemini hint */
-    try{const h=document.querySelector('#auraHint');if(h)h.innerHTML='ZARA is online with GLM (free) — she can talk, listen, see (camera/screen), remember, and drive the whole app. Try "malai ride book gari dey" or "momo khana man chha".';}catch(e){}
+    try{const h=document.querySelector('#auraHint');if(h)h.innerHTML='ZARA is online with GLM (free) — 🎙️ tap = hands-free TALK, 📷/🖥 = she sees, 🔊 = voice. Try "malai ride book gari dey" or "momo khana man chha".';}catch(e){}
     try{if(!AURA.msgs||!AURA.msgs.length){AURA.msgs=[];}}catch(e){}
     /* voice on by default */
     try{const c=AURA.cfg();if(c.voice===undefined){c.voice=true;DB.auraCfg=c;saveDB();}}catch(e){}
@@ -229,6 +260,23 @@ const ZARA={
 
   init(){
     this.ui();this.registerTools();this.plugins.boot();
+    /* v6.4 VOICE MIGRATION: upgraders from v5.x carry voice:0 in their saved settings —
+       that is exactly why "i still can't hear her". Force it ON once (they can mute after). */
+    try{const c=AURA.cfg();
+      if(!c.voice&&!(DB.zbrain&&DB.zbrain.v64voice)){c.voice=1;DB.auraCfg=c;DB.zbrain=DB.zbrain||{};DB.zbrain.v64voice=1;saveDB();
+        setTimeout(()=>{try{UI.toast('🔊 ZARA voice ON — 🔊 button mutes her');}catch(e){}},1200);}
+      else{try{DB.zbrain=DB.zbrain||{};DB.zbrain.v64voice=1;}catch(e){}}}catch(e){}
+    /* v6.4 voice self-test chip (first open ever): primes the audio unlock AND proves the device TTS works */
+    try{if(!(DB.zbrain&&DB.zbrain.v64test)&&document.querySelector('#auraChat')){
+      const box=document.querySelector('#auraChat');const chip=document.createElement('button');
+      chip.className='zaraBtn';chip.id='zaraVoiceTest';chip.style.cssText='display:block;margin:6px 12px';
+      chip.textContent='🔊 Tap here — hear ZARA speak';
+      chip.onclick=()=>{try{DB.zbrain=DB.zbrain||{};DB.zbrain.v64test=1;saveDB();}catch(e){}
+        try{ZRv5&&ZRv5.voice&&ZRv5.voice.unlock();}catch(e){}
+        ZARA.speak('नमस्ते! म जारा हुँ — तपाईंको साथी। मेरो आवाज सुनिरहेका छौ नि? ल, अब कुरा गरौं!');
+        chip.remove();};
+      (box.querySelector('#auraMsgs')||box).parentNode.insertBefore(chip,box.querySelector('#auraMsgs')||box.firstChild);
+    }}catch(e){}
     /* messages typed like a human */
     const _add=AURA.addMsg.bind(AURA);
     AURA.addMsg=(r,txt,cmd)=>{this.typing(false);
@@ -236,36 +284,50 @@ const ZARA={
         if(cmd){const b=document.querySelector('#auraMsgs');if(b&&b.lastChild)b.lastChild.insertAdjacentHTML('beforeend','<div class="a-cmd">⚡ '+esc(cmd)+'</div>');}
         if(AURA.cfg().voice)this.speakLikeZara(txt);return;}
       return _add(r,txt,cmd);};
-    /* ZB.say(text, devTTS) → typed + voice (devTTS = hidden Devanagari block from the brain) */
-    ZB.say=(t,dev)=>{try{this.addMsgTyped('ai',String(t));this.speak(String(t),dev&&dev[0]==='\u0900'?dev:(dev||null));}catch(e){}};
+    /* ZB.say(text, devTTS) → typed + voice (devTTS = hidden Devanagari block from the brain).
+       In talk mode the voice end triggers the next hear → the conversation keeps flowing hands-free. */
+    ZB.say=(t,dev)=>{try{this.addMsgTyped('ai',String(t));this.speak(String(t),dev||null,this.talk?()=>this._spoken():null);}catch(e){}};
     /* typing indicator while the brain works */
     const _chat=ZB.chat.bind(ZB);
     ZB.chat=async v=>{this.typing(true);try{return await _chat(v);}finally{this.typing(false);}};
+    /* v6.4 per-bubble voice: tap any ZARA message to hear it again */
+    try{const box=document.querySelector('#auraMsgs');
+      if(box&&!box.dataset.zaraTap){box.dataset.zaraTap='1';
+        box.addEventListener('click',e=>{const m=e.target&&e.target.closest&&e.target.closest('.a-msg.ai');if(!m)return;
+          const txt=String(m.textContent||'').trim().slice(0,400);if(txt)ZARA.speak(txt);});}}catch(e){}
     /* welcome for brand-new users */
-    try{if((AURA.msgs||[]).length===0){AURA.msgs=[{r:'ai',txt:'Namaste! Ma ZARA 💜 — Zride ko AI sathi. K garna man chha? Ride? Momo? Kahile kahi ta basera kura garau ni 😄'}];}}catch(e){}
+    try{if((AURA.msgs||[]).length===0){AURA.msgs=[{r:'ai',txt:'Namaste! Ma ZARA 💜 — timro sathi. Bolnu ni — 🎙️ thichera kura garna milcha, 📷 dekhna milcha. Ride? Momo? J bhan ni 😄'}];}}catch(e){}
     /* keep the mood chip fresh */
     setInterval(()=>{try{const m=document.querySelector('#zaraMood');if(m)m.textContent=ZB.mood.emoji();ZB.mood.decay();}catch(e){}},30000);
   },
-  /* v6.3: ZARA's VOICE always speaks full Devanagari — the accent then sounds like a
-     real Nepali human (romanized text spoken by TTS sounds wrong). Flow:
-     hidden [[TTS:]] block from the brain → else Devanagari text as-is → else ask GLM to
-     convert romanized→Devanagari (cached) → else skip (never speak broken accent). */
-  speak(t,dev){const self=this;t=String(t||'');try{
-    const c=AURA.cfg();if(!c.voice)return;
-    const speak=d=>{if(!d)return;self._devSaying=d;
-      /* ONE voice, never two (old bus.emit('say') bug: V.line expects {np,rom,en}, a raw
-         string made her literally say "undefined"). Android native TTS when no web voices,
-         else ZARA's picked female voice (ne-NP→hi-IN reads Devanagari beautifully). */
+  /* v6.4 ZARA AWAAZ — her voice must ALWAYS be audible:
+     text → [[TTS:]] Devanagari block → Devanagari as-is → GLM convert → on-device transliterator.
+     Engine: inside the APK native tts() ALWAYS wins (WebView speechSynthesis is often exposed
+     but silent); on the web: gesture unlock + picked female voice (ne-NP→hi-IN).
+     done() fires when she finishes speaking (powers the hands-free talk loop). */
+  speak(t,dev,done){const self=this;t=String(t||'');try{
+    const c=AURA.cfg();if(!c.voice){if(done)done();return;}
+    const go=d=>{if(!d){if(done)done();return;}
+      self._devSaying=d;
       let said=false;
-      if(window.ZAndroid&&ZAndroid.tts&&!(window.speechSynthesis&&speechSynthesis.getVoices().length&&window.ZRv5&&ZRv5.voice&&ZRv5.voice.voice)){
-        try{ZAndroid.tts(d.slice(0,400));said=true;}catch(e){}}
-      if(!said&&window.ZRv5&&ZRv5.voice){try{ZRv5.voice.unlock();ZRv5.voice.speak(d);said=true;}catch(e){}}
-      if(!said){try{AURA.speak(d);}catch(e){}}};
-    if(dev&&/[\u0900-\u097F]/.test(dev)){speak(dev);return;}
-    if(/[\u0900-\u097F]/.test(t)){speak(t.replace(/\*/g,''));return;}
-    /* romanized → convert to Devanagari for the voice (async, short cache) */
-    ZB.toDev(t).then(d=>{if(d)speak(d);}).catch(()=>{});
-  }catch(e){}},
+      if(window.ZAndroid&&ZAndroid.tts){try{ZAndroid.tts(d.slice(0,500));said=true;}catch(e){}}
+      if(!said&&window.speechSynthesis){try{
+        if(window.ZRv5&&ZRv5.voice)try{ZRv5.voice.unlock();}catch(e){}
+        const u=new SpeechSynthesisUtterance(d);
+        const v=(window.ZRv5&&ZRv5.voice&&ZRv5.voice.voice);
+        if(v){u.voice=v;u.lang=v.lang;}else u.lang='hi-IN';
+        u.rate=1.02;u.pitch=1.12;
+        u.onend=()=>{if(self._speakDone)self._spoken();};
+        u.onerror=()=>{if(self._speakDone)self._spoken();};
+        speechSynthesis.speak(u);said=true;}catch(e){}}
+      if(!said){try{AURA.speak(d);}catch(e){}}
+      if(done){self._speakDone=done;clearTimeout(self._speakTO);
+        self._speakTO=setTimeout(()=>{if(self._speakDone)self._spoken();},2500+Math.min(9000,d.length*95));}
+    };
+    if(dev&&/[\u0900-\u097F]/.test(dev)){go(dev);return;}
+    if(/[\u0900-\u097F]/.test(t)){go(t.replace(/\*/g,''));return;}
+    ZB.toDev(t).then(d=>go(d||'')).catch(()=>{if(done)done();});
+  }catch(e){if(done)done();}},
   speakLikeZara(t){this.speak(t);}
 };
 

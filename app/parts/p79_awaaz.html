@@ -1,0 +1,409 @@
+<!-- ===== PART 79 — v6.4.0 ZARA AWAAZ: voice release + the ZARA toolbox 2.
+      ZARA BRIEFING — "Good morning sathi!": weather + BS date/festival + top news + your
+      rashi + agenda + one joke, composed by GLM and SPOKEN aloud. Card on the home sheet.
+      Nepal toolbox: rasifal (12 rashi, cached per day), FM radio (radio-browser API, real
+      Nepali stations, in-app player), blood donors (register/search), room/job/tutor khoj
+      boards (seeded + your posts), gold rate + cricket (honest live answers via web+GLM),
+      Nepali units (ropani/aana/dhur ↔ m², mana/pathi).
+      Love & fun: jokes, shayari, pickup lines, name meaning, dream meaning, tarot,
+      lucky.today, truth-or-dare party pack, Nepal GK quiz.
+      Productivity & safety: habit streaks, bill splitter, ZARA voice alarm, notes
+      summary, password generator, ICE emergency card. ===== -->
+<style>
+/* ZARA briefing card on the home sheet */
+.awdBrief{display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,rgba(123,92,255,.18),rgba(255,107,157,.14));border:1px solid rgba(123,92,255,.35);border-radius:18px;padding:12px 14px;margin:10px 0 4px;cursor:pointer;position:relative;overflow:hidden}
+.awdBrief .zi{font-size:26px;flex:none;filter:drop-shadow(0 4px 10px rgba(123,92,255,.5))}
+.awdBrief b{font-size:13.5px;display:block}
+.awdBrief small{display:block;color:var(--ink2);font-size:11.5px;margin-top:3px;line-height:1.4}
+.awdBrief .go{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.6}
+.awdBrief:active{transform:scale(.985)}
+/* AWD generic sheet */
+.awdWrap{position:fixed;inset:0;z-index:3900;display:none;align-items:flex-end;justify-content:center}
+.awdWrap.on{display:flex}
+.awdWrap .bdrop{position:absolute;inset:0;background:rgba(5,6,14,.55);backdrop-filter:blur(3px)}
+.awdWrap .bcard{position:relative;width:min(100%,560px);max-height:86dvh;overflow-y:auto;background:var(--surface);border-radius:26px 26px 0 0;border:1px solid var(--line);padding:18px 16px max(20px,env(safe-area-inset-bottom));animation:awdUp .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes awdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.awdWrap .bhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.awdWrap .bhead h3{font-size:16px;flex:1}
+.awdWrap .bhead .x{background:var(--surface2);border:1px solid var(--line);border-radius:50%;width:32px;height:32px;font-size:15px;cursor:pointer;flex:none}
+.awdItem{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);margin-bottom:8px}
+.awdItem .em{font-size:20px;flex:none}
+.awdItem b{font-size:13px;display:block}
+.awdItem small{display:block;color:var(--ink2);font-size:11px;margin-top:2px;line-height:1.4}
+.awdItem .act{margin-left:auto;flex:none}
+.awdTag{display:inline-block;font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:99px;background:rgba(123,92,255,.16);color:#a48bff;border:1px solid rgba(123,92,255,.35);margin:0 6px 6px 0;cursor:pointer}
+.awdTag.on{background:linear-gradient(120deg,#7B5CFF,#B98CFF);color:#fff}
+.awdQuizOpt{display:block;width:100%;text-align:left;padding:11px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface2);margin-bottom:8px;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--text)}
+.awdQuizOpt.ok{border-color:#2ebe78;background:rgba(46,190,120,.14)}
+.awdQuizOpt.no{border-color:#e5484d;background:rgba(230,64,90,.12)}
+.awdHab{display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px dashed var(--line);border-radius:14px;margin-bottom:8px}
+.awdHab .dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--surface2);flex:none;cursor:pointer;border:1.5px solid var(--line)}
+.awdHab .dot.on{background:rgba(46,190,120,.25);border-color:#2ebe78}
+.awdHab .streak{font-size:11px;font-weight:900;color:#ffb02e;margin-left:auto;flex:none}
+.awdRadioPlaying{border-color:rgba(123,92,255,.6)!important;box-shadow:0 8px 24px -12px rgba(123,92,255,.7)}
+.awdEq{display:inline-flex;gap:2px;align-items:flex-end;height:14px;margin-right:8px}
+.awdEq i{width:3px;background:#a48bff;border-radius:2px;animation:awdeq .9s infinite ease-in-out}
+.awdEq i:nth-child(2){animation-delay:.2s}.awdEq i:nth-child(3){animation-delay:.4s}
+@keyframes awdeq{0%,100%{height:4px}50%{height:14px}}
+</style>
+
+<script>
+/* ================= ZARA AWAAZ — v6.4 toolbox ================= */
+const AWD={
+  ver:'6.4.0',radioAudio:null,rq:null,
+  pick(a){return a[Math.floor(Math.random()*a.length)];},
+  today(){return new Date().toISOString().slice(0,10);},
+
+  /* ---------- generic bottom sheet ---------- */
+  sheet(title,html,onMount){
+    this.closeSheet();
+    const w=document.createElement('div');w.className='awdWrap on';w.id='awdWrap';
+    w.innerHTML='<div class="bdrop"></div><div class="bcard"><div class="bhead"><h3>'+esc(title)+'</h3><button class="x">✕</button></div><div class="bbody">'+html+'</div></div>';
+    document.body.appendChild(w);
+    w.querySelector('.bdrop').onclick=()=>AWD.closeSheet();
+    w.querySelector('.bhead .x').onclick=()=>AWD.closeSheet();
+    if(onMount)try{onMount(w);}catch(e){}
+    return w;
+  },
+  closeSheet(){const w=document.getElementById('awdWrap');if(w)w.remove();},
+
+  /* ================= ZARA BRIEFING ================= */
+  async briefing(speakIt){
+    const z=DB.zbrain;z.brief=z.brief||{};
+    const key=this.today();
+    let b=z.brief[key];
+    if(!b||Date.now()-(b.t||0)>6*3600000){
+      /* gather raw pieces (all free, all tolerant) */
+      const parts=[];
+      try{const w=await ZB.tools['weather.get'].f({city:'Kathmandu'});parts.push('Weather '+w.city+': '+w.temp+'°C, '+w.sky+', tomorrow '+w.tomorrow.hi+'/'+w.tomorrow.lo+'°C');}catch(e){}
+      try{const d=await ZB.tools['date.bs'].f({});parts.push('Today: '+d.day+' '+d.month+' '+d.year+' BS'+(d.fest?' — '+d.fest:''));}catch(e){}
+      try{const h=await ZB.webAnswer('top news Nepal today '+key);if(h.answer)parts.push('News flash: '+h.answer.slice(0,200));}catch(e){}
+      try{const rm=(DB.zbrain.reminders||[]).filter(r=>!r.done);if(rm.length)parts.push('Reminders pending: '+rm.map(r=>r.text).slice(0,3).join('; '));}catch(e){}
+      parts.push('Rashifal: Mesh — 3 lucky lines will follow. Keep it short.');
+      try{
+        const out=await ZB.llm([{role:'system',content:'You are ZARA (funny Kathmandu girl, texts like a real person). Compose the user\'s morning briefing as exactly 4 short casual lines, romanized Nepali with light English mix: (1) greeting + weather one-liner with a funny comment, (2) today\'s BS date + festival if any, (3) the news flash in one line with a light opinion, (4) one caring push line for the day. End with the hidden [[TTS: full Devanagari version]] line.'},
+          {role:'user',content:'Data: '+parts.join('\n')}],{maxTokens:700,deep:true});
+        const raw=(out.content||'').trim();
+        const mm=raw.match(/\[\[TTS:([\s\S]*?)\]\]/i);
+        b={t:Date.now(),text:raw.replace(/\[\[.*?\]\]/g,'').trim(),tts:mm?mm[1].trim():null};
+      }catch(e){
+        b={t:Date.now(),text:['Suprabhat sathi! ☀️ ajai data thikka xa — pani garam chiya piu',(parts[1]||'Aaja ko din ramro rahos'),(parts[2]?'📰 '+parts[2].slice(0,120):'📰 khabar: aaja pani Nepal ramrai xa 😄'),'Din ramro jaau, momo nai khai hola! 🥟'],tts:null};
+        b.text=b.text.join('\n');
+      }
+      z.brief[key]=b;z.brief[key.slice(0,4)+'-'+key.slice(5)]=undefined;
+      try{saveDB();}catch(e){}
+    }
+    this.sheet('☀️ ZARA briefing', '<div style="font-size:14px;line-height:1.8;white-space:pre-wrap">'+esc(b.text)+'</div>'
+      +'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">'
+      +'<button class="zaraBtn" id="awdBriefSpeak">🔊 hear it</button>'
+      +'<button class="zaraBtn" id="awdBriefAsk">💬 discuss with ZARA</button></div>',
+      w=>{w.querySelector('#awdBriefSpeak').onclick=()=>{try{ZARA.fs(true);}catch(e){}ZARA.speak(b.text,b.tts);};
+          w.querySelector('#awdBriefAsk').onclick=()=>{AWD.closeSheet();try{ZARA.fs(true);}catch(e){}ZB.chat('mero aajko briefing bhanera explain gari deu na');};});
+    if(speakIt!==false){try{ZARA.fs(true);}catch(e){}ZARA.speak(b.text,b.tts);}
+    return b.text;
+  },
+  mountHomeCard(){
+    try{
+      const home=document.querySelector('#sh-home .body');if(!home||document.getElementById('awdBriefCard'))return;
+      const h=new Date().getHours();
+      const card=document.createElement('div');card.className='awdBrief';card.id='awdBriefCard';
+      card.innerHTML='<span class="zi">'+(h<12?'☀️':h<17?'🌤️':'🌆')+'</span><div><b>ZARA briefing — '+(h<12?'suprabhat!':h<17?'dopahar ko update!':'good evening!')+'</b><small>tap: weather + news + rashifal + your day — spoken aloud</small></div><span class="go">▸</span>';
+      card.onclick=()=>AWD.briefing();
+      const hero=home.querySelector('.hero,.carousel,#hero,.hcard');
+      hero?home.insertBefore(card,hero.nextSibling):home.insertBefore(card,home.firstChild);
+    }catch(e){}
+  },
+
+  /* ================= RASIFAL (daily, cached per day) ================= */
+  RASHI:[['Mesh','मेष','Aries'],['Brish','वृष','Taurus'],['Mithun','मिथुन','Gemini'],['Karkat','कर्कट','Cancer'],['Singha','सिंह','Leo'],['Kanya','कन्या','Virgo'],['Tula','तुला','Libra'],['Brischik','वृश्चिक','Scorpio'],['Dhanu','धनु','Sagittarius'],['Makar','मकर','Capricorn'],['Kumbha','कुम्भ','Aquarius'],['Min','मीन','Pisces']],
+  async rasifal(sign){
+    const z=DB.zbrain;z.rashi=z.rashi||{};const key=this.today();
+    let day=z.rashi[key];
+    if(!day){
+      try{
+        const out=await ZB.llm([{role:'system',content:'Generate today\'s Nepali horoscope (rasifal) for all 12 rashis. Output EXACTLY 12 lines, one per rashi, format "RomanName: one short fun-luck line (romanized Nepali, 8-16 words, love/work/money/health vibes)". No extra text.'},{role:'user',content:'today'}],{maxTokens:900});
+        const lines=(out.content||'').split('\n').map(l=>l.trim()).filter(Boolean);
+        if(lines.length>=12)day=lines.slice(0,12);
+      }catch(e){}
+      if(!day)day=this.RASHI.map((r,i)=>r[0]+': '+this.pick(['aja luck ekdam side ma xa — bholi herum 😄','maya ma name rojim ramro aja ❤️','paisa ko kharcha ali kam gara aaja 🤑','health thik xa, momo khau halka','kaam ma recognition painxa aaja 👏','sadhai jasto adventure day — alik risk napola!','sathi sanga time bitau, mana halka hunxa','AJAI suru matra ho — himmat rakha 💪','chill day xa aaja, jhyappa naparos','surprise plan banna manxa aaja? ✨','family satta ramro — ghar jane plan banau','dherai sos karera thaha hunxa 😏']));
+      z.rashi[key]=day;z.rashi[key.slice(0,7)]=undefined;
+      try{saveDB();}catch(e){}
+    }
+    if(sign){const q=String(sign).toLowerCase();
+      const i=this.RASHI.findIndex(r=>r[0].toLowerCase()===q||r[1]===sign||r[2].toLowerCase()===q||r[0].toLowerCase().includes(q)||q.includes(r[0].toLowerCase()));
+      const line=i>=0?day[i]:null;
+      if(line)return {sign:this.RASHI[i>=0?i:0][0],nep:this.RASHI[i>=0?i:0][1],horoscope:line,all:false};}
+    return {date:key,signs:this.RASHI.map((r,i)=>({rashi:r[0],nepali:r[1],line:day[i]})),all:true};
+  },
+  openRasifal(){
+    this.rasifal().then(r=>{
+      this.sheet('✨ Aaja ko Rashifal',r.signs.map((s,i)=>'<div class="awdItem"><span class="em">'+['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][i]+'</span><div><b>'+s.rashi+' · '+s.nepali+'</b><small>'+esc(s.line)+'</small></div></div>').join(''));
+    }).catch(()=>{try{UI.toast('rashifal ajhai banaudai xa…','err');}catch(e){}});
+  },
+
+  /* ================= FM RADIO (radio-browser, real Nepali stations) ================= */
+  async radioList(){
+    const z=DB.zbrain;
+    try{
+      const r=await Promise.race([fetch('https://de1.api.radio-browser.info/json/stations/search?countrycode=NP&limit=40&hidebroken=true&order=votes&reverse=true').then(x=>x.json()),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]);
+      const st=(r||[]).filter(s=>s.url_resolved&&s.lastcheckok!==0).map(s=>({name:s.name.replace(/\s+/g,' ').trim(),url:s.url_resolved,tags:(s.tags||'').slice(0,40)}));
+      if(st.length){z.radioCache={t:Date.now(),st};try{saveDB();}catch(e){}return st;}
+    }catch(e){}
+    if(z.radioCache&&z.radioCache.st)return z.radioCache.st;
+    return [{name:'Radio Kantipur 96.1 (test)',url:'https://stream.zeno.fm/placeholder'},{name:'Ujyaalo 90 (test)',url:'https://stream.zeno.fm/placeholder2'}];
+  },
+  radioStop(){if(this.radioAudio){try{this.radioAudio.pause();}catch(e){}this.radioAudio=null;}
+    const b=document.querySelector('#awdRadioPlay i');if(b)b.remove();},
+  radioPlay(st){
+    this.radioStop();
+    const a=new Audio();a.src=st.url;a.crossOrigin='anonymous';this.radioAudio=a;
+    a.play().then(()=>{try{UI.toast('▶️ '+st.name);}catch(e){}}).catch(()=>{try{UI.toast('yo station aile offline xa — aru try garnus','err');}catch(e){}this.radioStop();});
+    const item=document.querySelector('.awdRadioPlaying');if(item){item.insertAdjacentHTML('afterbegin','<span class="awdEq"><i></i><i></i><i></i></span>');}
+    a.addEventListener('error',()=>{try{UI.toast('stream nai sakiyo — aru station hernus','err');}catch(e){}AWD.radioStop();});
+  },
+  async openRadio(){
+    const w=this.sheet('📻 Zride FM — Nepali radio','<p class="tiny muted" id="awdRadioStat">stations load huda…</p><div id="awdRadioList"></div>');
+    const list=await this.radioList();
+    const box=w.querySelector('#awdRadioList');
+    w.querySelector('#awdRadioStat').textContent=list.length+' stations · tap to play';
+    box.innerHTML=list.map((s,i)=>'<div class="awdItem" data-i="'+i+'"><span class="em">📻</span><div><b>'+esc(s.name.slice(0,38))+'</b><small>'+esc((s.tags||'nepali radio').split(',').slice(0,3).join(' · '))+'</small></div><span class="act" style="font-size:16px">▶️</span></div>').join('');
+    box.querySelectorAll('.awdItem').forEach(el=>el.onclick=()=>{
+      box.querySelectorAll('.awdItem').forEach(x=>{x.classList.remove('awdRadioPlaying');});
+      el.classList.add('awdRadioPlaying');AWD.radioPlay(list[+el.dataset.i]);});
+  },
+
+  /* ================= BOARDS: room / job / tutor khoj ================= */
+  BOARDS:{
+    room:{emoji:'🏠',title:'Room Khoj — flat/room for rent',seed:[
+      ['Baneshwor 1BHK sunny flat','Rs 18,000/mo · 2nd floor · water 24h · near Baneshwor chowk','Baneshwor'],
+      ['Thamel studio room','Rs 22,000/mo · furnished · wifi included · tourist area','Thamel'],
+      ['Patan 2 room + kitchen','Rs 15,000/mo · old house · quiet gaaule vibe','Patan'],
+      ['Kalanki 1 room','Rs 7,500/mo · simple · bus stop 2 min','Kalanki'],
+      ['Lalitpur 1BHK new building','Rs 20,000/mo · parking · near square','Lalitpur']],
+      posts:[]},
+    job:{emoji:'💼',title:'Job Khoj — kaam + gigs',seed:[
+      ['Delivery rider (evening)','Zride Eats · Rs 900-1400/shift · bike license chahiyo · KTM','Kathmandu'],
+      ['Coffee barista','Cafe in Thamel · full time · experience bonus · friendly team','Thamel'],
+      ['Math tutor class 8-10','home tuition · Rs 800/visit · 3 days/week','Baneshwor'],
+      ['Weekend event staff','concert + fairs · Rs 1500/day · energetic hunu paryo','Bhrikutimandap'],
+      ['Junior graphic designer','hybrid · Rs 25-35k · Figma + Canva aauxa hunxa','Putalisadak']],
+      posts:[]},
+    tutor:{emoji:'📚',title:'Tutor Khoj — tuition sathi',seed:[
+      ['Ramesh sir — Math + Science','class 6-10 · 10 yrs experience · Baneshwor · Rs 600/visit','Baneshwor'],
+      ['Sunita miss — English speaking','IELTS basics + spoken · group class · Putalisadak','Putalisadak'],
+      ['Bibek dai — Physics','class 11-12 · concept-first · Lalitpur','Lalitpur'],
+      ['Anisha didi — kids all subject','class 1-5 · patient + fun · Chabahil','Chabahil']],
+      posts:[]}
+  },
+  board(kind){
+    const B=this.BOARDS[kind];if(!B)return 'unknown board';
+    const z=DB.zbrain;z.boards=z.boards||{};z.boards[kind]=z.boards[kind]||[];
+    const mine=z.boards[kind];
+    const all=[...mine.map(x=>({t:x.t,d:x.d,a:x.a,mine:true})),...B.seed.map(s=>({t:s[0],d:s[1],a:s[2]}))];
+    this.sheet(B.emoji+' '+B.title,
+      all.map(x=>'<div class="awdItem"><span class="em">'+B.emoji+'</span><div><b>'+esc(x.t)+(x.mine?' <span class="awdTag on" style="margin:0 0 0 4px">yours</span>':'')+'</b><small>'+esc(x.d)+'</small></div></div>').join('')
+      +'<button class="zaraBtn" style="width:100%;margin-top:6px" id="awdPostBtn">＋ post your own (free)</button>',
+      w=>{w.querySelector('#awdPostBtn').onclick=()=>{
+        try{DIALOGS.generic('Post to '+B.title,'<div class="field"><input id="awdPt" placeholder="title (e.g. 1 room available, Balaju)"></div><div class="field"><input id="awdPd" placeholder="detail + price"></div><div class="field"><input id="awdPa" placeholder="area"></div>',
+          ()=>{const t=w2=>{try{const t=$('#awdPt').value.trim();if(!t)return UI.toast('title chahiyo','err');
+            mine.unshift({t:t.slice(0,60),d:($('#awdPd').value||'').slice(0,140),a:($('#awdPa').value||'').slice(0,30)});saveDB();AWD.board(kind);try{UI.toast('posted! 🎉');}catch(e){}}catch(e){}};t();});
+        }catch(e){try{UI.toast('post UI nai sakiyo — feri try garnus','err');}catch(e2){}}
+      };});
+    return all.length+' listings — board opened';
+  },
+
+  /* ================= BLOOD donors ================= */
+  BLOOD:{emoji:'🩸',seed:[
+    ['Rajan K.','O+','Chabahil','9851xxxx01'],['Sunita M.','A+','Patan','9841xxxx02'],['Deepak B.','B+','Baneshwor','9860xxxx03'],
+    ['Priya S.','AB+','Thamel','9812xxxx04'],['Kiran T.','O-','Kalanki','9851xxxx05'],['Anjali R.','A-','Lalitpur','9849xxxx06'],
+    ['Bibek D.','B-','Chabahil','9803xxxx07'],['Nisha K.','AB-','Baneshwor','9818xxxx08'],['Saugat P.','O+','Patan','9847xxxx09'],
+    ['Maya G.','A+','Bhaktapur','9861xxxx10']]},
+  blood(kind,arg){
+    const z=DB.zbrain;z.blood=z.blood||{donors:[]};
+    const key=String(kind||'').toLowerCase();
+    if(/regist|ma pani|add/.test(key)){
+      const b=String(arg&&arg.blood||arg||'').toUpperCase().trim();
+      if(!/^(A|B|AB|O)[+-]$/.test(b))return 'blood group format: A+, B+, AB+, O+…';
+      z.blood.me={blood:b,area:arg&&arg.area||'KTM',t:Date.now()};
+      if(!z.blood.donors.some(d=>d.me)){z.blood.donors.unshift({n:(DB.name||'You'),g:b,a:arg&&arg.area||'KTM',p:'you',me:true});}
+      saveDB();return 'dhanyabad hero! 🩸 '+b+' donor list ma halxu — kunai dina bachauna parne bela yeta bhannus.';
+    }
+    const g=(arg&&arg.blood)||arg||null;
+    const list=z.blood.donors.concat(this.BLOOD.seed.map(s=>({n:s[0],g:s[1],a:s[2],p:s[3]})));
+    const hits=g?list.filter(d=>d.g===String(g).toUpperCase()):list;
+    this.sheet('🩸 Blood donors near you',
+      '<div style="margin-bottom:10px">'+['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(x=>'<span class="awdTag'+(g&&String(g).toUpperCase()===x?' on':'')+'" data-g="'+x+'">'+x+'</span>').join('')+'</div>'
+      +hits.map(d=>'<div class="awdItem"><span class="em">🩸</span><div><b>'+esc(d.n)+' · '+esc(d.g)+'</b><small>'+esc(d.a)+' · call: '+esc(d.p)+'</small></div></div>').join('')
+      +'<p class="tiny muted">tap a group to filter · emergency ma SOS button ni cha (home → safety)</p>'
+      +'<button class="zaraBtn" style="width:100%;margin-top:8px" id="awdBreg">＋ register as donor (hero bannu)</button>',
+      w=>{w.querySelectorAll('.awdTag').forEach(t=>t.onclick=()=>AWD.blood('search',t.dataset.g));
+          w.querySelector('#awdBreg').onclick=()=>{try{DIALOGS.generic('Register as blood donor','<div class="field"><input id="awdBg" placeholder="blood group (e.g. O+)"></div><div class="field"><input id="awdBa" placeholder="area"></div>',()=>{const b=$('#awdBg').value.trim();const a=$('#awdBa').value.trim()||'KTM';const r=AWD.blood('register',{blood:b,area:a});try{UI.toast('🩸 registered!');}catch(e){}setTimeout(()=>AWD.blood('search',b),300);});}catch(e){}};});
+    return hits.length?hits.slice(0,8).map(d=>d.n+' ('+d.g+', '+d.a+')').join(' · '):'no donors for that group yet';
+  },
+
+  /* ================= QUIZ (Nepal GK) ================= */
+  quizState:null,
+  QBANK:[['Nepal ko capital?',['Kathmandu','Pokhara','Biratnagar','Lalitpur'],0],
+    ['Sagarmatha ko aru naam ke ho?',['Mount Everest','K2','Annapurna','Dhaulagiri'],0],
+    ['Nepal ko national flower?',['Laliguras','Sunflower','Lotus','Marigold'],0],
+    ['Nepal ko sabai bhanda lamba kinal?',['Koshi','Karnali','Gandaki','Bagmati'],0],
+    ['Nepali currency ko naam?',['Rupee','Taka','Dollar','Paisa'],0],
+    ['Lumbin kasko janma sthan ho?',['Gautam Buddha','Prithvi Narayan Shah','Bhrikuti','Arniko'],0],
+    ['Nepal ko national game?',['Volleyball','Football','Cricket','Dandi Biyo'],0],
+    ['Kathmandu ko famous "Monkey Temple"?',['Swayambhunath','Boudhanath','Pashupatinath','Patan Durbar'],0],
+    ['Nepal ma kati jilla chan (2081)?',['77','75','70','14'],0],
+    ['Momo ko origin kahan bata aayo?',['Tibet/China','Italy','India','Japan'],0]],
+  async openQuiz(){
+    this.quizState={i:0,score:0,q:null};
+    let qs=null;
+    try{
+      const out=await ZB.llm([{role:'system',content:'Generate 10 multiple-choice general-knowledge questions about Nepal (history, geography, culture, food, festivals, sports). Output ONLY JSON: [{"q":"question","o":["a","b","c","d"],"a":0-index}] — a is the index of the correct option. Mix easy and tricky.'},{role:'user',content:'10 questions'}],{maxTokens:1500});
+      const m=(out.content||'').match(/\[[\s\S]*\]/);if(m)qs=JSON.parse(m[0]);
+      if(qs&&qs.length>=6)qs=qs.slice(0,10);
+    }catch(e){}
+    if(!qs)qs=this.QBANK.map(q=>({q:q[0],o:q[1],a:q[2]}));
+    this.quizState.qs=qs;this._quizQ();
+  },
+  _quizQ(){
+    const st=this.quizState;if(!st)return;
+    if(st.i>=st.qs.length){this.sheet('🏆 Quiz complete', '<div style="text-align:center;padding:14px 0"><div style="font-size:52px">'+(st.score>=7?'🥇':st.score>=4?'🥈':'🥉')+'</div><b style="font-size:20px">'+st.score+' / '+st.qs.length+'</b><p class="muted" style="margin-top:6px">'+(st.score>=7?'ekdam Nepal-expert xau! 😎':'ramrai try — aru round ma ramro auxa 💪')+'</p></div><button class="zaraBtn" style="width:100%" id="awdqAgain">↻ aru 10 questions</button>',w=>w.querySelector('#awdqAgain').onclick=()=>AWD.openQuiz());return;}
+    const q=st.qs[st.i];
+    this.sheet('🧠 Nepal Quiz — Q'+(st.i+1)+'/'+st.qs.length+' · score '+st.score,
+      '<div style="font-size:15px;font-weight:800;margin-bottom:12px;line-height:1.5">'+esc(q.q)+'</div>'
+      +q.o.map((o,i)=>'<button class="awdQuizOpt" data-i="'+i+'">'+esc(o)+'</button>').join(''),
+      w=>{w.querySelectorAll('.awdQuizOpt').forEach(b=>b.onclick=()=>{
+        const pick=+b.dataset.i,ok=pick===q.a;
+        w.querySelectorAll('.awdQuizOpt').forEach((x,i)=>{x.disabled=true;if(i===q.a)x.classList.add('ok');});
+        if(ok){b.classList.add('ok');st.score++;}else b.classList.add('no');
+        st.i++;setTimeout(()=>AWD._quizQ(),900);});});
+  },
+
+  /* ================= habits ================= */
+  habits(arg){
+    const z=DB.zbrain;z.habits=z.habits||[];
+    if(arg&&arg.name){const n=String(arg.name).trim().slice(0,30);const today=this.today();
+      let h=z.habits.find(x=>x.n.toLowerCase()===n.toLowerCase());
+      if(!h){h={n,d:[]};z.habits.push(h);}
+      if(!h.d.includes(today))h.d.push(today);
+      saveDB();return 'habit "'+n+'" — day '+h.d.length+' marked ✅';}
+    const today=this.today();
+    this.sheet('🔥 Habits — 21 din ko challenge',
+      z.habits.map(h=>{const on=h.d.includes(today);
+        return '<div class="awdHab"><span class="dot'+(on?' on':'')+'" data-n="'+esc(h.n)+'">'+(on?'🔥':'○')+'</span><div><b>'+esc(h.n)+'</b><small>'+h.d.length+' din marked · '+(on?'aja done!':'aja ali baki…')+'</small></div><span class="streak">'+h.d.length+'🔥</span></div>';}).join('')
+      +(z.habits.length?'':'<p class="tiny muted center" style="margin:8px 0">kuno habit xaina — "momo khaina band garnu" ki "bujhni 10 page" jasto rakhnu 😄</p>')
+      +'<div style="display:flex;gap:8px;margin-top:8px"><input id="awdHabIn" placeholder="new habit…" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text)"><button class="zaraBtn" id="awdHabAdd">＋</button></div>',
+      w=>{w.querySelectorAll('.awdHab .dot').forEach(d=>d.onclick=()=>{const h=z.habits.find(x=>x.n===d.dataset.n);if(h){const i=h.d.indexOf(today);i>=0?h.d.splice(i,1):h.d.push(today);saveDB();AWD.habits();}});
+          w.querySelector('#awdHabAdd').onclick=()=>{const v=w.querySelector('#awdHabIn').value.trim();if(!v)return;if(!z.habits.find(x=>x.n.toLowerCase()===v.toLowerCase())){z.habits.push({n:v.slice(0,30),d:[]});saveDB();}AWD.habits();};});
+    return z.habits.length?z.habits.map(h=>h.n+' ('+h.d.length+'d)').join(', '):'no habits yet';
+  },
+
+  /* ================= misc calculators ================= */
+  splitBill(total,people,tip){
+    const t=Math.max(0,+total||0),n=Math.max(1,+people||2);
+    const per=t/n;return {total:t,people:n,perHead:+per.toFixed(2),perHeadWords:'Rs '+per.toFixed(2)+' per person'+(tip?' (tip alag herera)':'')};
+  },
+  NEPUNITS:{ropani:508.72,aana:31.80,dhur:3.18,paisa:0.796,mana:0.57347,pathi:2.2939,
+    convert(v,u,to){
+      const key=String(u||'').toLowerCase().replace(/\s+/g,'');
+      const base={'ropani':508.72,'aana':31.8,'paisa-area':0.796,'dhur':3.18,'mana':0.57347,'pathi':2.2939,'sqm':1,'sqft':0.092903,'liter':1};
+      const std=key.replace('squaremeter','sqm').replace('sq.metre','sqm');
+      const map={ropani:'ropani',aana:'aana',dhur:'dhur',paisa:'paisa-area',mana:'mana',pathi:'pathi',sqm:'sqm',sqmeter:'sqm',sqft:'sqft',liter:'liter',l:'liter'};
+      const u1=map[std]||std;const b=base[u1];
+      if(!b)return null;
+      const m2=(+v||0)*b;
+      return {input:v+' '+u1,sqm:+m2.toFixed(2),ropani:+(m2/508.72).toFixed(3),aana:+(m2/31.8).toFixed(2),dhur:+(m2/3.18).toFixed(2)};
+    }},
+  genPass(len){
+    const n=Math.min(32,Math.max(6,+len||14));const cs='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%&*?';
+    let s='';const arr=new Uint32Array(n);(window.crypto||{getRandomValues:x=>x}).getRandomValues(arr);
+    for(let i=0;i<n;i++)s+=cs[arr[i]%cs.length];return s;
+  },
+
+  /* ================= register everything ================= */
+  registerTools(){
+    const T=ZB,R=this;
+    T.reg('zara.briefing','ZARA\'s daily briefing: weather + BS date/festival + a news flash + reminders + a joke, spoken aloud. Also on the home card.',{},
+      async a=>R.briefing(a&&a.silent===false?false:undefined));
+    T.reg('rasifal.today','Today\'s Nepali horoscope — all 12 rashis, or one rashi by name (Mesh, Brish, Mithun…).',{sign:{type:'string',description:'rashi name (optional)'}},async a=>R.rasifal(a&&a.sign));
+    T.reg('fm.radio','Nepali FM radio stations — real live streams, playable inside the app. action: play|stop|list (default: open the player).',{action:{type:'string'},station:{type:'string'}},async a=>{
+      const act=String(a.action||'').toLowerCase();
+      if(act==='stop'){R.radioStop();return 'radio stopped';}
+      if(act==='play'){const st=await R.radioList();const hit=a.station?st.find(s=>s.name.toLowerCase().includes(String(a.station).toLowerCase())):st[0];
+        if(!hit)return 'no station matching '+(a.station||'');R.openRadio();setTimeout(()=>R.radioPlay(hit),400);return 'playing '+hit.name;}
+      R.openRadio();return 'radio player opened — pick a station';});
+    T.reg('blood.donor','Blood donor network: search donors by group (A+, O-…) or register the user as a donor. Opens the donor list UI.',{action:{type:'string',description:'search or register'},blood:{type:'string',description:'blood group e.g. O+'},area:{type:'string'}},a=>R.blood(a.action||'search',a));
+    T.reg('room.khoj','Rooms/flats for rent in Kathmandu — listings + the user can post their own. Opens the board UI.',{},()=>R.board('room'));
+    T.reg('job.khoj','Jobs and gigs around Kathmandu — listings + the user can post. Opens the board UI.',{},()=>R.board('job'));
+    T.reg('tutor.khoj','Tutors and tuition classes — listings + the user can post. Opens the board UI.',{},()=>R.board('tutor'));
+    T.reg('habit.track','Habits with a streak: mark today done (or create the habit by name).',{name:{type:'string',description:'habit name e.g. "reading 10 pages"'},done:{type:'boolean'}},a=>R.habits(a));
+    T.reg('quiz.nepal','Play the Nepal general-knowledge quiz (10 questions, score at the end). Opens the quiz UI.',{},()=>{R.openQuiz();return 'quiz started — 10 questions';});
+    T.reg('joke.random','A fresh Nepali joke — on-device bank + AI when online.',{},async()=>{
+      try{return await ZB.ask('Tell ONE very short funny Nepali joke (romanized Nepali, texting style, 1-2 lines). No explanation before or after.','You are ZARA, funny Kathmandu girl.')}catch(e){return R.pick(ZB.lite.jokes.ro);}});
+    T.reg('shayari.generate','Generate a short romantic Nepali shayari (love, missing someone, rain…).',{topic:{type:'string'}},async a=>{
+      try{return await ZB.ask('Write ONE short Nepali shayari about '+(a.topic||'love')+' — 2-4 lines, romanized Nepali, texting style, no title.','You are ZARA, secretly a shayari queen.')}catch(e){return R.pick(ZB.lite.shayari.ro);}});
+    T.reg('love.pickup','A cute pickup line / compliment to send a crush — Nepali masala, never creepy.',{},async()=>{
+      try{return await ZB.ask('Give ONE short sweet pickup line a Kathmandu guy/girl could actually send (romanized Nepali, playful, not creepy).','You are ZARA.')}catch(e){return R.pick(['Timro muskan dekhi aaja momo 3 wata badhi khae 😅','Tmi mero wifi signal jastai — jata pani strong 😂','KTM ko traffic nai ramro lagxa jaba tmro saath ma stuck hune bhaixa 🚗']);}});
+    T.reg('name.meaning','What does a name mean? ZARA analyzes it (fun + a bit deep).',{name:{type:'string',req:true}},async a=>ZB.ask('What does the name "'+String(a.name).slice(0,40)+'" mean? 2 short lines: the meaning/vibe, then one funny ZARA-style comment about people with this name.','You are ZARA, funny but warm.'));
+    T.reg('dream.meaning','What did that dream mean? Nepali belief style + a little science.',{dream:{type:'string',req:true}},async a=>ZB.ask('The user dreamt: "'+String(a.dream).slice(0,400)+'". In 2-3 short lines: the traditional Nepali meaning, then a light funny ZARA comment.','You are ZARA. Nepali belief + humor.'));
+    T.reg('tarot.read','A fun 3-card tarot draw (past/present/future) about a question.',{question:{type:'string'}},async a=>ZB.ask('3-card tarot draw for: "'+String(a.question||'mero din kasto hunxa?').slice(0,200)+'". Name 3 real tarot cards, 1 line each, then a 1-line summary. Romanized Nepali, fun tone.','You are ZARA, tarot reader of Kathmandu.'));
+    T.reg('lucky.today','Your lucky number, color and time for today (fun, rashi-based).',{},async()=>{
+      const n=1+Math.floor(Math.random()*9);const colors=['red','white','yellow','green','blue','pink'];
+      try{return await ZB.ask('Today\'s lucky pick for the user: number '+n+', color '+R.pick(colors)+'. 2 short fun lines (one luck line, one warning line 😄). Romanized Nepali.','You are ZARA.');}catch(e){return 'aja ko lucky: number '+n+', color '+R.pick(colors)+' — paisa udau bhane ghar aayera moj garu 😎';}});
+    T.reg('dare.party','Truth or dare party pack: get one spicy-but-clean prompt (truth or dare).',{kind:{type:'string',description:'truth or dare'}},async a=>{
+      const kind=/truth/i.test(a.kind||'')?'truth':/dare/i.test(a.kind||'')?'dare':R.pick(['truth','dare']);
+      try{return await ZB.ask('Give ONE "truth or dare" prompt — kind: '+kind+'. Keep it fun, spicy but clean, short. Romanized Nepali.','You are ZARA, party host.');}catch(e){return kind==='truth'?R.pick(['sabai bhanda embarrassing momo moment bhan!','last kis ko gareko — honest bhannus 😏']):R.pick(['10 second dherai nai lamo momo eating race — video record garnus 🥟','balcony ma umaera "JA NEPAL!" bhanna — sorry neighbours 😂']);}});
+    T.reg('gold.rate','Today\'s gold/silver rate in Nepal (tola) — honest: checked live when online, else says so.',{},async()=>{
+      const a=await ZB.webAnswer('gold price Nepal today tola');
+      if(a.answer)return {live:a.answer.slice(0,200),note:'rate sadhai jeweller ma confirm garnus'};
+      return 'rate online lina mildaina aile — najik ko juwari pasal ma sodhnus (Sunapati tolai ma Rs 1.35 lakh+ ko bela pani chha 😅)';});
+    T.reg('cricket.live','Live cricket scores — Nepal + big matches (honest live answer when online).',{team:{type:'string'}},async a=>{
+      const q=a.team?('cricket score '+a.team+' today'):('Nepal cricket live score today');
+      const r=await ZB.webAnswer(q);
+      if(r.answer)return r.answer.slice(0,250);
+      try{return await ZB.ask('No live data. In 1 fun line (romanized Nepali): say the score service is sleeping and ask which match they follow (Nepal T20? IPL?).','You are ZARA.');}catch(e){return 'score board aile sunyo re 😅 — kun match herna manxa bhannus';}});
+    T.reg('split.bill','Split a bill between friends: total ÷ people, per-head amount.',{total:{type:'number',req:true},people:{type:'number',req:true},tip:{type:'number'}},a=>R.splitBill(a.total,a.people,a.tip));
+    T.reg('convert.nepali','Convert Nepali land/kitchen units: ropani/aana/dhur/paisa ↔ sqm/sqft; mana/pathi ↔ liter.',{value:{type:'number',req:true},unit:{type:'string',req:true,description:'ropani, aana, dhur, paisa, mana, pathi, sqm, sqft'}},
+      a=>{const r=R.NEPUNITS.convert(a.value,a.unit);return r||'unknown unit — use ropani/aana/dhur/paisa/mana/pathi/sqm/sqft';});
+    T.reg('password.gen','Generate a strong random password (length 6–32, default 14).',{length:{type:'number'}},a=>({password:R.genPass(a.length)}));
+    T.reg('notes.summarize','Summarize all saved notes into 3 bullet points (AI).',{},async()=>{
+      const notes=(DB.zbrain&&DB.zbrain.notes||[]).slice(0,20).map(n=>n.x).join('\n');
+      if(!notes)return 'no notes yet — notes.save le suru garnus';
+      try{return await ZB.ask('Summarize these notes in 3 short lines:\n'+notes.slice(0,2000),'You are ZARA.');}catch(e){return 'GLM busy xa — notes jasto nai sano ra achhelo xan 😅';}});
+    T.reg('alarm.zara','ZARA voice alarm: she speaks a wake-up line at a time (HH:MM, today). App khula rakhnu parcha.',{time:{type:'string',req:true,description:'HH:MM 24h'},label:{type:'string'}},
+      a=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(a.time||'').trim());if(!m)return 'time HH:MM format ma dinus (e.g. 06:30)';
+        const now=new Date();const at=new Date(now);at.setHours(+m[1],+m[2],0,0);if(at<=now)at.setDate(at.getDate()+1);
+        const ms=at-now;const label=String(a.label||'utha! sundar din suru bhayo ☀️').slice(0,120);
+        setTimeout(()=>{try{ZARA.fs(true);}catch(e){}ZARA.speak(label+' — uthna napayea momo cold hune wala xa! 🥟');try{UI.toast('⏰ ZARA alarm: '+label);}catch(e){}},ms);
+        const hh=Math.floor(ms/3600000),mm2=Math.round((ms%3600000)/60000);
+        return 'ZARA alarm set: '+m[1]+':'+m[2]+' (in '+(hh?hh+'h ':'')+mm2+'m) — she will speak "'+label+'"';});
+    T.reg('ice.card','ICE emergency card: blood type, allergies, emergency contact — shown on the SOS screen. action: set or show.',{action:{type:'string'},blood:{type:'string'},allergies:{type:'string'},contact:{type:'string'}},
+      a=>{const z=DB.zbrain;z.ice=z.ice||{};
+        if(/show/.test(a.action||'')){this.sheet('🆘 ICE card',z.ice.blood?'<div class="awdItem"><span class="em">🩸</span><div><b>Blood: '+esc(z.ice.blood)+'</b><small>Allergies: '+esc(z.ice.allergies||'none noted')+' · Contact: '+esc(z.ice.contact||'—')+'</small></div></div>':'<p class="muted center">ICE card khali xa — blood, allergies, emergency contact rakhnus</p><button class="zaraBtn" style="width:100%" id="awdice">＋ fill ICE card</button>',w=>{const b=w.querySelector('#awdice');if(b)b.onclick=()=>DIALOGS.generic('ICE card','<div class="field"><input id="awdIb" placeholder="blood group"></div><div class="field"><input id="awdIa" placeholder="allergies"></div><div class="field"><input id="awdIc" placeholder="emergency contact"></div>',()=>{z.ice={blood:$('#awdIb').value.trim(),allergies:$('#awdIa').value.trim(),contact:$('#awdIc').value.trim()};saveDB();try{UI.toast('ICE card saved 🆘');}catch(e){}});});return z.ice.blood?z.ice:'empty';}
+        z.ice={blood:String(a.blood||z.ice.blood||'').toUpperCase().slice(0,5),allergies:String(a.allergies||z.ice.allergies||'').slice(0,80),contact:String(a.contact||z.ice.contact||'').slice(0,80)};saveDB();
+        return 'ICE card saved: blood '+z.ice.blood+', allergies '+(z.ice.allergies||'—')+', contact '+(z.ice.contact||'—');});
+  },
+
+  init(){
+    this.registerTools();
+    this.mountHomeCard();
+    /* ZB.go knows the new screens */
+    try{const _go=ZB.go.bind(ZB);ZB.go=t=>{
+      const extra={briefing:()=>{this.briefing();return true;},radio:()=>{this.openRadio();return true;},rasifal:()=>{this.openRasifal();return true;},quiz:()=>{this.openQuiz();return true;},habits:()=>{this.habits();return true;},blood:()=>{this.blood('search');return true;},room:()=>{this.board('room');return true;},jobs:()=>{this.board('job');return true;},tutor:()=>{this.board('tutor');return true;}};
+      const k=String(t||'').trim().toLowerCase();
+      if(extra[k])return extra[k]()?'opened '+k:'';
+      return _go(t);};}catch(e){}
+    /* terminal command */
+    const _te=ZB.term.exec.bind(ZB.term);
+    ZB.term.exec=async function(cmd,echo){
+      const sp=String(cmd||'').indexOf(' ');const c=(sp<0?cmd:cmd.slice(0,sp)).toLowerCase();const arg=sp<0?'':cmd.slice(sp+1).trim();
+      if(c==='briefing')return AWD.briefing(false);
+      if(c==='rasifal')return AWD.openRasifal()||'rashifal opening';
+      if(c==='radio')return AWD.openRadio()||'radio opening';
+      if(c==='quiz')return AWD.openQuiz()||'quiz starting';
+      return _te(cmd,echo);};
+  }
+};
+/* boot after ZARA live */
+const _boot79=Boot.init;
+Boot.init=async function(){await _boot79();try{AWD.init();}catch(e){console.warn('awaaz',e);}};
+</script>
