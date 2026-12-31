@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void tts(String text) { speakNative(text); }
         @JavascriptInterface
-        public String version() { return "6.0.0"; }
+        public String version() { return "6.1.0"; }
     }
 
     private void js(final String code) {
@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         // OSM/Nominatim usage policy requires apps to identify themselves with a
         // descriptive User-Agent; the stock WebView UA is 403-blocked (osm.wiki/Blocked).
-        s.setUserAgentString("Zride/6.0 (Android " + Build.VERSION.RELEASE
+        s.setUserAgentString("Zride/6.1 (Android " + Build.VERSION.RELEASE
                 + "; Mobile; contact: zride@example.org)");
 
         webView.addJavascriptInterface(new Bridge(), "ZAndroid");

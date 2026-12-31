@@ -102,7 +102,7 @@ ZB.ui={
   open(){this.render();UI.show('scr-brain');return 'brain console opened';},
   status(){
     const d=$('zbDot');if(d)d.classList.toggle('off',!ZB.cfg.online);
-    const m=$('zbModel');if(m)m.textContent=(ZB.cfg.online?'🧠':'🧠 offline')+' '+(ZB.lastModel||'glm-4.7-flash → 4.5-flash');
+    const m=$('zbModel');if(m)m.textContent=(ZB.cfg.online?'🧠 v'+(typeof ZBP!=='undefined'?ZBP.ver:ZB.ver):'🧠 offline')+' · '+(ZB.lastModel||'glm-4.7-flash → 4.5-flash');
     const t=$('zbTools');if(t)t.textContent='tools: '+ZB.count();
     const s=$('zbState');if(s)s.textContent=ZB.busy?'working…':'idle';
   },
@@ -186,7 +186,7 @@ ZB.ui={
     const hero=document.querySelector('.sxhero .sxbtns');
     if(hero&&!$('sxApkHero'))hero.insertAdjacentHTML('beforeend','<a class="sxbtn g" id="sxApkHero" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center;gap:8px">'+(inApk?'✓ Installed (APK)':'⬇ Download Android APK')+'</a>');
     const heroEl=document.querySelector('.sxhero');
-    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.0 "Z-Brain"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
+    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.1 "Z-Brain Toolbox"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
       +(inApk?'<span style="color:#9fe08f;font-weight:800">✓ you are using it</span>':'<a href="Zride.apk" download="Zride.apk">⬇ Download APK · free</a>')+'</div>');
     const foot=$('sxFootOpen')&&$('sxFootOpen').parentElement;
     if(foot&&!$('sxApkFoot'))foot.insertAdjacentHTML('beforeend',inApk?'<span class="sxbtn g" style="opacity:.8;cursor:default">✓ APK installed</span>':'<a class="sxbtn g" id="sxApkFoot" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center">⬇ Get the Android app</a>');

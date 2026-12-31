@@ -1,0 +1,208 @@
+<!-- ===== PART 75 — v6.1.0 Z-BRAIN TOOLBOX: 48 more capabilities the brain can use (all free, no keys).
+      Nepal & city: AQI, earthquakes, places (Nominatim), routes (OSRM), Nepali units, emergency numbers
+      Money & news: FX rates, crypto, Nepali RSS headlines (via /api/brain/fetch proxy), Hacker News, GitHub
+      Knowledge & fun: Wikipedia summary, NASA picture of the day, jokes, advice, dog photos, lyrics, dice/coin
+      AI: free image generation (pollinations) · Device: camera eyes, QR scan/make, files, calendar .ics, share,
+      clipboard, notifications, timer/pomodoro, location tracking, device info, fullscreen, wake lock
+      Utilities: text tools, passwords/SHA-256/UUID, wallet & notes export · Automations: recurring brain tasks ===== -->
+<style>
+.zbimg{max-width:100%;border-radius:14px;display:block;margin:6px 0;box-shadow:0 8px 24px -14px rgba(0,0,0,.6)}
+.zbgroup{font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);width:100%;margin:10px 0 4px}
+.zbgroup:first-child{margin-top:0}
+</style>
+<script>
+/* ================= Z-BRAIN TOOLBOX ================= */
+const ZBP={
+  ver:'6.1.0',timer:null,track:null,wake:null,
+  R:{KTM:{lat:27.7172,lng:85.3240}, PROXY:'https://zride.pages.dev/api/brain/'},
+  lim(p,ms,ret){return Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms||6000))]).catch(e=>ret!==undefined?ret:('unavailable: '+((e&&e.message)||e)));},
+  hj(a){ /* haversine km between {lat,lng} a and b */
+    const R=6371,d=x=>x*Math.PI/180,dLa=d(b.lat-a.lat),dLo=d(b.lng-a.lng);
+    const h=Math.sin(dLa/2)**2+Math.cos(d(a.lat))*Math.cos(d(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));},
+  async j(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();},
+  async txt(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);return r.text();},
+  dl(name,content,mime){try{const b=content instanceof Blob?content:new Blob([content],{type:mime||'text/plain'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return 'downloaded '+name;}catch(e){return 'download failed: '+e.message;}},
+  ago(t){const s=(Date.now()-t)/1000;if(s<60)return Math.round(s)+'s ago';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' days ago';},
+  showImage(url,caption){try{const el=document.querySelector('#zbSeen');if(el)el.innerHTML=(caption?'<div class="zbst tool">'+esc(caption)+'</div>':'')+'<img class="zbimg" src="'+esc(url)+'" alt="">';}catch(e){}},
+  notify(title,body){try{if('Notification' in window&&Notification.permission==='granted'){new Notification(title,{body:String(body||'').slice(0,200)});return 'notification sent';}
+      if('Notification' in window&&Notification.permission!=='denied'){Notification.requestPermission();return 'notification permission requested — will pop next time';}}catch(e){}
+    UI.toast(title+(body?' — '+String(body).slice(0,80):''),'ok');return 'shown as toast (notifications not available)';},
+  async camera(){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.style.cssText='position:fixed;width:2px;height:2px;opacity:0;z-index:-1';document.body.appendChild(v);
+    const st=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:960}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('camera permission not granted within 12 s')),12000))]);v.srcObject=st;await v.play();await new Promise(r=>setTimeout(r,1200));
+    const cv=document.createElement('canvas');cv.width=v.videoWidth||960;cv.height=v.videoHeight||720;cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);st.getTracks().forEach(t=>t.stop());v.remove();return cv;},
+  async rss(url){const t=await this.txt(this.R.PROXY+'fetch?url='+encodeURIComponent(url));const doc=new DOMParser().parseFromString(t,'text/xml');
+    const items=[...doc.querySelectorAll('item')];if(!items.length)throw new Error('no items in feed');
+    return items.map(i=>({title:(i.querySelector('title')||{}).textContent||'',link:(i.querySelector('link')||{}).textContent||'',date:(i.querySelector('pubDate')||{}).textContent||''}));},
+  ics(dt){ /* "YYYY-MM-DD HH:MM" → YYYYMMDDTHHMMSS (floating local) */ const m=String(dt).trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);return m?m[1]+m[2]+m[3]+'T'+(m[4]||'09')+(m[5]||'00')+'00':null;},
+
+  /* ---------- automations: the brain runs a goal every N minutes ---------- */
+  auto:{
+    list(){const z=DB.zbrain;z.automations=z.automations||[];return z.automations;},
+    add(min,goal){const L=this.list();if(L.length>=10)return 'automation limit reached (10) — remove one first';
+      const a={id:uid(),every:min,goal:goal.slice(0,300),next:Date.now()+min*60000,runs:0,last:null};L.push(a);saveDB();return a;},
+    remove(id){const L=this.list();const n=L.length;DB.zbrain.automations=L.filter(a=>a.id!==id);saveDB();return DB.zbrain.automations.length<n?'removed':'not found';},
+    tick(){try{const L=this.list();if(!L.length)return;const now=Date.now();
+      for(const a of L){if(a.next>now)continue;a.next=now+a.every*60000;
+        if(!ZB.cfg.online||ZB.busy){a.next=now+60000;continue;}
+        ZB.run(a.goal).then(r=>{a.runs++;a.last=r.ok?String(r.final).slice(0,200):('failed: '+(r.err||''));saveDB();
+          if(r.ok){try{UI.toast('🤖 '+a.goal.slice(0,36)+' → '+String(r.final).slice(0,90),'ok');}catch(e){}try{if(DB.zbrain.speakAuto)ZB.say(String(r.final).slice(0,220));}catch(e){}}
+        }).catch(()=>{});break; /* one automation per minute at most */}
+    }catch(e){}}
+  },
+
+  register(){
+    const T=ZB,R=this,RK=this.R;
+    /* ============ NEPAL & CITY ============ */
+    T.reg('air.quality','Live air quality (PM2.5, PM10, US AQI) for Kathmandu or any city, with a plain-language health advice.',{city:{type:'string'}},async a=>{
+      let lat=RK.KTM.lat,lon=RK.KTM.lng,name='Kathmandu';
+      try{if(a.city&&!/kathmandu|ktm/i.test(a.city)){const g=await R.j('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(a.city)+'&count=1');if(g.results&&g.results[0]){lat=g.results[0].latitude;lon=g.results[0].longitude;name=g.results[0].name;}}}catch(e){}
+      try{const r=await R.j('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+lat+'&longitude='+lon+'&current=pm2_5,pm10,us_aqi,ozone,nitrogen_dioxide&timezone=auto');const c=r.current;
+        const aqi=c.us_aqi,advice=aqi<=50?'Good — enjoy outdoor activities':aqi<=100?'Moderate — sensitive people take care':aqi<=150?'Unhealthy for sensitive groups — wear a mask outside':'Unhealthy — wear a mask (N95), avoid long outdoor exercise';
+        return {city:name,aqi,pm25:c.pm2_5,pm10:c.pm10,no2:c.nitrogen_dioxide,ozone:c.ozone,advice};}catch(e){return 'air quality service unavailable (offline or daily limit) — '+e.message;}});
+    T.reg('quakes.nearby','Recent earthquakes in/near Nepal (USGS): magnitude, place, time, distance from Kathmandu.',{days:{type:'integer'},min_magnitude:{type:'number'}},async a=>{
+      try{const days=Math.min(30,Math.max(1,+a.days||7)),mag=+a.min_magnitude||4;const st=new Date(Date.now()-days*86400000).toISOString().slice(0,10);
+        const r=await R.j('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime='+st+'&minmagnitude='+mag+'&minlatitude=26&maxlatitude=30.5&minlongitude=80&maxlongitude=88.5&orderby=time&limit=12');
+        const f=(r.features||[]).map(x=>{const p=x.properties,c=x.geometry.coordinates;return {mag:p.mag,place:p.place.replace(/,.*/,''),ago:R.ago(p.time),kmFromKTM:Math.round(R.hj(RK.KTM,{lat:c[1],lng:c[0]})),depth:Math.round(c[2])+' km',url:p.url};});
+        return f.length?f:{note:'no earthquakes ≥ M'+mag+' in the Nepal region in the last '+days+' day(s)'};}catch(e){return 'earthquake feed unavailable — '+e.message;}});
+    T.reg('places.search','Find a place/address anywhere (OpenStreetMap Nominatim): name, type, coordinates.',{query:{type:'string',req:true}},async a=>{
+      try{const r=await R.j('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=en&q='+encodeURIComponent(a.query));
+        return r.length?r.map(x=>({name:x.display_name.split(',').slice(0,3).join(','),type:x.type,lat:+x.lat,lng:+x.lon})):'no place found for "'+a.query+'"';}catch(e){return 'places search unavailable — '+e.message;}});
+    T.reg('places.reverse','Turn coordinates into an address (Nominatim reverse).',{lat:{type:'number',req:true},lng:{type:'number',req:true}},async a=>{
+      try{const r=await R.j('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+a.lat+'&lon='+a.lng+'&accept-language=en');return {address:r.display_name,type:r.type};}catch(e){return 'reverse geocoding unavailable — '+e.message;}});
+    T.reg('places.route','Driving route between two places (OSRM): distance and time. Give place names or coordinates.',
+      {from:{type:'string',description:'place name or "lat,lng"',req:true},to:{type:'string',description:'place name or "lat,lng"',req:true}},
+      async a=>{try{const gc=async v=>{const m=String(v).match(/^\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*$/);if(m)return [+m[1],+m[2]];
+          const r=await R.j('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(v));if(!r.length)throw new Error('place not found: '+v);return [+r[0].lat,+r[0].lon];};
+        const A=await gc(a.from),B=await gc(a.to);const r=await R.j('https://router.project-osrm.org/route/v1/driving/'+A[1]+','+A[0]+';'+B[1]+','+B[0]+'?overview=false');
+        if(!r.routes||!r.routes.length)return 'no driving route found';
+        const rt=r.routes[0];return {from:a.from,to:a.to,km:+(rt.distance/1000).toFixed(1),minutes:Math.round(rt.duration/60)};}catch(e){return 'routing failed — '+e.message;}});
+    T.reg('nepal.units','Convert Nepali land and gold units: ropani, aana, paisa, dam, bigha, kattha, dhur ↔ m2, sqft, hectare; tola, lal ↔ gram.',
+      {value:{type:'number',req:true},from:{type:'string',req:true},to:{type:'string',req:true}},
+      a=>{const toM2={ropani:508.7376,aana:31.7960,paisa:7.9490,dam:1.9873,bigha:6772.6310,kattha:338.6316,dhur:16.9316,m2:1,sqft:0.09290304,hectare:10000};
+        const toG={tola:11.6638,lal:0.116638,gram:1,kg:1000};const f=String(a.from).toLowerCase().replace(/²|²/g,'').replace(/square/,'sq'),t=String(a.to).toLowerCase().replace(/square/,'sq').replace(/metres?²|m²/g,'m2').replace(/sq\.?\s*ft/,'sqft');
+        let v=+a.value;if(isNaN(v))return 'value must be a number';
+        if(toM2[f]!==undefined&&toM2[t]!==undefined){const r=v*toM2[f]/toM2[t];return {result:+r.toFixed(4),unit:t,formula:v+' '+f+' = '+(+r.toFixed(4))+' '+t};}
+        if(toG[f]!==undefined&&toG[t]!==undefined){const r=v*toG[f]/toG[t];return {result:+r.toFixed(4),unit:t,formula:v+' '+f+' = '+(+r.toFixed(4))+' '+t};}
+        return 'unsupported units. Land: ropani, aana, paisa, dam, bigha, kattha, dhur, m2, sqft, hectare · Gold: tola, lal, gram, kg';});
+    T.reg('nepal.emergency','Nepal emergency phone numbers.',{},()=>({police:'100',fire:'101',ambulance:'102',traffic_police:'103',note:'Also use SOS in the app drawer to alert trusted contacts with your location.'}));
+
+    /* ============ MONEY & NEWS ============ */
+    T.reg('finance.fx','Convert money using live exchange rates (NPR, USD, EUR, INR, CNY, GBP, JPY, AUD…).',{amount:{type:'number',req:true},from:{type:'string'},to:{type:'string'}},
+      async a=>{try{const f=String(a.from||'USD').toUpperCase(),t=String(a.to||'NPR').toUpperCase();const r=await R.j('https://open.er-api.com/v6/latest/'+f);
+        const rate=r.rates&&r.rates[t];if(!rate)return 'unknown currency '+t;const v=(+a.amount||0)*rate;return {amount:a.amount,from:f,to:t,rate:+rate.toFixed(4),result:+v.toFixed(2),updated:r.time_last_update_utc};}catch(e){return 'exchange service unavailable — '+e.message;}});
+    T.reg('finance.crypto','Crypto price in NPR and USD (CoinGecko, free — may rate-limit).',{coin:{type:'string',description:'e.g. bitcoin, ethereum'}},
+      async a=>{try{const id=String(a.coin||'bitcoin').toLowerCase().trim();const r=await R.j('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(id)+'&vs_currencies=npr,usd');
+        const p=r[id];return p?{coin:id,npr:p.npr,usd:p.usd}:'unknown coin "'+id+'" (use coin id like bitcoin, ethereum, solana)';}catch(e){return 'crypto service rate-limited — try again in a minute';}});
+    T.reg('news.nepal','Latest Nepali news headlines from BBC Nepali, Onlinekhabar or Ratopati (RSS).',{source:{type:'string',description:'bbc | onlinekhabar | ratopati'},limit:{type:'integer'}},
+      async a=>{const feeds={bbc:'https://feeds.bbci.co.uk/nepali/rss.xml',onlinekhabar:'https://www.onlinekhabar.com/feed',ratopati:'https://www.ratopati.com/feed'};
+        const src=String(a.source||'bbc').toLowerCase();const url=feeds[src]||feeds.bbc;
+        try{const items=await R.rss(url);return {source:src,headlines:items.slice(0,Math.min(10,Math.max(1,+a.limit||6))).map(i=>({title:i.title.trim(),link:i.link,date:i.date}))};}catch(e){return 'news feed unavailable — '+e.message;}});
+    T.reg('news.tech','Top technology stories right now (Hacker News).',{limit:{type:'integer'}},async a=>{
+      try{const ids=await R.j('https://hacker-news.firebaseio.com/v0/topstories.json');const n=Math.min(10,Math.max(1,+a.limit||6));
+        const items=await Promise.all(ids.slice(0,n).map(id=>R.j('https://hacker-news.firebaseio.com/v0/item/'+id+'.json')));
+        return items.filter(Boolean).map(i=>({title:i.title,score:i.score,url:i.url||('https://news.ycombinator.com/item?id='+i.id)}));}catch(e){return 'tech news unavailable — '+e.message;}});
+    T.reg('github.repo','Public GitHub repository info: description, stars, last push, latest release. Also works for xhetriroman4-svg/zride (this app).',{repo:{type:'string',description:'owner/name',req:true}},
+      async a=>{try{const r=await R.j('https://api.github.com/repos/'+String(a.repo).replace(/^https?:\/\/github\.com\//,''));let rel=null;try{rel=await R.j('https://api.github.com/repos/'+r.full_name+'/releases/latest');}catch(e){}
+        return {repo:r.full_name,description:r.description,stars:r.stargazers_count,forks:r.forks_count,pushed:r.pushed_at,openIssues:r.open_issues_count,latestRelease:rel&&rel.tag_name?{tag:rel.tag_name,date:rel.published_at}:null};}catch(e){return 'GitHub API unavailable/rate-limited — '+e.message;}});
+
+    /* ============ KNOWLEDGE & FUN ============ */
+    T.reg('wiki.summary','Wikipedia summary of any topic (first paragraphs + image URL).',{title:{type:'string',req:true}},async a=>{
+      try{const r=await R.j('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(a.title));
+        if(r.type==='disambiguation')return {title:r.title,note:'ambiguous topic',options:(r.content||'').slice(0,300)};
+        return {title:r.title,extract:(r.extract||'').slice(0,900),image:r.thumbnail?r.thumbnail.source:null,url:r.content_urls&&r.content_urls.desktop&&r.content_urls.desktop.page};}catch(e){return 'no Wikipedia article for "'+a.title+'"';}});
+    T.reg('space.apod','NASA Astronomy Picture of the Day (free demo key; can be busy).',{},async a=>{
+      try{const r=await R.j('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY');if(r.url&&r.url.match(/\.(jpg|jpeg|png)$/i))R.showImage(r.url,r.title);return {title:r.title,date:r.date,explanation:(r.explanation||'').slice(0,500),image:r.url,media_type:r.media_type};}catch(e){return 'NASA picture service busy — try later';}});
+    T.reg('fun.joke','A random clean joke.',{},async a=>{try{const r=await R.j('https://v2.jokeapi.dev/joke/Any?safe-mode');return r.type==='twopart'?r.setup+' — '+r.delivery:r.joke;}catch(e){return 'Why did the Kathmandu scooter refuse the hill? It had enough of the ups and downs.';}});
+    T.reg('fun.advice','A random piece of advice.',{},async a=>{try{const r=await R.j('https://api.adviceslip.com/advice');return r.slip.advice;}catch(e){return 'Drink water, call your mother, and top up your wallet before the ride.';}});
+    T.reg('fun.dog','A random dog photo (shown in the console).',{},async a=>{try{const r=await R.j('https://dog.ceo/api/breeds/image/random');R.showImage(r.message,'🐕');return {image:r.message};}catch(e){return 'no dog right now';}});
+    T.reg('music.lyrics','Song lyrics by artist and title.',{artist:{type:'string',req:true},title:{type:'string',req:true}},async a=>{
+      try{const r=await R.j('https://api.lyrics.ovh/v1/'+encodeURIComponent(a.artist)+'/'+encodeURIComponent(a.title));return (r.lyrics||'').replace(/\n{3,}/g,'\n\n').slice(0,1800);}catch(e){return 'lyrics not found for '+a.artist+' — '+a.title;}});
+    T.reg('game.dice','Roll a dice.',{sides:{type:'integer'}},a=>({roll:1+Math.floor(Math.random()*Math.min(100,Math.max(2,+a.sides||6))),sides:+a.sides||6}));
+    T.reg('game.coin','Flip a coin.',{},()=>({result:Math.random()<0.5?'heads':'tails'}));
+    T.reg('game.random','Random integer in a range (inclusive).',{min:{type:'integer'},max:{type:'integer'}},a=>{const lo=Math.ceil(+a.min||1),hi=Math.floor(+a.max||100);return {value:lo+Math.floor(Math.random()*(hi-lo+1)),range:[lo,hi]};});
+
+    /* ============ AI ============ */
+    T.reg('ai.image','Generate an image from a text description (free, no key). The picture is shown in the Z-Brain console; it can take 5–20 s to render.',{prompt:{type:'string',req:true},width:{type:'integer'}},
+      async a=>{const w=Math.min(1280,Math.max(256,+a.width||768)),h=Math.round(w*0.75);const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(String(a.prompt).slice(0,400))+'?width='+w+'&height='+h+'&nologo=true&seed='+Math.floor(Math.random()*1e6);
+        R.showImage(url,'🖼 '+String(a.prompt).slice(0,80)+' (rendering…)');return {image:'shown in the console Eyes tab (renders in 5–20 s)',prompt:String(a.prompt).slice(0,200),size:w+'x'+h,url};});
+    /* ============ DEVICE & MEDIA ============ */
+    T.reg('device.info','Device, browser and network info.',{},async a=>{let bat=null;try{if(navigator.getBattery){const b=await navigator.getBattery();bat={level:Math.round(b.level*100)+'%',charging:b.charging};}}catch(e){}
+      return {online:navigator.onLine,network:navigator.connection&&navigator.connection.effectiveType,screen:screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+'x',language:navigator.language,platform:navigator.platform,memoryGB:navigator.deviceMemory||null,cores:navigator.hardwareConcurrency||null,battery:bat,
+        apk:!!window.ZAndroid,share:!!navigator.share,contacts:!!navigator.contacts,notifications:'Notification' in window,clipboard:!!navigator.clipboard};});
+    T.reg('camera.see','Look through the phone camera (back camera) and describe what is in front of the user using the vision model.',{},
+      async a=>{try{const cv=await R.camera();const b64=cv.toDataURL('image/jpeg',0.7).split(',')[1];R.showImage('data:image/jpeg;base64,'+b64,'📷 camera');const d=await ZB.vision(b64,'Describe what you see in front of the user in 2–3 sentences: objects, text, signs, people (no names). If there is readable text, quote it.');return d||'camera captured but the vision model is busy — the frame is in the console Eyes tab';}catch(e){return 'camera unavailable (permission denied or no camera) — '+e.message;}});
+    T.reg('scan.qr','Scan a QR code with the camera and return its text/URL.',{},
+      async a=>{try{if(typeof jsQR==='undefined')return 'QR decoder not loaded';const cv=await R.camera();const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height);const c=jsQR(d.data,cv.width,cv.height);
+        if(!c)return 'no QR code found in view — hold it steady and try again';R.showImage(cv.toDataURL('image/jpeg',0.6),'🔍 QR');let opened=null;if(/^https?:\/\//i.test(c.data)&&a.open){try{BROWSER.open(c.data);opened='opened in app browser';}catch(e){}}
+        return {text:c.data.slice(0,500),opened};}catch(e){return 'scan failed — '+e.message;}});
+    T.reg('qr.make','Create a QR code (for a link, text, UPI ID, phone number…) — shown in the console, long-press to save.',{text:{type:'string',req:true}},
+      async a=>{try{if(typeof qrcode!=='function')return 'QR generator not loaded';const text=String(a.text).slice(0,800);const qr=qrcode(0,'M');qr.addData(text);qr.make();
+        const n=qr.getModuleCount(),c=Math.max(2,Math.floor(360/n)),m=4*c,cv=document.createElement('canvas');cv.width=cv.height=n*c+2*m;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#111';
+        for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(qr.isDark(r,col))g.fillRect(m+col*c,m+r*c,c,c);
+        const u=cv.toDataURL('image/png');R.showImage(u,'🔗 QR for: '+text.slice(0,60));return {text:text.slice(0,200),image:'shown in console (long-press to save)'};}catch(e){return 'QR failed — '+e.message;}});
+    T.reg('files.save','Save text/CSV/JSON content as a file on the device (download).',{name:{type:'string',req:true},content:{type:'string',req:true},mime:{type:'string'}},a=>R.dl(String(a.name),String(a.content),a.mime||'text/plain'));
+    T.reg('files.pick','Ask the user to pick a text file; its content is sent to the brain as the next message (summarize/convert/analyse it).',{},()=>{try{const i=document.createElement('input');i.type='file';i.accept='text/*,application/json,application/csv,.md,.txt,.csv,.log';i.style.display='none';document.body.appendChild(i);
+        i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const t=(await f.text()).slice(0,6000);ZB._heard('I picked the file "'+f.name+'". Here is its content:\n'+t);};i.click();return 'file picker opened — choose a text file';}catch(e){return 'file picker unavailable — '+e.message;}});
+    T.reg('calendar.add','Add an event to the phone calendar (.ics file opens in the calendar app).',{title:{type:'string',req:true},start:{type:'string',description:'"YYYY-MM-DD HH:MM"',req:true},end:{type:'string'},location:{type:'string'}},
+      a=>{const s=R.ics(a.start),e=R.ics(a.end||a.start);if(!s)return 'start must be YYYY-MM-DD HH:MM';
+        const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Zride//Z-Brain 6.1//EN','BEGIN:VEVENT','UID:'+uid()+'@zride','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+s,'DTEND:'+e,'SUMMARY:'+String(a.title).replace(/\n/g,' '),'LOCATION:'+String(a.location||''),'END:VEVENT','END:VCALENDAR'].join('\r\n');
+        return R.dl(String(a.title).replace(/[^\w]+/g,'-').slice(0,30)+'.ics',ics,'text/calendar')+' — open it to add "'+a.title+'" ('+a.start+')';});
+    T.reg('share.text','Share text through the phone share sheet (or copy to the clipboard).',{text:{type:'string',req:true}},
+      async a=>{const t=String(a.text).slice(0,2000);if(navigator.share){const r=await R.lim(navigator.share({text:t}),8000);if(r===undefined)return 'shared';if(/Abort/.test(String(r)))return 'share cancelled';}
+        const c=await R.lim(navigator.clipboard.writeText(t),4000);return c===undefined?'copied to clipboard (share sheet unavailable)':('share unavailable — '+c);});
+    T.reg('clipboard.write','Copy text to the clipboard.',{text:{type:'string',req:true}},async a=>{const r=await R.lim(navigator.clipboard.writeText(String(a.text)),4000);return r===undefined?'copied':'clipboard unavailable — '+r;});
+    T.reg('clipboard.read','Read text from the clipboard.',{},async a=>{const t=await R.lim(navigator.clipboard.readText(),4000,'denied');return t==='denied'?'clipboard read needs permission — paste the text into the chat instead':(t?String(t).slice(0,2000):'clipboard is empty');});
+    T.reg('notify.push','Show a system notification (or an in-app toast).',{title:{type:'string',req:true},body:{type:'string'}},a=>R.notify(String(a.title).slice(0,80),a.body));
+    T.reg('timer.start','Start a countdown (minutes). When it ends: sound, toast and the assistant speaks the label.',{minutes:{type:'number',req:true},label:{type:'string'}},
+      a=>{const min=Math.min(180,Math.max(0.05,+a.minutes||5));const label=String(a.label||'Timer');clearTimeout(R.timer);const end=Date.now()+min*60000;
+        R.timer={end,label,iv:setTimeout(()=>{R.timer=null;try{SND.done();}catch(e){}UI.toast('⏰ '+label+' — time is up!','ok');try{ZRv5.bus.emit('say',label+' — समय सकियो');}catch(e){}},min*60000)};return label+' started: '+min+' minutes';});
+    T.reg('timer.status','Time left on the countdown.',{},()=>R.timer?{label:R.timer.label,minutesLeft:+((R.timer.end-Date.now())/60000).toFixed(1)}:'no timer running');
+    T.reg('timer.stop','Cancel the countdown.',{},()=>{if(!R.timer)return 'no timer running';clearTimeout(R.timer.iv);const l=R.timer.label;R.timer=null;return l+' cancelled';});
+    T.reg('pomodoro.start','Start a focus session (default 25 min) — you get a Pomodoro timer.',{minutes:{type:'number'}},a=>{const min=Math.min(120,Math.max(5,+a.minutes||25));return ZB.tools['timer.start'].f({minutes:min,label:'Pomodoro focus session finished — take a 5 minute break'});});
+    T.reg('sound.play','Play a short app sound: ping, done, tick, order.',{kind:{type:'string'}},a=>{try{const k=String(a.kind||'ping');(SND[k]||SND.ping)();return 'played '+k;}catch(e){return 'sound unavailable';}});
+    T.reg('location.track_start','Track the user\'s GPS movement for N minutes (walk/ride) and report distance.',{minutes:{type:'number'}},a=>{
+      if(!navigator.geolocation)return 'GPS unavailable';const min=Math.min(120,Math.max(1,+a.minutes||10));if(R.track&&R.track.stop)R.track.stop();
+      const pts=[];let last=null;const t0=Date.now();const w=navigator.geolocation.watchPosition(p=>{const c={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};if(last)R.track.km+=R.hj(last,c);last=c;pts.push(c);if(Date.now()-t0>min*60000){R.track.stop();R.track.done=true;}},()=>{},{enableHighAccuracy:true});
+      R.track={km:0,pts,stop:()=>navigator.geolocation.clearWatch(w),done:false,t0,min};return 'tracking '+min+' min — ask location.track_status later';});
+    T.reg('location.track_status','Distance and time of the current/last GPS track.',{},()=>R.track?{km:+R.track.km.toFixed(2),points:R.track.pts.length,minutes:+((Date.now()-R.track.t0)/60000).toFixed(1),finished:!!R.track.done}:'no track — call location.track_start');
+    T.reg('location.track_stop','Stop the GPS track and return the distance.',{},()=>{if(!R.track)return 'no track';R.track.stop();const r={km:+R.track.km.toFixed(2),minutes:+((Date.now()-R.track.t0)/60000).toFixed(1),points:R.track.pts.length};R.track.done=true;return r;});
+    T.reg('contacts.pick','Let the user pick contacts (name + phone) from the phone (Chrome on Android).',{},async a=>{try{if(!navigator.contacts)return 'contact picker needs Chrome on Android';const c=await R.lim(navigator.contacts.select(['name','tel'],{multiple:true}),30000,'cancelled');return c==='cancelled'?'contact picker cancelled or unavailable':c.map(x=>({name:(x.name||[]).join(' '),phones:x.tel||[]}));}catch(e){return 'contacts cancelled or unavailable';}});
+    T.reg('screen.fullscreen','Enter or leave fullscreen.',{on:{type:'boolean',req:true}},async a=>{try{if(a.on){const r=await R.lim(document.documentElement.requestFullscreen(),3000);return r===undefined?'fullscreen on':'fullscreen unavailable (needs a user gesture)';}if(document.fullscreenElement){await R.lim(document.exitFullscreen(),3000);return 'fullscreen off';}return 'not fullscreen';}catch(e){return 'fullscreen unavailable';}});
+    T.reg('screen.wake_lock','Keep the screen awake (or release).',{on:{type:'boolean',req:true}},async a=>{try{if(a.on){if(!navigator.wakeLock)return 'wake lock unavailable';R.wake=await R.lim(navigator.wakeLock.request('screen'),3000);return (R.wake&&R.wake.release)?'screen will stay awake':'wake lock unavailable';}if(R.wake){await R.lim(R.wake.release(),3000);R.wake=null;}return 'wake lock released';}catch(e){return 'wake lock unavailable';}});
+    T.reg('text.tools','Text utilities: upper, lower, title, reverse, wordcount, charcount, slug, base64encode, base64decode, urlencode, urldecode, striphtml, urls, emails, nepali (digits→Devanagari).',
+      {op:{type:'string',req:true},text:{type:'string',req:true}},a=>{const s=String(a.text??'');const D='०१२३४५६७८९';const o={upper:()=>s.toUpperCase(),lower:()=>s.toLowerCase(),title:()=>s.replace(/\w\S*/g,w=>w[0].toUpperCase()+w.slice(1)),reverse:()=>[...s].reverse().join(''),
+        wordcount:()=>({words:s.trim()?s.trim().split(/\s+/).length:0,chars:s.length}),slug:()=>s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-'),
+        base64encode:()=>btoa(unescape(encodeURIComponent(s))),base64decode:()=>decodeURIComponent(escape(atob(s))),urlencode:()=>encodeURIComponent(s),urldecode:()=>decodeURIComponent(s),striphtml:()=>s.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),
+        urls:()=>s.match(/https?:\/\/[^\s)"']+/g)||[],emails:()=>s.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)||[],nepali:()=>s.replace(/\d/g,d=>D[+d])};
+        try{return (o[String(a.op).toLowerCase()]||(()=>'unknown op'))();}catch(e){return 'text op failed — '+e.message;}});
+    T.reg('security.password','Generate a strong random password.',{length:{type:'integer'},symbols:{type:'boolean'}},a=>{const n=Math.min(64,Math.max(6,+a.length||16));const sym=a.symbols===false?'':'!@#$%^&*_-+=';const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'+sym;let p='';const buf=new Uint32Array(n);crypto.getRandomValues(buf);for(let i=0;i<n;i++)p+=cs[buf[i]%cs.length];return {password:p,length:n};});
+    T.reg('security.hash','SHA-256 hash of a text (hex).',{text:{type:'string',req:true}},async a=>{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(a.text)));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');});
+    T.reg('security.uuid','Generate a UUID.',{},()=>crypto.randomUUID?crypto.randomUUID():uid()+uid());
+    T.reg('wallet.export','Export wallet transactions as CSV or JSON (download).',{format:{type:'string',description:'csv or json'}},a=>{const rows=(DB.tx||[]);if(!rows.length)return 'no transactions';
+      if(/json/i.test(a.format||''))return R.dl('zride-wallet.json',JSON.stringify(rows,null,1),'application/json');
+      const csv='date,what,amount\n'+rows.map(t=>new Date(t.d).toISOString()+','+String(t.t).replace(/,/g,';')+','+t.a).join('\n');return R.dl('zride-wallet.csv',csv,'text/csv');});
+    T.reg('notes.export','Export all Z-Brain notes as a text file.',{},()=>{const n=(DB.zbrain.notes||[]);if(!n.length)return 'no notes';return R.dl('zride-notes.txt',n.map(x=>new Date(x.t).toLocaleString('en-GB')+' — '+x.x).join('\n'));});
+    T.reg('memory.forget','Forget one remembered fact (by text) or everything (no argument).',{fact:{type:'string'}},a=>{const z=DB.zbrain;if(!a.fact){z.facts=[];saveDB();return 'forgot everything';}const n=z.facts.length;z.facts=z.facts.filter(f=>!f.toLowerCase().includes(String(a.fact).toLowerCase()));saveDB();return n>z.facts.length?'forgot facts about "'+a.fact+'"':'no matching fact';});
+
+    /* ============ AUTOMATIONS ============ */
+    T.reg('automation.add','Make the brain run a goal automatically every N minutes (e.g. "check Kathmandu air quality and warn me if AQI > 150"). Max 10, min 5 minutes.',
+      {every_minutes:{type:'integer',req:true},goal:{type:'string',req:true}},a=>{const m=Math.max(5,Math.min(1440,Math.round(+a.every_minutes||30)));const r=R.auto.add(m,String(a.goal));return typeof r==='string'?r:'automation created: every '+m+' min → "'+r.goal+'" (first run in '+m+' min). automation.list / automation.remove manage them.';});
+    T.reg('automation.list','List scheduled brain automations.',{},()=>DB.zbrain.automations||[]);
+    T.reg('automation.remove','Remove an automation by id (or "all").',{id:{type:'string',req:true}},a=>{if(/all/i.test(a.id)){DB.zbrain.automations=[];saveDB();return 'all automations removed';}return R.auto.remove(a.id);});
+    T.reg('automation.speak','Toggle speaking automation results aloud.',{on:{type:'boolean',req:true}},a=>{DB.zbrain.speakAuto=!!a.on;saveDB();return 'automation voice '+(a.on?'on':'off');});
+  },
+
+  init(){try{this.register();if(!Array.isArray(DB.zbrain.automations))DB.zbrain.automations=[];}catch(e){console.warn('zbp',e);}
+    setInterval(()=>this.auto.tick(),60000);
+    /* console: new example chips + grouped tool list + toolbox badge */
+    try{const ex=document.querySelector('#zbEx');if(ex){['What is the air quality in Kathmandu right now — should I wear a mask?','Were there any earthquakes near Kathmandu this week?','Convert 5000 NPR to USD','Latest Nepali news headlines','Generate an image of a Kathmandu temple at sunset','Set up an automation: every 30 minutes check air quality and warn me if it is unhealthy','Start a 25 minute pomodoro','Make a QR code for https://zride.pages.dev','Convert 2 ropani 3 aana to square metres','Add a calendar event tomorrow at 10:00: dentist'].forEach(t=>{if(![...ex.children].some(b=>b.dataset.ex===t)){const b=document.createElement('button');b.dataset.ex=t;b.textContent=t;ex.appendChild(b);}});}}catch(e){}
+    const _render=ZB.ui.render.bind(ZB.ui);ZB.ui.render=function(){_render();try{const tl=document.querySelector('#zbToolList');if(tl){const names=Object.keys(ZB.tools);if(tl.dataset.n!=String(names.length)){tl.dataset.n=names.length;const groups={};names.forEach(n=>{const g=n.split('.')[0];(groups[g]=groups[g]||[]).push(n);});
+      tl.innerHTML=Object.keys(groups).sort().map(g=>'<div class="zbgroup">'+esc(g)+' ('+groups[g].length+')</div>'+groups[g].map(n=>'<span title="'+esc(ZB.tools[n].d)+'">'+esc(n)+'</span>').join('')).join('');}}
+      const m=document.querySelector('#zbModel');if(m&&ZB.cfg.online)m.textContent='🧠 Z-BRAIN v6.1 · '+(ZB.lastModel||'')+' · '+ZB.count()+' tools';}catch(e){}};
+    try{ZB.ui.status();ZB.ui.render();}catch(e){}
+  }
+};
+/* boot after the console (part 74) so tools register before the first use */
+const _boot75=Boot.init;
+Boot.init=async function(){await _boot75();try{ZBP.init();}catch(e){console.warn('zbrain toolbox',e);}};
+</script>

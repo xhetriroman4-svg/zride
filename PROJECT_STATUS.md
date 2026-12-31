@@ -1,3 +1,21 @@
+# PROJECT STATUS — Zride v6.1.0 (Z-BRAIN TOOLBOX — 116 tools for the brain)
+
+> Latest: **v6.1.0** (2026-12-31) — the brain gets a toolbox: **48 new tools (116 total)**, all free and key-less,
+> researched and live-tested (`scripts/test_v61.sh`): **Nepal & city** — Kathmandu air quality with health advice
+> (open-meteo AQ, live AQI 164 during the test), Nepal earthquake feed (USGS, distance from Kathmandu), place search /
+> reverse geocode (Nominatim), driving routes (OSRM), Nepali land & gold unit converter (ropani/aana/paisa/dam,
+> bigha/kattha/dhur, tola/lal), emergency numbers. **Money & news** — live FX (open.er-api), crypto (CoinGecko),
+> Nepali headlines from BBC Nepali / Onlinekhabar / Ratopati through the new allow-listed RSS proxy
+> (`/api/brain/fetch?url=`), Hacker News, GitHub repo info. **Knowledge & fun** — Wikipedia summaries, NASA picture
+> of the day, jokes, advice, dog photos, song lyrics, dice/coin/random. **AI** — free image generation (pollinations)
+> shown in the console. **Device & media** — camera eyes (vision model), QR scan + QR maker (vendored libs), file
+> save/pick, calendar `.ics` events, share sheet/clipboard, notifications, countdown + Pomodoro, GPS walk/ride
+> tracking, device info, fullscreen, wake lock. **Utilities** — text tools (14 ops), passwords, SHA-256, UUID,
+> wallet CSV/JSON export, notes export, memory forget. **Automations** — the brain runs a goal every N minutes
+> (`automation.add/list/remove/speak`, min 5, max 10). Weather tool now also answers "will it rain?" (next 12 h
+> probability) + sunrise/sunset. Every permission-gated API has a hard timeout so the brain can never hang.
+> Console: 10 new example chips, tools grouped by pack, v6.1 badge. APK 24/6.1.0. Previous: v6.0.0 below.
+
 # PROJECT STATUS — Zride v6.0.0 (Z-BRAIN edition — the app is the body, GLM is the brain)
 
 > Latest: **v6.0.0** (2026-12-31) — **Z-BRAIN**: a real AI brain operating the app through **tool calling**

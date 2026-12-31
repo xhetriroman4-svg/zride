@@ -45,9 +45,26 @@ async function brain(request) {
   }
 }
 
+/* RSS/HTML proxy for Nepali news feeds (they send no CORS headers). Allowlist only. */
+const FETCH_OK = ['feeds.bbci.co.uk', 'www.onlinekhabar.com', 'www.ratopati.com', 'www.setopati.com', 'www.nepalitimes.com'];
+async function proxyFetch(request) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const raw = new URL(request.url).searchParams.get('url');
+  let u; try { u = new URL(raw || ''); } catch (e) { return json({ error: { code: 'zb-url', message: 'missing or invalid url' } }, 400); }
+  if (!FETCH_OK.includes(u.hostname)) return json({ error: { code: 'zb-host', message: 'host not allowlisted: ' + u.hostname } }, 403);
+  try {
+    const r = await fetch(u.href, { headers: { 'User-Agent': 'ZrideBrain/6.1 (+https://zride.pages.dev)', 'Accept': 'application/rss+xml, application/xml, text/xml, text/html' } });
+    const txt = (await r.text()).slice(0, 200000);
+    return new Response(txt, { status: r.status, headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' } });
+  } catch (e) {
+    return json({ error: { code: 'zb-fetch', message: String((e && e.message) || e) } }, 502);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/brain/fetch')) return proxyFetch(request);
     if (url.pathname.startsWith('/api/brain')) return brain(request);
     return env.ASSETS.fetch(request);   /* everything else = the static Zride app */
   }
