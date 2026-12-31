@@ -46,7 +46,10 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
         # v6.0.0 — Z-BRAIN: GLM brain over the app body (free models, tool-calling agent) + console/senses
         'p73_zbrain.html','p74_zbrain_ui.html',
         # v6.1.0 — Z-BRAIN TOOLBOX: 48 more tools (AQI, quakes, places, FX, news, wiki, AI images, device/media, automations)
-        'p75_zbrain_tools.html']
+        'p75_zbrain_tools.html',
+        # v6.2.0 — ZARA LIVE: full-screen chat, human persona (comedy default), deep thinking, language mirroring,
+        # live camera/screen vision, mood engine, MCP + plugins, terminal pipes, diary/tutor/budget/DJ tools
+        'p76_zara_live.html']
 
 def vendor(name):
     return (V/name).read_text()

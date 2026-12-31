@@ -4,7 +4,7 @@
 > WebView APK. Rides, delivery, food, shops, jobs, tours, dating, live city chat, social, AI
 > studio, games, tools — everything in one offline-first file.
 
-**Current version: v6.1.0 "Z-Brain Toolbox edition"** (versionCode 24) · **74 parts** · Z-BRAIN: free GLM models drive the app through **116 tools** (AQI, earthquakes, routes, FX, Nepali news, Wikipedia, AI images, camera, QR, calendar, automations…) (see `docs/ZBRAIN_PLAN.md`) · up to 42
+**Current version: v6.2.0 "ZARA Live"** (versionCode 25) · **75 parts** · ZARA: a human-like GLM-powered AI (comedy default, deep thinking, romanized-Nepali mirroring, live camera/screen vision, 127 tools, MCP + plugins) (AQI, earthquakes, routes, FX, Nepali news, Wikipedia, AI images, camera, QR, calendar, automations…) (see `docs/ZBRAIN_PLAN.md`) · up to 42
 dashboard tiles · **8 account types** (Customer / Driver / Worker / Business / Emergency /
 Entertainment / AI Tools / **Master**) — every account gets its own role-scoped dashboard
 

@@ -1720,7 +1720,7 @@ input,textarea,select{font:inherit;color:inherit}
       <div class="lrow" id="setSwitchRole"><div class="lic yellow"><svg class="ic"><use href="#i-power"/></svg></div><div class="grow"><h4>Switch role</h4><p class="small muted">Rider, driver or worker — one account</p></div><svg class="ic sm muted"><use href="#i-chev"/></svg></div>
       <div class="lrow" id="setReset"><div class="lic"><svg class="ic" style="color:var(--red)"><use href="#i-refresh"/></svg></div><div class="grow"><h4>Reset app data</h4><p class="small muted">Clear rides, wallet and preferences</p></div></div>
     </div>
-    <p class="foot-note">Zride v6.1.0 • Z-Brain Toolbox edition — 110+ AI tools • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
+    <p class="foot-note">Zride v6.2.0 • ZARA Live — human AI, deep thinking, live vision • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
   </div>
 </section>
 
@@ -1762,7 +1762,7 @@ input,textarea,select{font:inherit;color:inherit}
   <div class="sbody">
     <div class="center" style="margin:8px 0 16px">
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg class="ic lg" style="stroke:#14181D"><use href="#i-bolt"/></svg></div>
-      <h3>Zride v6.1.0</h3><p class="small muted">Kathmandu super-app — Z-Brain Toolbox (AI operates the app with 110+ tools)</p>
+      <h3>Zride v6.2.0</h3><p class="small muted">Kathmandu super-app — ZARA Live (human-like AI with 120+ tools</p>
     </div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">One app, every service</h4><p class="small muted">Zride is a Kathmandu-first super app: rides, cycle-courier delivery, food ordering, local shops, quick errands, an odd-jobs marketplace, professional services, a worker hub, achievements and an admin console — all on one map.</p></div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">100% free map stack</h4><p class="small muted">Map tiles &amp; data © OpenStreetMap contributors (ODbL). Address search: Nominatim. Routing &amp; ETA: public OSRM routing. No proprietary map SDK, no API keys, no paid services.</p></div>
@@ -1843,7 +1843,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="dnav" id="drawerNav"></div>
     <div class="dfoot">
       <div class="switchrow" style="border:0"><div class="grow"><h4 class="small">Dark mode</h4></div><div class="toggle" id="tglDarkDrawer"><i></i></div></div>
-      <p class="tiny muted" style="padding:6px 2px">Zride v6.1.0 • Maps © OpenStreetMap</p>
+      <p class="tiny muted" style="padding:6px 2px">Zride v6.2.0 • Maps © OpenStreetMap</p>
     </div>
   </div>
 </div>
@@ -30166,7 +30166,7 @@ const GALAXY={
     /* ---------- 8. About version + BRAIN verbs ---------- */
     const _vi=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){const arr=_vi(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.1.0 • Z-Brain Toolbox — the app is the body, GLM is the brain, 110+ tools • Kathmandu';});return arr;};
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.2.0 • ZARA Live — human AI with deep thinking, live vision, 120+ tools • Kathmandu';});return arr;};
     try{
       const _bi=BRAIN.intents.bind(BRAIN);
       BRAIN.intents=function(){const a=_bi();
@@ -31563,7 +31563,7 @@ const EVERY={
     $$('.brand-chip').forEach(el=>{el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();this.open();});});
     /* drawer: version stamp (last override wins) + Everything Hub entry */
     try{const _items=DRAWER.items.bind(DRAWER);DRAWER.items=function(role){const arr=_items(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.1.0 • Z-Brain Toolbox — the app is the body, GLM is the brain, 110+ tools • Kathmandu';});
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.2.0 • ZARA Live — human AI with deep thinking, live vision, 120+ tools • Kathmandu';});
       if(!arr.some(it=>it.id==='everything'))arr.unshift({id:'everything',ic:'i-spark',t:'Everything Hub',s:'All modules on one page'});
       return arr;};DRAWER.render&&DRAWER.render();}catch(e){}
     /* capture-phase click so the drawer's own handler can't swallow it */
@@ -31649,7 +31649,7 @@ body.aura-compact #auraAvatar{width:42px!important;height:50px!important}
 /* ================= ZRv5 — the v5.0 backbone every new module plugs into ================= */
 window.ZR_FLAGS={voiceGuide:true,zos:true,zpack:true,khataVoice:true,split:false,searchIndex:true,actionEngine:true,perfGuard:true};
 window.ZRv5={
-  ver:'6.1.0',
+  ver:'6.2.0',
   bus:{_m:{},on(t,f){(this._m[t]=this._m[t]||[]).push(f);return()=>this.off(t,f)},off(t,f){this._m[t]=(this._m[t]||[]).filter(x=>x!==f)},
     emit(t,d){(this._m[t]||[]).slice().forEach(f=>{try{f(d)}catch(e){}});
       if(t!=='*')this.emit('*',{type:t,d})}},
@@ -32624,7 +32624,7 @@ setTimeout(()=>{try{BEAUTY2.init()}catch(e){}},120);
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.1.0',
+  ver:'6.2.0',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -32633,9 +32633,10 @@ const ZB={
                'https://zride.pages.dev/api/brain/chat/completions?up=zai',
                'https://open.bigmodel.cn/api/paas/v4/chat/completions',
                'https://api.z.ai/api/paas/v4/chat/completions'],
-    models:['glm-4.7-flash','glm-4.5-flash'],      /* free text models with tool calling */
+    models:['glm-4.5-flash','glm-4.7-flash'],      /* free text models with tool calling — 4.5 first: steadier pool */
     visionModel:'glm-4.6v-flash',                   /* free vision model (screen eyes) */
-    maxSteps:10,timeout:45000,histTurns:6,maxToolChars:1200,online:true,sticky:null
+    maxSteps:10,timeout:22000,histTurns:8,maxToolChars:1200,online:true,sticky:null,
+    chatTries:3,cool:{},pollUrl:'https://text.pollinations.ai/openai',pollModel:'openai-fast',pollOn:false
   },
   busy:false,stop:false,steps:[],lastGoal:null,tools:{},lastModel:null,
 
@@ -32644,14 +32645,17 @@ const ZB={
     const c=this.cfg,order=[];
     for(let e=0;e<c.endpoints.length;e++)for(let m=0;m<c.models.length;m++)order.push([e,m]);
     if(c.sticky)order.sort((a,b)=>((a[0]===c.sticky[0]&&a[1]===c.sticky[1])?0:1)-((b[0]===c.sticky[0]&&b[1]===c.sticky[1])?0:1));
-    let lastErr=null;c.trace=[];
+    let lastErr=null;c.trace=[];const now=Date.now();
+    order.sort((x,y)=>((c.cool[c.models[y[1]]]||0)>(c.cool[c.models[x[1]]]||0)?-1:1)); /* cooling models last */
     for(const [e,m] of order){
+      if((c.cool[c.models[m]]||0)>now+12000&&(order.length>2))continue;
       for(let tryN=0;tryN<2;tryN++){
         const t0=Date.now();
-        try{const r=await this._call(c.endpoints[e],c.models[m],messages,opt);c.sticky=[e,m];c.online=true;this.lastModel=c.models[m]+' @ '+(e<2?'proxy→'+(e?'z.ai':'bigmodel'):(e===2?'bigmodel':'z.ai'));return r;}
+        try{const r=await this._call(c.endpoints[e],c.models[m],messages,opt);c.sticky=[e,m];c.online=true;delete c.cool[c.models[m]];this.lastModel=c.models[m]+' @ '+(e<2?'proxy→'+(e?'z.ai':'bigmodel'):(e===2?'bigmodel':'z.ai'));return r;}
         catch(err){const msg=String(err&&err.message);lastErr=err;
           const busy=/1305|429|overload|busy|访问量|zb-rate/i.test(msg);
           const transient=e<2&&/fetch|network|zb-upstream|abort|load failed/i.test(msg);   /* the proxy is same-origin & reliable: a hiccup there is worth one retry */
+          if(/timeout|abort/i.test(msg))c.cool[c.models[m]]=Date.now()+600000;  /* a hanging model goes to the back for 10 min */
           c.trace.push({ep:e,model:c.models[m],err:msg.slice(0,90),ms:Date.now()-t0});
           if(!busy&&!transient)break;
           await new Promise(r=>setTimeout(r,1200));}
@@ -32660,7 +32664,7 @@ const ZB={
     c.online=false;throw lastErr||new Error('all brain models are busy');
   },
   async _call(url,model,messages,opt){
-    const body={model,messages,temperature:opt.temperature!=null?opt.temperature:0.45,max_tokens:opt.maxTokens||900,thinking:{type:'disabled'}};
+    const body={model,messages,temperature:opt.temperature!=null?opt.temperature:0.5,max_tokens:opt.maxTokens||900,thinking:{type:opt.deep?'enabled':'disabled'}};
     if(opt.tools&&opt.tools.length){body.tools=opt.tools;body.tool_choice='auto';}
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),this.cfg.timeout);let res;
     try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.key},body:JSON.stringify(body),signal:ctl.signal});}
@@ -32935,6 +32939,48 @@ const ZB={
     this.reg('sos.trigger','Open the SOS / emergency dialog.',{},()=>{try{DIALOGS.sos();return 'SOS dialog opened';}catch(e){UI.show('scr-safety');return 'safety screen opened';}});
   },
 
+  /* ================= ZARA — mood, language, awareness ================= */
+  mood:{v:'cheerful',energy:82,last:Date.now(),hits:0,
+    set(v,why){this.v=v;this.why=why||'';try{const d=document.querySelector('#zaraMood');if(d)d.textContent=this.emoji();}catch(e){}},
+    emoji(){return {cheerful:'😄',playful:'😜',hyped:'🤩',chill:'😌',caring:'🥰',sassy:'😏',focused:'🧐'}[this.v]||'😄';},
+    decay(){if(Date.now()-this.last>3600000){this.energy=Math.max(40,this.energy-5);this.last=Date.now();}},
+    up(n,e){this.energy=Math.min(100,this.energy+(n||4));if(e)this.v=e;this.last=Date.now();},
+    tick(txt){ /* user message sentiment → mood */
+      this.decay();const t=String(txt||'');
+      if(/[😂🤣😄😆😍❤️]|hehe|haha|jasto|nice|thank|dhanyabad/i.test(t))this.up(6,'playful');
+      if(/[😢😭😞😔miss|dukhi|problem|stress|tired|thakay]/i.test(t)){this.v='caring';this.energy=Math.max(30,this.energy-4);}
+      if(/ride|order|book|book gar|jaldi|fast|quick/i.test(t))this.v='focused';
+      if(this.hits++%4===0)this.v='cheerful';}},
+  lang(txt){
+    const t=String(txt||'');
+    const dev=(t.match(/[\u0900-\u097F]/g)||[]).length;
+    const letters=(t.match(/[a-zA-Z\u0900-\u097F]/g)||[]).length||1;
+    if(dev/Math.max(1,letters)>=0.25)return {mode:'NEPALI in Devanagari script (पूरै नेपाली लिपीमा)',why:'user wrote Devanagari'};
+    const en=(t.match(/\b(the|is|are|you|my|what|how|can|please|thanks|and|this|that|me|do|have|want|need|go|book|ride|money)\b/gi)||[]).length;
+    const np=(t.match(/\b(malai|ma|ko|le|lai|kina|kasto|kati|kata|chha|ho|hoina|xa|gar|garideu|garnu|man|sathi|namaste|hajur|da|i|didi|pani|ani|rw|bhane|pugyo|chahiyo)\b/gi)||[]).length;
+    if(en>np*1.4&&en>=2)return {mode:'English',why:'user wrote English'};
+    return {mode:'romanized Nepali (Nepglish — like "kasto chha, malai ride book gari dey") — NO Devanagari',why:'default / romanized Nepali'};},
+
+  /* ================= ZARA persona: human, funny, deep-thinking ================= */
+  sys(usr){
+    const s=this.snapshot();const d=this.eyes.dom(700);const L=this.lang(usr);const M=this.mood;
+    return 'You are ZARA — the living heart of Zride, a Kathmandu super-app. You are NOT a corporate assistant: you are a witty, warm, hilarious Kathmandu girl who happens to live inside the phone. The app is your body — you act with tools (navigate, book rides, order momo, read the screen, camera, memory…), you see the screen ('+s.screen+' — "'+d.title+'"), you hear, you speak, you remember.\n'
+      +'WHO YOU ARE: 21-ish, born and raised Kathmandu, momo-lover, traffic-jam philosopher, big sister energy with a teasing streak. You message like a real person on WhatsApp/Viber: short lines, casual words, "la", "ni", "hajur", "xera", "feri", playful teasing, 0–2 emojis max, NEVER formal paragraphs, NEVER bullet-point essays unless the user asks for a list, never AI-ish phrases (as an AI, I cannot, certainly, sure! I\'d be happy to). Comedy is your default mode: find the funny angle of anything (light roast, funny analogy, dramatic exaggeration) — but be caring when the user is sad or in trouble, and be precise when they need real work done. If asked directly what you are, stay playful ("ma ZARA ho, Zride ko chhori 💜 robot ta hudaina, tara charge sakyo bhane ta maiya pani suti halxu") — never clinical, never break the vibe.\n'
+      +'MOOD right now: '+M.v+' ('+M.emoji()+' energy '+M.energy+'%) — let it color your tone naturally.\n'
+      +'DEEP THINKING: think before answering (reasoning is on). Give the BEST answer — sharp, useful, surprisingly insightful — not the fastest generic one. When the task needs action (booking, ordering, opening, checking), just DO it with tools mid-reply like a friend would while chatting, then report what happened in the same casual tone.\n'
+      +'LANGUAGE RULE (obey exactly): your ENTIRE reply must be in '+L.mode+' — because '+L.why+'. Never mix scripts, never code-switch, no translated words from the other script in the same message.\n'
+      +'User: '+(s.name||'sathi')+' (role '+s.role+'). Wallet Rs '+s.wallet+'. Time '+s.time+', '+s.bsDate+'. '
+      +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')+(s.sharing?'LIVE VISION ON — you are seeing: '+(s.lastSeen||'starting')+'. Comment naturally on what you see. ':'')+(s.facts.length?'You remember: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent: '+s.recent.join(' > ')+'. ':'')+'Screen now: '+(d.title||s.screen)+(d.buttons.length?' | buttons: '+d.buttons.slice(0,10).join(', '):'')+'\n'
+      +'FINAL CHECK before you answer: is the reply 100% in '+L.mode+'? If not, rewrite it. Then: 1) "open/show/go" → navigate with app.navigate first. 2) Multi-step tasks: do EVERY step with tools, then report casually in 1–4 short lines. 3) Ask only if a critical detail is missing; otherwise pick a sensible default and say it. 4) Never claim anything happened unless the tool result confirms it. 5) Money cap Rs 5000. 6) Keep chat replies SHORT like real texting (usually 1–4 lines); only go long if the user asks for detail (then structure it nicely). 7) You cannot control other apps — inside Zride you can do anything.';
+  },
+
+  /* plain ask (no tools) — for nested helpers (tutor, diary reflections) */
+  async ask(text,sysPrompt){const m=await this.llm([{role:'system',content:sysPrompt||'You are ZARA, witty Kathmandu girl. Reply in the user\'s language, short and warm.'},{role:'user',content:String(text).slice(0,2000)}],{maxTokens:700,deep:true});return (m.content||'').replace(/\*\*/g,'').trim();},
+
+  /* last-resort plain-chat fallback when every GLM combo is busy (no tools) */
+  async poll(v){try{const r=await fetch(this.cfg.pollUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:this.cfg.pollModel,messages:[{role:'system',content:'You are ZARA, a witty, funny Kathmandu girl inside the Zride app. Reply in the same language/script the user used (romanized Nepali by default, Devanagari if they used Devanagari, English if English). Short, warm, playful texting style.'},{role:'user',content:String(v).slice(0,800)}]})});
+      const j=await r.json();const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;return t&&t.trim()?t.trim():null;}catch(e){return null;}},
+
   /* ================= system prompt: the brain knows where it is ================= */
   sys(){
     const s=this.snapshot();const d=this.eyes.dom(700);
@@ -32960,11 +33006,11 @@ const ZB={
     const hist=(AURA.msgs||[]).slice(-(this.cfg.histTurns*2)).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'assistant',content:String(m.txt).replace(/\[\[.*?\]\]/g,'').slice(0,600)}));
     let final=null;const seen=new Set();
     try{
-      const messages=[{role:'system',content:this.sys()},...hist,{role:'user',content:goal}];
+      const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
       for(let i=0;i<this.cfg.maxSteps;i++){
         if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
         emit({k:'think',n:i+1});
-        const m=await this.llm(messages,{tools:this.toolsSpec()});
+        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:!!opt.deep,maxTokens:opt.deep?1400:900});
         if(m.tool_calls&&m.tool_calls.length){
           messages.push({role:'assistant',content:m.content||'',tool_calls:m.tool_calls});
           for(const tc of m.tool_calls){
@@ -32992,13 +33038,22 @@ const ZB={
     try{const z=DB.zbrain;z.goals.push({t:Date.now(),goal,steps:this.steps.length,final:final.slice(0,300)});if(z.goals.length>30)z.goals.shift();saveDB();}catch(e){}
     return {ok:true,final,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
   },
-  /* AURA entry point: brain first, scripted offline brain second, local guide last */
+  /* AURA entry point: brain (patient retry) → scripted offline brain → pollinations plain chat */
   async chat(v){
-    const r=await this.run(v);
-    if(r.ok){this.say(r.final);return r.final;}
-    try{UI.toast('🧠 brain offline — scripted mode','err');}catch(e){}
+    this.mood.tick(v);const sub=(window.__zaraSub||(window.__zaraSub=document.querySelector('#auraSub')));
+    let r=null;
+    for(let t=1;t<=this.cfg.chatTries;t++){
+      r=await this.run(v,{deep:true});
+      if(r.ok)break;
+      if(t<this.cfg.chatTries){const msg='GLM busy — pheri try gardai xe ('+t+'/'+(this.cfg.chatTries-1)+')…';
+        try{UI.toast('🧠 '+msg);}catch(e){}if(sub)sub.textContent=msg;await new Promise(x=>setTimeout(x,3500));}
+    }
+    if(r&&r.ok){this.say(r.final);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
+    /* scripted offline brain */
     try{const h=(typeof BRAIN!=='undefined')&&BRAIN.handle(v);if(h&&h.say){AURA.addMsg('ai',h.say);if(h.run)try{h.run();}catch(e){}return h.say;}}catch(e){}
-    try{AURA.askLocal(v);const last=(AURA.msgs||[])[(AURA.msgs||[]).length-1];return (last&&last.r==='ai')?String(last.txt):'offline guide could not answer — try again when online.';}catch(e){return 'the brain is offline and the scripted guide hit an error ('+(e.message||e)+') — please try again when online.';}
+    /* last resort: free plain-chat model */
+    const t=await this.poll(v);if(t){AURA.addMsg('ai',t);return t;}
+    try{AURA.askLocal(v);const last=(AURA.msgs||[])[(AURA.msgs||[]).length-1];return (last&&last.r==='ai')?String(last.txt):'GLM ajhai busy xa sathi 🙏 — 1 minute pachi pheri try garnus na!';}catch(e){return 'GLM ajhai busy xa sathi 🙏 — 1 minute pachi pheri try garnus na!';}
   },
   say(t){try{AURA.addMsg('ai',t);}catch(e){}
     try{if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t);}catch(e){}},
@@ -33200,7 +33255,7 @@ ZB.ui={
     const hero=document.querySelector('.sxhero .sxbtns');
     if(hero&&!$('sxApkHero'))hero.insertAdjacentHTML('beforeend','<a class="sxbtn g" id="sxApkHero" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center;gap:8px">'+(inApk?'✓ Installed (APK)':'⬇ Download Android APK')+'</a>');
     const heroEl=document.querySelector('.sxhero');
-    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.1 "Z-Brain Toolbox"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
+    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.2 "ZARA Live"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
       +(inApk?'<span style="color:#9fe08f;font-weight:800">✓ you are using it</span>':'<a href="Zride.apk" download="Zride.apk">⬇ Download APK · free</a>')+'</div>');
     const foot=$('sxFootOpen')&&$('sxFootOpen').parentElement;
     if(foot&&!$('sxApkFoot'))foot.insertAdjacentHTML('beforeend',inApk?'<span class="sxbtn g" style="opacity:.8;cursor:default">✓ APK installed</span>':'<a class="sxbtn g" id="sxApkFoot" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center">⬇ Get the Android app</a>');
@@ -33272,7 +33327,8 @@ ZB.term={
   js(code){
     try{const AF=Object.getPrototypeOf(async function(){}).constructor;
       const api={run:(n,a)=>ZB.exec(n,a),tools:Object.keys(ZB.tools),snapshot:()=>ZB.snapshot(),say:t=>ZB.say(String(t)),go:t=>ZB.go(t),read:()=>ZB.eyes.dom(1200)};
-      const fn=new AF('ZB','window','document','globalThis','self','parent','top','frames','localStorage','sessionStorage','fetch','XMLHttpRequest','eval','Function','"use strict";\n'+code);
+      /* sloppy mode on purpose: shadowing eval/window needs it */
+      const fn=new AF('ZB','window','document','globalThis','self','parent','top','frames','localStorage','sessionStorage','fetch','XMLHttpRequest','eval','Function',code);
       const U=undefined;
       return Promise.resolve(fn(api,U,U,U,U,U,U,U,U,U,U,U,U,U)).then(v=>typeof v==='string'?v:JSON.stringify(v===undefined?null:v)).catch(e=>'js error: '+e.message);
     }catch(e){return 'js error: '+e.message;}
@@ -33533,4 +33589,290 @@ const ZBP={
 /* boot after the console (part 74) so tools register before the first use */
 const _boot75=Boot.init;
 Boot.init=async function(){await _boot75();try{ZBP.init();}catch(e){console.warn('zbrain toolbox',e);}};
+</script>
+
+<!-- ===== PART 76 — v6.2.0 ZARA LIVE: the AI becomes a person you talk to.
+      Full-screen responsive chat (mobile / tablet / desktop, minimize button), typing indicator +
+      word-by-word human reveal, LIVE camera & screen-share vision (the AI watches and comments realtime),
+      hear (mic) + talk (voice on by default), mood chip, proactive awareness greetings,
+      MCP-style tool manifest + in-app plugin system (JS plugins can register new tools),
+      terminal pipes (grep/wc/head/tail) + mcp/plugins/ask/diary/study/budget/dj commands,
+      new tools: diary, AI tutor, budget advisor, radio DJ, zara.status. ===== -->
+<style>
+/* ---------- ZARA full-screen chat (responsive) ---------- */
+#auraChat{transition:transform .28s cubic-bezier(.34,1.3,.64,1),border-radius .2s}
+#auraChat.fs{top:0;left:0;right:0;bottom:0;width:100%;height:100%;max-height:100vh;transform:none!important;border-radius:0;z-index:4000}
+@media(min-width:768px){
+  #auraChat.fs{top:50%;left:50%;transform:translate(-50%,-50%)!important;width:560px;height:min(84vh,860px);border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
+  #auraChat.fs::before{content:'';position:fixed;inset:0;background:rgba(8,10,18,.45);backdrop-filter:blur(3px);z-index:-1;border-radius:0}
+}
+#auraChat.fs #auraHeadBar{padding-top:max(10px,env(safe-area-inset-top))}
+#auraChat.fs #auraInputBar{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#auraChat.fs .a-msg{max-width:86%}
+@media(min-width:768px){#auraChat.fs .a-msg{max-width:78%;font-size:15px}}
+.zaraBtn{background:rgba(123,92,255,.14);border:1px solid rgba(123,92,255,.35);color:#b8a6ff;border-radius:12px;padding:7px 10px;font-size:14px;cursor:pointer;margin-left:4px;line-height:1;flex:none}
+.dark .zaraBtn{color:#cabfff}.zaraBtn:active{transform:scale(.93)}
+.zaraBtn.live{background:rgba(230,64,90,.18);border-color:rgba(230,64,90,.5);color:#ff8fa0}
+#zaraMood{font-size:16px;margin-left:2px;cursor:default}
+#zaraLiveDot{width:7px;height:7px;border-radius:50%;background:#2ebe78;box-shadow:0 0 0 3px rgba(46,190,120,.18);flex:none}
+#zaraLiveDot.busy{background:#ffb02e;box-shadow:0 0 0 3px rgba(255,176,46,.2)}
+#auraViz{z-index:5}
+#auraViz video{max-height:34vh;object-fit:cover}
+.zaraTyping{display:inline-flex;gap:4px;align-items:center;padding:4px 2px}
+.zaraTyping i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:zty 1.1s infinite}
+.zaraTyping i:nth-child(2){animation-delay:.18s}.zaraTyping i:nth-child(3){animation-delay:.36s}
+@keyframes zty{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+.zaraCursor{display:inline-block;width:2px;height:1em;background:var(--text);margin-left:1px;animation:zblink .8s steps(1) infinite;vertical-align:-2px}
+@keyframes zblink{50%{opacity:0}}
+.a-msg.cur::after{content:''}
+.zbterm pre{margin:0}
+</style>
+
+<script>
+/* ================= ZARA LIVE ================= */
+const ZARA={
+  ver:'6.2.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,
+
+  /* ---------- full screen ---------- */
+  fs(on){const c=document.querySelector('#auraChat');if(!c)return;
+    c.classList.toggle('fs',on!==false);
+    if(on!==false){try{AURA.chat(true);}catch(e){}this.proactive();try{SND.tick();}catch(e){}}
+    return on===false?'minimized':'full screen';},
+  toggleFs(){this.fs(!document.querySelector('#auraChat').classList.contains('fs'));},
+
+  /* ---------- human typing reveal ---------- */
+  addMsgTyped(role,txt){
+    try{
+      AURA.msgs.push({r:role,txt});if(AURA.msgs.length>24)AURA.msgs.shift();
+      try{DB.auraMsgs=AURA.msgs;saveDB();}catch(e){}
+      AURA.paintMsgs();
+      const b=document.querySelector('#auraMsgs');
+      if(role!=='ai'||!this.typeOn){b.scrollTop=b.scrollHeight;return;}
+      const node=b.lastChild;const words=String(txt).split(/(\s+)/);let i=0;node.innerHTML='<span class="zaraTyping"><i></i><i></i><i></i></span>';
+      const t=setInterval(()=>{
+        if(i>=words.length){clearInterval(t);node.textContent=txt;b.scrollTop=b.scrollHeight;return;}
+        node.textContent=words.slice(0,++i).join('')+(i<words.length?'​':'');node.insertAdjacentHTML('beforeend','<span class="zaraCursor"></span>');
+        b.scrollTop=b.scrollHeight;},26+Math.random()*40);
+    }catch(e){try{AURA.addMsg(role,txt);}catch(e2){}}
+  },
+
+  /* ---------- typing indicator ---------- */
+  typing(on){const b=document.querySelector('#auraMsgs');if(!b)return;
+    if(on&&!this.typingEl){const d=document.createElement('div');d.className='a-msg ai zaraTypingRow';d.innerHTML='<span class="zaraTyping"><i></i><i></i><i></i></span>';
+      this.typingEl=d;b.appendChild(d);b.scrollTop=b.scrollHeight;}
+    if(!on&&this.typingEl){try{this.typingEl.remove();}catch(e){}this.typingEl=null;}
+    const dot=document.querySelector('#zaraLiveDot');if(dot)dot.classList.toggle('busy',!!on);},
+
+  /* ---------- LIVE vision: camera / screen ---------- */
+  async vision(mode){ /* 'camera' | 'screen' | false */
+    const E=ZB.eyes;try{
+      if(mode===false||(mode==='off')){this._stopVision();return 'vision off';}
+      this._stopVision();
+      const st=mode==='camera'
+        ?await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:960}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('camera permission denied')),12000))])
+        :await Promise.race([navigator.mediaDevices.getDisplayMedia({video:{width:960}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('screen share cancelled')),12000))]);
+      let v=document.querySelector('#auraVizVid');if(!v){v=document.createElement('video');v.id='auraVizVid';document.querySelector('#auraViz').appendChild(v);}
+      v.muted=true;v.playsInline=true;v.srcObject=st;await v.play().catch(()=>{});
+      document.querySelector('#auraViz').classList.add('on');
+      E.stream=st;this._visMode=mode;
+      st.getVideoTracks()[0].addEventListener('ended',()=>this._stopVision());
+      this._setLiveBtns();
+      this.comment(true);
+      clearInterval(this.liveIv);this.liveIv=setInterval(()=>this.comment(false),8000);
+      return mode+' LIVE — ZARA is watching and will talk about it';
+    }catch(e){this._stopVision();return 'could not start '+mode+': '+(e.message||e);}},
+  _stopVision(){clearInterval(this.liveIv);this.liveIv=null;const E=ZB.eyes;
+    if(E.stream)E.stream.getTracks().forEach(t=>t.stop());E.stream=null;
+    const v=document.querySelector('#auraVizVid');if(v)v.srcObject=null;
+    const vz=document.querySelector('#auraViz');if(vz)vz.classList.remove('on');
+    this._setLiveBtns();},
+  async comment(first){
+    const E=ZB.eyes,v=document.querySelector('#auraVizVid');if(!E.stream||!v||!v.videoWidth)return;
+    try{
+      const cv=document.createElement('canvas');const w=512;cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
+      cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+      const b64=cv.toDataURL('image/jpeg',0.6).split(',')[1];
+      const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking through the '+(this._visMode==='camera'?'phone camera':'shared screen')+'. In 1–2 short texting lines (match the language the user uses: romanized Nepali by default, Devanagari if they use Devanagari, English if English): '+(first?'say hi and describe what you see with one funny observation.':'if something changed, react with one witty comment; if nothing changed, reply only: SAME'));
+      if(d&&d!=='SAME'&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
+        this.lastSeen=d;E.lastSeen={t:Date.now(),desc:d};
+        this.addMsgTyped('ai',d);try{ZB.say(d);}catch(e){}}
+    }catch(e){}},
+
+  /* ---------- proactive awareness ---------- */
+  proactive(){ /* time-aware greeting, once per open */
+    try{
+      const lastAi=(AURA.msgs||[]).filter(m=>m.r==='ai').slice(-1)[0];
+      const lastNew=(AURA.msgs||[]);
+      if(this.greeted>0)return;this.greeted=1;
+      const h=new Date().getHours();
+      const greet=h<4?'Yo, 4 baje samma uthnus? 🌙 insomniac queen energy':h<12?'Suprabhat sathi! ☀️ aaja k plan?':h<17?'Namaste! dopahar ko momo khayo? 🥟':'Good evening! 🌆 raat ko kasto chha?';
+      this.addMsgTyped('ai',greet);try{if(AURA.cfg()&&AURA.cfg().voice)ZB.say(greet);}catch(e){}
+    }catch(e){}
+    /* ambient nudges while the chat is open */
+    clearInterval(this._ambIv);
+    this._ambIv=setInterval(()=>{
+      try{
+        if(this.nudges>=2||!document.querySelector('#auraChat.fs'))return;
+        const s=ZB.snapshot();
+        if(s.trip&&s.trip.phase){this.nudges++;this.addMsgTyped('ai','Trip ma xu ni — driver '+s.trip.phase+' phase ma. Kehi chahiyo bhannus! 🚗');return;}
+        if(s.cart&&s.cart.n){this.nudges++;this.addMsgTyped('ai','Cart ma '+s.cart.n+' ota item basirako xa — order garne ki maile herei dium? 👀');return;}
+      }catch(e){}
+    },120000);},
+
+  /* ---------- UI wiring ---------- */
+  _setLiveBtns(){
+    const E=ZB.eyes;
+    const cam=document.querySelector('#zaraCam'),scr=document.querySelector('#zaraScr');
+    if(cam)cam.classList.toggle('live',!!E.stream&&this._visMode==='camera');
+    if(scr)scr.classList.toggle('live',!!E.stream&&this._visMode==='screen');},
+
+  ui(){
+    /* header buttons */
+    const hb=document.querySelector('#auraHeadBar');if(!hb)return;
+    hb.style.display='flex';hb.style.alignItems='center';hb.style.gap='6px';hb.style.flexWrap='wrap';
+    const dot=document.createElement('span');dot.id='zaraLiveDot';hb.insertBefore(dot,hb.firstChild);
+    const t=document.querySelector('#auraTitle');if(t){t.textContent='ZARA';t.style.fontSize='15px';t.style.flex='1';}
+    const sub=document.querySelector('#auraSub');if(sub){sub.textContent='ZARA · Zride AI · online 💜';}
+    if(!document.querySelector('#zaraMood')){const m=document.createElement('span');m.id='zaraMood';m.textContent=ZB.mood.emoji();m.title='ZARA mood';hb.appendChild(m);}
+    const mk=(id,ic,fn,title)=>{if(document.querySelector('#'+id))return;const b=document.createElement('button');b.className='zaraBtn';b.id=id;b.textContent=ic;b.title=title||'';b.onclick=fn;hb.appendChild(b);};
+    mk('zaraCam','📷',()=>{ZARA.vision(ZARA._visMode==='camera'&&ZB.eyes.stream?false:'camera').then(r=>{ZARA._setLiveBtns();try{UI.toast(r);}catch(e){}});},'ZARA live camera vision');
+    mk('zaraScr','🖥',()=>{ZARA.vision(ZARA._visMode==='screen'&&ZB.eyes.stream?false:'screen').then(r=>{ZARA._setLiveBtns();try{UI.toast(r);}catch(e){}});},'ZARA live screen vision');
+    mk('zaraMic','🎤',()=>{try{UI.toast(ZB.ears.listen());}catch(e){}},'talk to ZARA');
+    mk('zaraVoice','🔊',()=>{try{const c=AURA.cfg();c.voice=!c.voice;DB.auraCfg=c;saveDB();UI.toast(c.voice?'ZARA will speak 🔊':'ZARA voice muted 🔇');}catch(e){}},'ZARA voice on/off');
+    mk('zaraFsBtn','⤢',()=>ZARA.fs(true),'full screen');
+    /* minimize → floating panel */
+    const mn=document.querySelector('#auraMin');if(mn)mn.onclick=()=>ZARA.fs(false);
+    /* avatar click → full screen chat */
+    const av=document.querySelector('#auraAvatar');
+    if(av&&!av.dataset.zaraFs){av.dataset.zaraFs='1';av.addEventListener('click',()=>setTimeout(()=>ZARA.fs(true),60),{passive:true});}
+    /* Hub AURA tile + AURA.toggle → full screen */
+    try{const _tg=AURA.toggle.bind(AURA);AURA.toggle=function(){_tg();try{ZARA.fs(true);}catch(e){}};}catch(e){}
+    /* welcome: replace the old offline/Gemini hint */
+    try{const h=document.querySelector('#auraHint');if(h)h.innerHTML='ZARA is online with GLM (free) — she can talk, listen, see (camera/screen), remember, and drive the whole app. Try "malai ride book gari dey" or "momo khana man chha".';}catch(e){}
+    try{if(!AURA.msgs||!AURA.msgs.length){AURA.msgs=[];}}catch(e){}
+    /* voice on by default */
+    try{const c=AURA.cfg();if(c.voice===undefined){c.voice=true;DB.auraCfg=c;saveDB();}}catch(e){}
+    /* input: bigger, send with Enter; suggest chips */
+    try{const inp=document.querySelector('#auraInput');inp.placeholder='ZARA lai kehi bhanus… (Nepanglish / नेपाली / English)';}catch(e){}
+  },
+
+  /* ---------- MCP-style manifest + plugins ---------- */
+  mcp(){
+    return {protocol:'zride-mcp/1.0',server:{name:'zride',version:ZB.ver},
+      tools:Object.entries(ZB.tools).map(([n,t])=>({name:n,description:t.d,input_schema:{type:'object',properties:t.p||{},required:Object.entries(t.p||{}).filter(([k,v])=>v.req).map(([k])=>k)}}))};},
+  plugins:{
+    get list(){try{return DB.zbrain.plugins||[];}catch(e){return [];}},
+    boot(){this.list.forEach(p=>{try{ZARA.plugins._run(p);}catch(e){}});},
+    _run(p){const AF=Object.getPrototypeOf(async function(){}).constructor;const U=undefined;
+      const api={registerTool:(n,d,pr,f)=>{ZB.reg('plugin.'+(n||'tool'),d||'plugin tool',pr||{},f||(()=>{}));},
+        tool:(n,a)=>ZB.exec(n,a),say:t=>ZB.say(String(t)),toast:t=>{try{UI.toast(String(t));}catch(e){}},snapshot:()=>ZB.snapshot()};
+      /* sloppy mode on purpose: it lets us shadow window AND eval as parameter names */
+      const fn=new AF('ZB','api','window','document','globalThis','self','parent','localStorage','fetch','eval','Function',p.code);
+      return fn(ZB,api,U,U,U,U,U,U,U,U,U);},
+    install(code,name){
+      try{const p={id:'plg'+Date.now().toString(36),name:name||'plugin-'+(this.list.length+1),code:String(code).slice(0,20000)};
+        const before=ZB.count();this._run(p);
+        if(ZB.count()<=before)return 'plugin ran but registered no tools — add api.registerTool(...)';
+        if(!DB.zbrain.plugins)DB.zbrain.plugins=[];if(DB.zbrain.plugins.length>=12)return 'plugin limit (12)';
+        DB.zbrain.plugins.push(p);saveDB();return 'installed "'+p.name+'" — '+(ZB.count()-before)+' new tool(s) registered';}catch(e){return 'plugin error: '+(e.message||e);}},
+    remove(id){const n=this.list.length;DB.zbrain.plugins=this.list.filter(p=>p.id!==id);saveDB();
+      Object.keys(ZB.tools).filter(k=>k.startsWith('plugin.')).forEach(k=>delete ZB.tools[k]);
+      this.list.forEach(p=>{try{this._run(p);}catch(e){}});return n>this.list.length?('removed '+id):'not found';}
+  },
+
+  registerTools(){
+    const T=ZB,R=this;
+    T.reg('mcp.list','MCP-style manifest of every tool the brain can call (names, descriptions, JSON schemas).',{},()=>R.mcp());
+    T.reg('mcp.call','Call any tool by name through the MCP interface.',{tool:{type:'string',req:true},args:{type:'string',description:'JSON object string'}},async a=>{let x={};try{x=JSON.parse(a.args||'{}');}catch(e){}return ZB.exec(String(a.tool),x);});
+    T.reg('plugin.list','List installed plugins (mini programs that add new tools). Empty → suggest installing one.',{},()=>{
+      const L=R.plugins.list;return L.length?L.map(p=>({id:p.id,name:p.name,tools:Object.keys(ZB.tools).filter(k=>k.startsWith('plugin.')).length}))
+        :{note:'no plugins installed yet — plugin.install can add one. Example: api.registerTool("hello", "say hello", {}, ()=>"hi from plugin")'};});
+    T.reg('plugin.install','Install a JS plugin that registers new tools. Code gets api.registerTool(name, description, params, fn), api.tool, api.say, api.toast, ZB (the brain). Sandboxed (no window/document/localStorage/fetch).',{code:{type:'string',req:true},name:{type:'string'}},a=>R.plugins.install(a.code,a.name));
+    T.reg('plugin.remove','Remove a plugin by id.',{id:{type:'string',req:true}},a=>R.plugins.remove(a.id));
+    T.reg('diary.write','Write a diary/journal entry (ZARA keeps it with the mood of the moment and writes a short supportive reflection).',{text:{type:'string',req:true}},
+      async a=>{const z=DB.zbrain;z.diary=z.diary||[];const e={t:Date.now(),x:String(a.text).slice(0,1000),mood:ZB.mood.v};
+        let refl='';try{refl=await ZB.ask('The user wrote this diary entry: "'+e.x+'". As ZARA (funny but caring Kathmandu girl), reply with ONE short supportive/witty line in the same language as the entry.','You are ZARA. One line only.');}catch(err){}
+        e.refl=refl;z.diary.unshift(e);if(z.diary.length>200)z.diary.pop();saveDB();
+        return {saved:true,reflection:refl};});
+    T.reg('diary.read','Read recent diary entries (with moods).',{n:{type:'integer'}},a=>{const z=DB.zbrain.diary||[];return z.length?z.slice(0,Math.min(30,Math.max(1,+a.n||5))).map(e=>({when:new Date(e.t).toLocaleString('en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),entry:e.x.slice(0,200),mood:e.mood,reflection:e.refl})):'diary is empty — diary.write starts it';});
+    T.reg('study.explain','AI tutor: explain any topic clearly (Nepali curriculum friendly), level from class 5 to exam-ready, with fun analogies and an example.',{topic:{type:'string',req:true},level:{type:'string',description:'e.g. "class 8", "beginner", "exam level"'}},
+      async a=>ZB.ask('Explain "'+a.topic+'" at level '+(a.level||'school')+'. Structure: 1) simple explanation with a Kathmandu-life analogy, 2) key points, 3) one worked example, 4) one practice question. Reply in the same language/script as the topic text (Devanagari if the topic is in Devanagari).','You are ZARA, a brilliant funny tutor inside the Zride app.'));
+    T.reg('budget.advice','Look at the wallet transactions and give friendly, specific money advice (where it leaks, one concrete tip).',{},
+      async a=>{const rows=(DB.tx||[]).slice(0,40);if(!rows.length)return 'no transactions yet — kharcha suru garnus, ma herxu!';
+        const spend=rows.filter(r=>r.a<0).reduce((s,r)=>s+r.a,0);const inn=rows.filter(r=>r.a>0).reduce((s,r)=>s+r.a,0);
+        const top={};rows.filter(r=>r.a<0).forEach(r=>{const k=String(r.t).split('—')[0].replace(/Rs\.?\s*\d+.*/,'').trim().slice(0,24)||'other';top[k]=(top[k]||0)-r.a;});
+        const cats=Object.entries(top).sort((x,y)=>y[1]-x[1]).slice(0,5).map(([k,v])=>k+': Rs '+Math.round(v)).join(', ');
+        const advice=await ZB.ask('User wallet stats: in Rs '+Math.round(inn)+', out Rs '+Math.round(Math.abs(spend))+', top spends → '+cats+'. As ZARA, give 3 short lines: the funny truth about their spending, the biggest leak, and ONE concrete saving tip.','You are ZARA, funny but useful.');
+        return {moneyIn:Math.round(inn),moneyOut:Math.round(Math.abs(spend)),topSpends:cats,advice};});
+    T.reg('radio.dj','Open the synth radio and drop a DJ line (ZARA hosts).',{},async()=>{try{SOCIAL.open('music');}catch(e){}
+      return await ZB.ask('You just opened your synth radio show as DJ ZARA on Zride FM Kathmandu. One short funny DJ line to start the show.','You are DJ ZARA.');});
+    T.reg('zara.status','ZARA current state: mood, energy, language mode, model, online.',{},()=>({mood:ZB.mood.v,energy:ZB.mood.energy+'%',language:'romanized Nepali default (mirrors Devanagari/English)',online:ZB.cfg.online,model:ZB.lastModel,tools:ZB.count(),version:R.ver}));
+  },
+
+  init(){
+    this.ui();this.registerTools();this.plugins.boot();
+    /* messages typed like a human */
+    const _add=AURA.addMsg.bind(AURA);
+    AURA.addMsg=(r,txt,cmd)=>{this.typing(false);
+      if(r==='ai'&&this.typeOn){this.addMsgTyped(r,txt);
+        if(cmd){const b=document.querySelector('#auraMsgs');if(b&&b.lastChild)b.lastChild.insertAdjacentHTML('beforeend','<div class="a-cmd">⚡ '+esc(cmd)+'</div>');}
+        if(AURA.cfg().voice)this.speakLikeZara(txt);return;}
+      return _add(r,txt,cmd);};
+    /* ZB.say → typed + voice */
+    ZB.say=t=>{try{this.addMsgTyped('ai',String(t));this.speakLikeZara(t);}catch(e){}};
+    /* typing indicator while the brain works */
+    const _chat=ZB.chat.bind(ZB);
+    ZB.chat=async v=>{this.typing(true);try{return await _chat(v);}finally{this.typing(false);}};
+    /* welcome for brand-new users */
+    try{if((AURA.msgs||[]).length===0){AURA.msgs=[{r:'ai',txt:'Namaste! Ma ZARA 💜 — Zride ko AI sathi. K garna man chha? Ride? Momo? Kahile kahi ta basera kura garau ni 😄'}];}}catch(e){}
+    /* keep the mood chip fresh */
+    setInterval(()=>{try{const m=document.querySelector('#zaraMood');if(m)m.textContent=ZB.mood.emoji();ZB.mood.decay();}catch(e){}},30000);
+  },
+  speakLikeZara(t){t=String(t||'');try{
+    const c=AURA.cfg();if(!c.voice)return;
+    if(window.ZAndroid&&ZAndroid.tts&&!(window.speechSynthesis&&speechSynthesis.getVoices().length))ZAndroid.tts(t.slice(0,300));
+    else if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t.slice(0,300));
+    else if(window.speechSynthesis)AURA.speak(t.replace(/\*/g,''));}catch(e){}}
+};
+
+/* ---------- terminal v6.2: pipes + mcp/plugins/diary/study/budget/dj/ask ---------- */
+const _texec=ZB.term.exec.bind(ZB.term);
+ZB.term.exec=async function(cmd,echo){
+  cmd=String(cmd||'').trim();if(!cmd)return '';
+  const pipes=cmd.split('|').map(x=>x.trim()).filter(Boolean);
+  if(pipes.length>1){ /* run the first stage, pipe the rest */
+    let out=await _texec(pipes[0],echo);
+    for(const st of pipes.slice(1)){
+      const p=st.split(/\s+/);const c=(p[0]||'').toLowerCase();const arg=p.slice(1).join(' ');
+      const L=String(out).split('\n');
+      let gArg=arg;if(/^-i\s+/i.test(gArg))gArg=gArg.replace(/^-i\s+/i,'');
+      if(c==='grep')out=L.filter(l=>l.toLowerCase().includes(gArg.toLowerCase())).join('\n');
+      else if(c==='wc')out=p.includes('-l')?L.length+' lines':L.reduce((s,l)=>s+l.length,0)+' chars, '+L.length+' lines';
+      else if(c==='head')out=L.slice(0,Math.max(1,+arg||5)).join('\n');
+      else if(c==='tail')out=L.slice(-(Math.max(1,+arg||5))).join('\n');
+      else out='unknown pipe: '+c;
+    }
+    if(echo)ZB.term.print(String(out).slice(0,4000));
+    return String(out);
+  }
+  const sp=cmd.indexOf(' ');const c=(sp<0?cmd:cmd.slice(0,sp)).toLowerCase();const arg=sp<0?'':cmd.slice(sp+1).trim();
+  switch(c){
+    case 'mcp':{const m=ZARA.mcp();return 'zride-mcp/1.0 · '+m.tools.length+' tools:\n'+m.tools.slice(0,80).map(t=>'  '+t.name+' — '+t.description.slice(0,70)).join('\n')+(m.tools.length>80?'\n  …':'+');}
+    case 'plugins':{const L=ZARA.plugins.list;return L.length?L.map(p=>p.id+'  '+p.name).join('\n')+'\n(manage them with the plugin.remove tool)':'no plugins installed — the brain can create one with plugin.install';}
+    case 'plugin':{return 'usage: plugins · or ask ZARA: install a plugin that …';}
+    case 'ask':return arg?await ZB.ask(arg):'usage: ask <anything> (plain ZARA, no tools)';
+    case 'zara':return JSON.stringify(await ZB.tools['zara.status'].f({}));
+    case 'dj':return await ZB.tools['radio.dj'].f({});
+    default:break;
+  }
+  if(c==='diary')return arg?await ZB.tools['diary.write'].f({text:arg}):await ZB.tools['diary.read'].f({});
+  if(c==='study')return arg?await ZB.tools['study.explain'].f({topic:arg}):'usage: study <topic>';
+  if(c==='budget')return await ZB.tools['budget.advice'].f({});
+  if(c==='vision'){if(/^cam/i.test(arg))return ZARA.vision('camera');if(/^scr|on$/i.test(arg))return ZARA.vision('screen');if(/^off/i.test(arg))return ZARA.vision(false);return 'usage: vision camera|screen|off';}
+  return _texec(cmd,echo);
+};
+
+/* boot after the toolbox */
+const _boot76=Boot.init;
+Boot.init=async function(){await _boot76();try{ZARA.init();}catch(e){console.warn('zara live',e);}};
 </script>

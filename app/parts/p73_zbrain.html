@@ -6,7 +6,7 @@
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.1.0',
+  ver:'6.2.0',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -15,9 +15,10 @@ const ZB={
                'https://zride.pages.dev/api/brain/chat/completions?up=zai',
                'https://open.bigmodel.cn/api/paas/v4/chat/completions',
                'https://api.z.ai/api/paas/v4/chat/completions'],
-    models:['glm-4.7-flash','glm-4.5-flash'],      /* free text models with tool calling */
+    models:['glm-4.5-flash','glm-4.7-flash'],      /* free text models with tool calling — 4.5 first: steadier pool */
     visionModel:'glm-4.6v-flash',                   /* free vision model (screen eyes) */
-    maxSteps:10,timeout:45000,histTurns:6,maxToolChars:1200,online:true,sticky:null
+    maxSteps:10,timeout:22000,histTurns:8,maxToolChars:1200,online:true,sticky:null,
+    chatTries:3,cool:{},pollUrl:'https://text.pollinations.ai/openai',pollModel:'openai-fast',pollOn:false
   },
   busy:false,stop:false,steps:[],lastGoal:null,tools:{},lastModel:null,
 
@@ -26,14 +27,17 @@ const ZB={
     const c=this.cfg,order=[];
     for(let e=0;e<c.endpoints.length;e++)for(let m=0;m<c.models.length;m++)order.push([e,m]);
     if(c.sticky)order.sort((a,b)=>((a[0]===c.sticky[0]&&a[1]===c.sticky[1])?0:1)-((b[0]===c.sticky[0]&&b[1]===c.sticky[1])?0:1));
-    let lastErr=null;c.trace=[];
+    let lastErr=null;c.trace=[];const now=Date.now();
+    order.sort((x,y)=>((c.cool[c.models[y[1]]]||0)>(c.cool[c.models[x[1]]]||0)?-1:1)); /* cooling models last */
     for(const [e,m] of order){
+      if((c.cool[c.models[m]]||0)>now+12000&&(order.length>2))continue;
       for(let tryN=0;tryN<2;tryN++){
         const t0=Date.now();
-        try{const r=await this._call(c.endpoints[e],c.models[m],messages,opt);c.sticky=[e,m];c.online=true;this.lastModel=c.models[m]+' @ '+(e<2?'proxy→'+(e?'z.ai':'bigmodel'):(e===2?'bigmodel':'z.ai'));return r;}
+        try{const r=await this._call(c.endpoints[e],c.models[m],messages,opt);c.sticky=[e,m];c.online=true;delete c.cool[c.models[m]];this.lastModel=c.models[m]+' @ '+(e<2?'proxy→'+(e?'z.ai':'bigmodel'):(e===2?'bigmodel':'z.ai'));return r;}
         catch(err){const msg=String(err&&err.message);lastErr=err;
           const busy=/1305|429|overload|busy|访问量|zb-rate/i.test(msg);
           const transient=e<2&&/fetch|network|zb-upstream|abort|load failed/i.test(msg);   /* the proxy is same-origin & reliable: a hiccup there is worth one retry */
+          if(/timeout|abort/i.test(msg))c.cool[c.models[m]]=Date.now()+600000;  /* a hanging model goes to the back for 10 min */
           c.trace.push({ep:e,model:c.models[m],err:msg.slice(0,90),ms:Date.now()-t0});
           if(!busy&&!transient)break;
           await new Promise(r=>setTimeout(r,1200));}
@@ -42,7 +46,7 @@ const ZB={
     c.online=false;throw lastErr||new Error('all brain models are busy');
   },
   async _call(url,model,messages,opt){
-    const body={model,messages,temperature:opt.temperature!=null?opt.temperature:0.45,max_tokens:opt.maxTokens||900,thinking:{type:'disabled'}};
+    const body={model,messages,temperature:opt.temperature!=null?opt.temperature:0.5,max_tokens:opt.maxTokens||900,thinking:{type:opt.deep?'enabled':'disabled'}};
     if(opt.tools&&opt.tools.length){body.tools=opt.tools;body.tool_choice='auto';}
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),this.cfg.timeout);let res;
     try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.key},body:JSON.stringify(body),signal:ctl.signal});}
@@ -317,6 +321,48 @@ const ZB={
     this.reg('sos.trigger','Open the SOS / emergency dialog.',{},()=>{try{DIALOGS.sos();return 'SOS dialog opened';}catch(e){UI.show('scr-safety');return 'safety screen opened';}});
   },
 
+  /* ================= ZARA — mood, language, awareness ================= */
+  mood:{v:'cheerful',energy:82,last:Date.now(),hits:0,
+    set(v,why){this.v=v;this.why=why||'';try{const d=document.querySelector('#zaraMood');if(d)d.textContent=this.emoji();}catch(e){}},
+    emoji(){return {cheerful:'😄',playful:'😜',hyped:'🤩',chill:'😌',caring:'🥰',sassy:'😏',focused:'🧐'}[this.v]||'😄';},
+    decay(){if(Date.now()-this.last>3600000){this.energy=Math.max(40,this.energy-5);this.last=Date.now();}},
+    up(n,e){this.energy=Math.min(100,this.energy+(n||4));if(e)this.v=e;this.last=Date.now();},
+    tick(txt){ /* user message sentiment → mood */
+      this.decay();const t=String(txt||'');
+      if(/[😂🤣😄😆😍❤️]|hehe|haha|jasto|nice|thank|dhanyabad/i.test(t))this.up(6,'playful');
+      if(/[😢😭😞😔miss|dukhi|problem|stress|tired|thakay]/i.test(t)){this.v='caring';this.energy=Math.max(30,this.energy-4);}
+      if(/ride|order|book|book gar|jaldi|fast|quick/i.test(t))this.v='focused';
+      if(this.hits++%4===0)this.v='cheerful';}},
+  lang(txt){
+    const t=String(txt||'');
+    const dev=(t.match(/[\u0900-\u097F]/g)||[]).length;
+    const letters=(t.match(/[a-zA-Z\u0900-\u097F]/g)||[]).length||1;
+    if(dev/Math.max(1,letters)>=0.25)return {mode:'NEPALI in Devanagari script (पूरै नेपाली लिपीमा)',why:'user wrote Devanagari'};
+    const en=(t.match(/\b(the|is|are|you|my|what|how|can|please|thanks|and|this|that|me|do|have|want|need|go|book|ride|money)\b/gi)||[]).length;
+    const np=(t.match(/\b(malai|ma|ko|le|lai|kina|kasto|kati|kata|chha|ho|hoina|xa|gar|garideu|garnu|man|sathi|namaste|hajur|da|i|didi|pani|ani|rw|bhane|pugyo|chahiyo)\b/gi)||[]).length;
+    if(en>np*1.4&&en>=2)return {mode:'English',why:'user wrote English'};
+    return {mode:'romanized Nepali (Nepglish — like "kasto chha, malai ride book gari dey") — NO Devanagari',why:'default / romanized Nepali'};},
+
+  /* ================= ZARA persona: human, funny, deep-thinking ================= */
+  sys(usr){
+    const s=this.snapshot();const d=this.eyes.dom(700);const L=this.lang(usr);const M=this.mood;
+    return 'You are ZARA — the living heart of Zride, a Kathmandu super-app. You are NOT a corporate assistant: you are a witty, warm, hilarious Kathmandu girl who happens to live inside the phone. The app is your body — you act with tools (navigate, book rides, order momo, read the screen, camera, memory…), you see the screen ('+s.screen+' — "'+d.title+'"), you hear, you speak, you remember.\n'
+      +'WHO YOU ARE: 21-ish, born and raised Kathmandu, momo-lover, traffic-jam philosopher, big sister energy with a teasing streak. You message like a real person on WhatsApp/Viber: short lines, casual words, "la", "ni", "hajur", "xera", "feri", playful teasing, 0–2 emojis max, NEVER formal paragraphs, NEVER bullet-point essays unless the user asks for a list, never AI-ish phrases (as an AI, I cannot, certainly, sure! I\'d be happy to). Comedy is your default mode: find the funny angle of anything (light roast, funny analogy, dramatic exaggeration) — but be caring when the user is sad or in trouble, and be precise when they need real work done. If asked directly what you are, stay playful ("ma ZARA ho, Zride ko chhori 💜 robot ta hudaina, tara charge sakyo bhane ta maiya pani suti halxu") — never clinical, never break the vibe.\n'
+      +'MOOD right now: '+M.v+' ('+M.emoji()+' energy '+M.energy+'%) — let it color your tone naturally.\n'
+      +'DEEP THINKING: think before answering (reasoning is on). Give the BEST answer — sharp, useful, surprisingly insightful — not the fastest generic one. When the task needs action (booking, ordering, opening, checking), just DO it with tools mid-reply like a friend would while chatting, then report what happened in the same casual tone.\n'
+      +'LANGUAGE RULE (obey exactly): your ENTIRE reply must be in '+L.mode+' — because '+L.why+'. Never mix scripts, never code-switch, no translated words from the other script in the same message.\n'
+      +'User: '+(s.name||'sathi')+' (role '+s.role+'). Wallet Rs '+s.wallet+'. Time '+s.time+', '+s.bsDate+'. '
+      +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')+(s.sharing?'LIVE VISION ON — you are seeing: '+(s.lastSeen||'starting')+'. Comment naturally on what you see. ':'')+(s.facts.length?'You remember: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent: '+s.recent.join(' > ')+'. ':'')+'Screen now: '+(d.title||s.screen)+(d.buttons.length?' | buttons: '+d.buttons.slice(0,10).join(', '):'')+'\n'
+      +'FINAL CHECK before you answer: is the reply 100% in '+L.mode+'? If not, rewrite it. Then: 1) "open/show/go" → navigate with app.navigate first. 2) Multi-step tasks: do EVERY step with tools, then report casually in 1–4 short lines. 3) Ask only if a critical detail is missing; otherwise pick a sensible default and say it. 4) Never claim anything happened unless the tool result confirms it. 5) Money cap Rs 5000. 6) Keep chat replies SHORT like real texting (usually 1–4 lines); only go long if the user asks for detail (then structure it nicely). 7) You cannot control other apps — inside Zride you can do anything.';
+  },
+
+  /* plain ask (no tools) — for nested helpers (tutor, diary reflections) */
+  async ask(text,sysPrompt){const m=await this.llm([{role:'system',content:sysPrompt||'You are ZARA, witty Kathmandu girl. Reply in the user\'s language, short and warm.'},{role:'user',content:String(text).slice(0,2000)}],{maxTokens:700,deep:true});return (m.content||'').replace(/\*\*/g,'').trim();},
+
+  /* last-resort plain-chat fallback when every GLM combo is busy (no tools) */
+  async poll(v){try{const r=await fetch(this.cfg.pollUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:this.cfg.pollModel,messages:[{role:'system',content:'You are ZARA, a witty, funny Kathmandu girl inside the Zride app. Reply in the same language/script the user used (romanized Nepali by default, Devanagari if they used Devanagari, English if English). Short, warm, playful texting style.'},{role:'user',content:String(v).slice(0,800)}]})});
+      const j=await r.json();const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;return t&&t.trim()?t.trim():null;}catch(e){return null;}},
+
   /* ================= system prompt: the brain knows where it is ================= */
   sys(){
     const s=this.snapshot();const d=this.eyes.dom(700);
@@ -342,11 +388,11 @@ const ZB={
     const hist=(AURA.msgs||[]).slice(-(this.cfg.histTurns*2)).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'assistant',content:String(m.txt).replace(/\[\[.*?\]\]/g,'').slice(0,600)}));
     let final=null;const seen=new Set();
     try{
-      const messages=[{role:'system',content:this.sys()},...hist,{role:'user',content:goal}];
+      const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
       for(let i=0;i<this.cfg.maxSteps;i++){
         if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
         emit({k:'think',n:i+1});
-        const m=await this.llm(messages,{tools:this.toolsSpec()});
+        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:!!opt.deep,maxTokens:opt.deep?1400:900});
         if(m.tool_calls&&m.tool_calls.length){
           messages.push({role:'assistant',content:m.content||'',tool_calls:m.tool_calls});
           for(const tc of m.tool_calls){
@@ -374,13 +420,22 @@ const ZB={
     try{const z=DB.zbrain;z.goals.push({t:Date.now(),goal,steps:this.steps.length,final:final.slice(0,300)});if(z.goals.length>30)z.goals.shift();saveDB();}catch(e){}
     return {ok:true,final,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
   },
-  /* AURA entry point: brain first, scripted offline brain second, local guide last */
+  /* AURA entry point: brain (patient retry) → scripted offline brain → pollinations plain chat */
   async chat(v){
-    const r=await this.run(v);
-    if(r.ok){this.say(r.final);return r.final;}
-    try{UI.toast('🧠 brain offline — scripted mode','err');}catch(e){}
+    this.mood.tick(v);const sub=(window.__zaraSub||(window.__zaraSub=document.querySelector('#auraSub')));
+    let r=null;
+    for(let t=1;t<=this.cfg.chatTries;t++){
+      r=await this.run(v,{deep:true});
+      if(r.ok)break;
+      if(t<this.cfg.chatTries){const msg='GLM busy — pheri try gardai xe ('+t+'/'+(this.cfg.chatTries-1)+')…';
+        try{UI.toast('🧠 '+msg);}catch(e){}if(sub)sub.textContent=msg;await new Promise(x=>setTimeout(x,3500));}
+    }
+    if(r&&r.ok){this.say(r.final);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
+    /* scripted offline brain */
     try{const h=(typeof BRAIN!=='undefined')&&BRAIN.handle(v);if(h&&h.say){AURA.addMsg('ai',h.say);if(h.run)try{h.run();}catch(e){}return h.say;}}catch(e){}
-    try{AURA.askLocal(v);const last=(AURA.msgs||[])[(AURA.msgs||[]).length-1];return (last&&last.r==='ai')?String(last.txt):'offline guide could not answer — try again when online.';}catch(e){return 'the brain is offline and the scripted guide hit an error ('+(e.message||e)+') — please try again when online.';}
+    /* last resort: free plain-chat model */
+    const t=await this.poll(v);if(t){AURA.addMsg('ai',t);return t;}
+    try{AURA.askLocal(v);const last=(AURA.msgs||[])[(AURA.msgs||[]).length-1];return (last&&last.r==='ai')?String(last.txt):'GLM ajhai busy xa sathi 🙏 — 1 minute pachi pheri try garnus na!';}catch(e){return 'GLM ajhai busy xa sathi 🙏 — 1 minute pachi pheri try garnus na!';}
   },
   say(t){try{AURA.addMsg('ai',t);}catch(e){}
     try{if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t);}catch(e){}},

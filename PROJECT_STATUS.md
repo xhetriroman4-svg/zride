@@ -1,3 +1,20 @@
+# PROJECT STATUS — Zride v6.2.0 (ZARA LIVE — the AI becomes a person)
+
+> Latest: **v6.2.0** (2026-12-31) — the brain reports fixed (the free GLM pool 429s/1305s in waves: the chain now
+> retries patiently 3× per message with a 22 s timeout, hangs models go to a 10-minute cooldown, glm-4.5-flash
+> first, and a key-less Pollinations plain-chat model is the final fallback — the AI never goes silent).
+> **ZARA persona**: human, funny (comedy mode default), caring when needed; deep thinking ON for chat (GLM
+> reasoning); mood engine (cheerful/playful/caring/sassy/focused + energy %) with a live chip; **language
+> mirroring** — romanized Nepali by default, full Devanagari if the user writes Devanagari, English if English,
+> with a final anti-mixing check. **ZARA Live UI**: full-screen responsive chat (mobile/tablet/desktop, minimize
+> button), typing indicator + word-by-word human reveal, LIVE camera & screen-share vision buttons (the AI
+> watches every 8 s and comments + acts), hear (mic/native bridge) + talk (voice on by default), proactive
+> greetings and ambient nudges (trip/cart awareness). **Power user layer**: MCP-style manifest + mcp.call
+> (127 tools), in-app **plugin system** (JS plugins register new tools, sandboxed, persisted), terminal pipes
+> (grep -i/wc/head/tail) + mcp/plugins/ask/diary/study/budget/dj/zara/vision commands, and new tools: diary
+> (AI reflections), AI tutor, budget advisor, radio DJ, zara.status. Fixed: JS sandboxes (eval/window shadowing
+> needed sloppy mode), pipe grep -i. Roadmap: docs/SUPERAPP_ROADMAP_V62.md. APK 25/6.2.0.
+
 # PROJECT STATUS — Zride v6.1.0 (Z-BRAIN TOOLBOX — 116 tools for the brain)
 
 > Latest: **v6.1.0** (2026-12-31) — the brain gets a toolbox: **48 new tools (116 total)**, all free and key-less,

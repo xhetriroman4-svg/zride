@@ -186,7 +186,7 @@ ZB.ui={
     const hero=document.querySelector('.sxhero .sxbtns');
     if(hero&&!$('sxApkHero'))hero.insertAdjacentHTML('beforeend','<a class="sxbtn g" id="sxApkHero" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center;gap:8px">'+(inApk?'✓ Installed (APK)':'⬇ Download Android APK')+'</a>');
     const heroEl=document.querySelector('.sxhero');
-    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.1 "Z-Brain Toolbox"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
+    if(heroEl&&!$('sxApkCard'))heroEl.insertAdjacentHTML('beforeend','<div class="sxapk" id="sxApkCard"><div><b>📱 Zride for Android — v6.2 "ZARA Live"</b><small>Install the APK (allow "install from unknown sources"), then the brain runs inside the app with voice + ears.</small></div>'
       +(inApk?'<span style="color:#9fe08f;font-weight:800">✓ you are using it</span>':'<a href="Zride.apk" download="Zride.apk">⬇ Download APK · free</a>')+'</div>');
     const foot=$('sxFootOpen')&&$('sxFootOpen').parentElement;
     if(foot&&!$('sxApkFoot'))foot.insertAdjacentHTML('beforeend',inApk?'<span class="sxbtn g" style="opacity:.8;cursor:default">✓ APK installed</span>':'<a class="sxbtn g" id="sxApkFoot" href="Zride.apk" download="Zride.apk" style="display:inline-flex;align-items:center">⬇ Get the Android app</a>');
@@ -258,7 +258,8 @@ ZB.term={
   js(code){
     try{const AF=Object.getPrototypeOf(async function(){}).constructor;
       const api={run:(n,a)=>ZB.exec(n,a),tools:Object.keys(ZB.tools),snapshot:()=>ZB.snapshot(),say:t=>ZB.say(String(t)),go:t=>ZB.go(t),read:()=>ZB.eyes.dom(1200)};
-      const fn=new AF('ZB','window','document','globalThis','self','parent','top','frames','localStorage','sessionStorage','fetch','XMLHttpRequest','eval','Function','"use strict";\n'+code);
+      /* sloppy mode on purpose: shadowing eval/window needs it */
+      const fn=new AF('ZB','window','document','globalThis','self','parent','top','frames','localStorage','sessionStorage','fetch','XMLHttpRequest','eval','Function',code);
       const U=undefined;
       return Promise.resolve(fn(api,U,U,U,U,U,U,U,U,U,U,U,U,U)).then(v=>typeof v==='string'?v:JSON.stringify(v===undefined?null:v)).catch(e=>'js error: '+e.message);
     }catch(e){return 'js error: '+e.message;}
