@@ -33092,10 +33092,11 @@ const ZB={
     let final=null;const seen=new Set();
     try{
       this.lastTTS=null;const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
+      let deepNow=!!opt.deep;   /* v6.4: think hard on the FIRST call; once tools start firing, the loop goes fast (each thinking round added ~20s) */
       for(let i=0;i<this.cfg.maxSteps;i++){
         if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
         emit({k:'think',n:i+1});
-        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:!!opt.deep,maxTokens:opt.deep?1400:900,busySweeps:opt.busySweeps});
+        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:deepNow,maxTokens:opt.deep?1400:900,busySweeps:opt.busySweeps});
         if(m.tool_calls&&m.tool_calls.length){
           messages.push({role:'assistant',content:m.content||'',tool_calls:m.tool_calls});
           for(const tc of m.tool_calls){
@@ -33107,6 +33108,7 @@ const ZB={
             emit({k:'done',name:tc.function&&tc.function.name,out:String(out).slice(0,160)});
             messages.push({role:'tool',tool_call_id:tc.id,content:String(out).slice(0,this.cfg.maxToolChars)});
           }
+          deepNow=false;   /* tool phase: fast decisions, no reasoning budget needed */
           if(this.stop)continue;
           continue;
         }
