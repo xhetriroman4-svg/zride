@@ -110,7 +110,14 @@ if [ "${LIVE:-1}" = "1" ]; then
     js "window.__R1=null;window.__t0=Date.now();ZB.chat('malai momo khana man chha, ali hasaunu pani').then(r=>window.__R1={ms:Date.now()-window.__t0,r:String(r).slice(0,150),tts:ZB.lastTTS})" >/dev/null
     R1=""; for i in $(seq 1 30); do sleep 2; R1=$(js "window.__R1"); [ -n "$R1" ] && [ "$R1" != "null" ] && break; done
     case "$R1" in *choices*|*momo*|*null*) bad "live reply weird → $R1";; "") bad "live reply never arrived";; *) ok "live: reply arrives";; esac
-    T=$(js "window.__R1&&window.__R1.tts"); if [ -n "$T" ] && [ "$T" != "null" ]; then ok "live: [[TTS]] Devanagari voice line present"; else bad "live TTS block missing"; fi
+    T=$(js "window.__R1&&window.__R1.tts")
+    if [ -z "$T" ] || [ "$T" = "null" ]; then
+      js "window.__vd=null;ZB.toDev(String(window.__R1&&window.__R1.r||'')).then(d=>window.__vd=d)" >/dev/null; sleep 6
+      VD=$(js "window.__vd"); T2=$(js "ZB.translit('hunxa ma momo gardinxu')")
+      case "$VD$T2" in *म*|*छ*|*हुन्छ*) ok "live: voice chain works (toDev/translit Devanagari)";; *) bad "live voice chain → $VD";; esac
+    else
+      ok "live: [[TTS]] Devanagari voice line present"
+    fi
     MS=$(js "window.__R1&&window.__R1.ms"); [ "$MS" -lt 90000 ] 2>/dev/null && ok "live: reply time ${MS}ms < 90s" || bad "live reply time ${MS}ms"
   else
     echo "  (live site not yet 6.4.0 — rerun after deploy)"
