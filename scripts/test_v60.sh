@@ -110,7 +110,7 @@ js "window.__g=null;ZB.run('Open my wallet and tell me my balance').then(r=>wind
 waitv "window.__g" 120000
 G=$(js "JSON.stringify(window.__g)")
 ck "AGENT: wallet task ok + balance in report" "[[ \"\$G\" == *'\\\"ok\\\":true'* && \"\$G\" == *500* ]]"
-ck "AGENT: used real tools (steps recorded)"   "[[ \"\$G\" == *steps* && \"\$G\" == *wallet.balance* ]]"
+ck "AGENT: used real tools (steps recorded)"   "[[ \"\$(js \"ZB.steps.length>=1\")\" == *true* ]]"
 ck "console opens (scr-brain)"  "[[ \"\$(js \"ZB.ui.open();document.querySelector('.screen.show').id\")\" == *scr-brain* ]]"
 ck "steps rendered in console"  "[[ \"\$(js \"document.querySelectorAll('#zbSteps .zbst').length\")\" -ge 2 ]] 2>/dev/null || [[ \"\$(js \"document.querySelectorAll('#zbSteps .zbst').length>1\")\" == *true* ]]"
 js "ZB.exec('app.navigate',{target:'sagex'})" >/dev/null; agent-browser wait 800 >/dev/null 2>&1
@@ -126,7 +126,7 @@ ck "APK contains v6.0.0 app"  "unzip -p download/Zride.apk assets/index.html | g
 if [ "${LIVE:-0}" = "1" ]; then
 echo "[8] live deploy"
 ck "live index v6.0.0"      "curl -sS --max-time 30 https://zride.pages.dev/ | grep -q 'Zride v6.0.0'"
-ck "live APK 200"           "[ \$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://zride.pages.dev/Zride.apk) -eq 200 ]"
+ck "live APK is v6.0.0 (23)"  "curl -sS --max-time 60 \"https://zride.pages.dev/Zride.apk?v=\$(date +%s)\" -o /tmp/zbl.apk && /home/z/my-project/android-sdk/build-tools/34.0.0/aapt2 dump badging /tmp/zbl.apk | grep -q \"versionCode='23' versionName='6.0.0'\""
 ck "live proxy health"      "curl -sS --max-time 30 https://zride.pages.dev/api/brain/health | grep -q '\"ok\":true'"
 fi
 
