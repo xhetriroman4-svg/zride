@@ -348,8 +348,7 @@ const Rider={
     UI.closeSheet('sh-plan');
     S.trip={phase:'searching',planned:P,fare:f,driver:null,t0:Date.now(),chat:[],tip:0,rating:0,tag:null,sched:null};
     UI.openSheet('sh-wait');
-    if(window.ZRv5&&ZRv5.L.ride_booked)ZRv5.bus.emit('say',ZRv5.L.ride_booked); /* ZARA: ride booked, searching */
-    const notes=['Scanning drivers near you…','Matching best-rated drivers…','Checking traffic on your route…','Almost there…'];
+        const notes=['Scanning drivers near you…','Matching best-rated drivers…','Checking traffic on your route…','Almost there…'];
     let ni=0;$('waitNote').textContent=notes[0];
     const noteIv=setInterval(()=>{ni++;$('waitNote').textContent=notes[ni%notes.length];},1400);
     SND.ping();
@@ -364,8 +363,7 @@ const Rider={
         lat:P.pickup.lat+rnd(-0.02,0.02),lng:P.pickup.lng+rnd(-0.02,0.02),brg:0,color:pick(AVATAR_COLORS)};
       drv.busy=true;
       S.trip.driver=drv;S.trip.phase='approach';
-      if(window.ZRv5&&ZRv5.L.ride_accepted)ZRv5.bus.emit('say',ZRv5.L.ride_accepted); /* ZARA: driver accepted, coming to you */
-      this.startApproach();
+            this.startApproach();
     },waitMs);
   },
   startApproach(){
@@ -408,8 +406,7 @@ const Rider={
   async startTrip(){
     const T=S.trip,P=T.planned;if(!T)return;
     T.phase='ontrip';SND.done();
-    if(window.ZRv5&&ZRv5.L.trip_start)ZRv5.bus.emit('say',ZRv5.L.trip_start); /* ZARA: trip started */
-    const pts=[[P.pickup.lat,P.pickup.lng]];
+        const pts=[[P.pickup.lat,P.pickup.lng]];
     if(P.stop)pts.push([P.stop.lat,P.stop.lng]);
     pts.push([P.dest.lat,P.dest.lng]);
     const r=await GEO.route(pts);
@@ -431,8 +428,7 @@ const Rider={
   tripEnded(){
     const T=S.trip;if(!T)return;
     T.phase='ended';
-    if(window.ZRv5&&ZRv5.L.trip_done)ZRv5.bus.emit('say',ZRv5.L.trip_done); /* ZARA: arrived, please rate */
-    SND.done();
+        SND.done();
     $('tripStatus').textContent=T.planned.classId==='delivery'?'Package delivered ✅':'You have arrived ✅';
     $('tripEta').textContent='Done';$('tripProg').style.width='100%';
     setTimeout(()=>this.showRating(),900);

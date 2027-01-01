@@ -1,0 +1,205 @@
+<!-- ===== PART 80 — v6.5.0 ZGUIDE: the Nepali girl guide voice.
+      One real girl voice (native ne-NP TTS in the APK, female ne-NP→hi-IN on the web) reads
+      FULL DEVANAGARI scripts that explain every part of the app — starting with the exact
+      welcome the boss asked for: "नमस्ते! ज़राइड एपमा तपाईंलाई हार्दिक स्वागत छ। अब नयाँ खाता
+      बनाउनको लागि तपाईंको फोन नम्बर टाइप गर्नुहोस्।"
+      Every line is one-time (DB.guide.said), toggleable (settings / long-press the avatar),
+      captioned on screen (zaraBubble) so the text is always readable, and NEVER overlaps a
+      ZARA chat reply or an AI call. Also registers the new v6.5 camera tools. ===== -->
+<style>
+/* the guide caption: taller than the old one-liner bubble, full Devanagari text readable */
+#zaraBubble.guide .zt{white-space:normal;max-width:74vw;line-height:1.4;font-size:13px}
+#zaraBubble.guide .zr{white-space:normal;max-width:74vw}
+#zaraBubble.guide{max-width:86vw}
+</style>
+<script>
+const ZGUIDE={
+  ver:'6.5.0',said:{},_q:[],_busy:false,_bt:null,
+
+  /* ---------- the scripts — full Devanagari Nepali, warm girl tone, 1–2 sentences ---------- */
+  S:{
+    welcome:'नमस्ते! ज़राइड एपमा तपाईंलाई हार्दिक स्वागत छ। अब नयाँ खाता बनाउनको लागि तपाईंको फोन नम्बर टाइप गर्नुहोस्।',
+    otp:'कोड तपाईंको फोनमा पठाइएको छ। कोड टाइप गरेर अगाडि बढ्नुहोस्।',
+    choose_role:'आफ्नो मन पर्ने खाताको प्रकार छान्नुहोस् — पछि जहिले पनि बदल्न सकिन्छ।',
+    dashboard:'तपाईंको ड्यासबोर्ड तयार भयो। कुनै पनि टाइल थिच्नुहोस् — म तपाईंसँगै छु।',
+    ride:'कहाँ जाने हो? नक्सामा गन्तव्य छान्नुहोस् र गाडी बुक गर्नुहोस् — केही सेकेन्डमै ड्राइभर आउँछ।',
+    food:'भोक लाग्यो होला! मन पर्ने खाना छान्नुहोस् — तपाईंको ढोकासम्म ढुवानी हुनेछ।',
+    wallet:'यो तपाईंको वालेट हो। यहाँबाट रकम थपेर राइड र खाना खरिद गर्न सक्नुहुन्छ।',
+    zara:'यो जारा हुन् — तपाईंको आफ्नै एआई साथी। जे पनि सोध्नुहोस्, जे पनि गर्न लगाउनुहोस्।',
+    live_call:'फोनको चिन्ह थिचेर जारासँग सिधै कुरा गर्न सकिन्छ — उनी सुन्छिन्, बोल्छिन् र तपाईंलाई देख्न पनि गर्छिन्।',
+    cupid:'यहाँ तपाईंजस्तै साथीहरू छन्। मन परेको प्रोफाइलमा मन पर्छ थिच्नुहोस्।',
+    live_rooms:'जिउँदो कोठाहरू — कुरा सुन्न, जोडिन र आफ्नै कोठा बनाउनुहोस्।',
+    bazaar:'बजारमा पसलहरूलाई सन्देश पठाएर मोलमोलाइ गर्न सकिन्छ।',
+    khata:'तपाईंको खाता — उधारो र खर्चको हिसाब यहीँ राखिन्छ।',
+    jobs:'कामका अवसरहरू यहाँ छन् — आफ्नो सीप अनुसार छान्नुहोस्।',
+    arcade:'गेम खेलेर बिन्दु कमाउनुहोस्!',
+    health:'स्वास्थ्य सेवा र एम्बुलेन्स यहाँबाट उपलब्ध छ।',
+    social:'साथीहरूसँग जोडिने र मन लागेका कुरा साझा गर्ने ठाउँ यहाँ हो।',
+    safety:'आपतकालीन अवस्थामा एस ओ एस थिच्नुहोस् — मद्दत तुरुन्तै पुग्छ।'
+  },
+
+  enabled(){try{return typeof DB==='undefined'||DB.settings.guideVoice!==false;}catch(e){return true;}},
+  _save(){try{DB.guide=DB.guide||{said:this.said};saveDB();}catch(e){}},
+
+  /* main entry: speak a script key (once per install unless opts.force) */
+  say(key,opts){
+    opts=opts||{};
+    try{if(AICALL&&AICALL.on)return;}catch(e){}               /* never talk over a live AI call */
+    try{if(ZARA&&ZARA._speakDone)return;}catch(e){}           /* nor over a ZARA chat reply */
+    if(!opts.force){if(this.said[key])return;this.said[key]=1;this._save();}
+    const line=this.S[key];if(!line)return;
+    this.caption(line);
+    this._speak(line);
+  },
+  /* speak raw Devanagari directly (used by tools) */
+  speakDirect(dev){dev=String(dev||'').trim();if(!dev||!/[\u0900-\u097F]/.test(dev))return;
+    this.caption(dev.slice(0,220));this._speak(dev.slice(0,420));},
+  stop(){this._q.length=0;try{if(window.ZAndroid&&ZAndroid.ttsStop)ZAndroid.ttsStop();}catch(e){}
+    try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+    const b=document.querySelector('#zaraBubble');if(b)b.classList.remove('on');},
+
+  /* caption bubble — the Devanagari line is always visible on screen */
+  caption(dev){
+    const b=document.querySelector('#zaraBubble');if(!b)return;
+    try{b.querySelector('.zt').textContent=dev;
+      b.querySelector('.zr').textContent='ZARA गाइड';
+      b.querySelector('img').src=(window.ZRv5&&ZRv5.avatar)||'';}catch(e){}
+    b.classList.add('on','guide');
+    clearTimeout(this._bt);this._bt=setTimeout(()=>b.classList.remove('on'),6200);
+  },
+
+  /* voice queue: APK native ne-NP first; web = female ne-NP→hi-IN (reads Devanagari perfectly) */
+  _speak(dev){
+    this._q.push(dev);if(this._q.length>2)this._q.splice(0,this._q.length-2);
+    this._next();
+  },
+  _next(){
+    if(this._busy||!this._q.length)return;
+    const dev=this._q.shift();this._busy=true;
+    let done=false;const fin=()=>{if(done)return;done=true;this._busy=false;setTimeout(()=>this._next(),200);};
+    if(window.ZAndroid&&ZAndroid.tts){
+      try{ZAndroid.tts(dev.slice(0,420));}catch(e){}
+      setTimeout(fin,1700+dev.length*72);   /* native has no done-bridge; estimate, then move on */
+      return;
+    }
+    if(window.speechSynthesis&&window.ZRv5&&ZRv5.voice){
+      try{
+        ZRv5.voice.unlock();
+        const u=new SpeechSynthesisUtterance(dev);
+        const v=ZRv5.voice.voice;
+        if(v){u.voice=v;u.lang=v.lang;}else u.lang='hi-IN';
+        u.pitch=1.18;u.rate=.96;
+        u.onend=fin;u.onerror=fin;
+        speechSynthesis.speak(u);
+        setTimeout(fin,2700+dev.length*95);   /* watchdog — engines that never fire events */
+        return;
+      }catch(e){}
+    }
+    fin();
+  },
+
+  /* ---------- camera helper for the new tools ---------- */
+  async snap(front){
+    if(typeof R!=='undefined'&&R.camera&&!front){const cv=await R.camera();return cv.toDataURL('image/jpeg',0.7).split(',')[1];}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no camera here');
+    const st=await Promise.race([
+      navigator.mediaDevices.getUserMedia({video:{facingMode:front?'user':'environment',width:960}}),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('camera permission denied')),12000))]);
+    try{
+      const v=document.createElement('video');v.srcObject=st;v.muted=true;v.playsInline=true;
+      await v.play();await new Promise(r=>setTimeout(r,350));
+      const cv=document.createElement('canvas');const w=512;cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
+      cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+      return cv.toDataURL('image/jpeg',0.7).split(',')[1];
+    }finally{st.getTracks().forEach(t=>t.stop());}
+  },
+
+  /* ---------- register the new v6.5 tools ---------- */
+  regTools(){
+    const T=ZB,G=this;
+    T.reg('guide.explain','The Nepali girl guide explains the CURRENT screen out loud in full Devanagari Nepali — what it is plus one practical tip.',{},
+      async()=>{
+        const d=T.eyes.dom(1400);
+        const out=await T.ask('You are a friendly Nepali girl guide inside the Zride super-app. Explain to the user what this screen is and give ONE practical tip. STRICTLY natural spoken Nepali in Devanagari script, 2 short sentences max. Screen title: '+(d.title||'unknown')+'. Visible text: '+String(d.text||'').slice(0,700),
+          'Reply ONLY with the Devanagari Nepali explanation.');
+        const line=String(out||'').trim();
+        if(line){G.caption(line);G.speakDirect(line);return 'spoken: '+line;}
+        return 'GLM busy — could not compose the guide line';
+      });
+    T.reg('camera.translate','Point the camera at any text (sign, menu, document, book) — it is read (OCR) and translated to Nepali, then read aloud.',{},
+      async()=>{
+        const b64=await G.snap(false);
+        const ocr=await T.vision(b64,'Extract ALL visible text exactly as written (OCR any language). Return ONLY the extracted text, nothing else. If there is no readable text, reply only: NONE');
+        if(!ocr||/^NONE$/i.test(ocr.trim()))return 'no readable text found in the frame — hold the camera closer and steadier';
+        const tr=await T.ask('Translate this text into natural, simple Nepali (Devanagari script):\n\n'+ocr.slice(0,1200),
+          'Reply ONLY with the Nepali Devanagari translation.');
+        try{AURA.addMsg('ai','📄 '+ocr.slice(0,200)+'\n\n🇳🇵 '+(tr||'—'));}catch(e){}
+        if(tr)G.speakDirect(tr);
+        return {original:ocr.slice(0,400),nepali:(tr||'').slice(0,400)};
+      });
+    T.reg('math.snap','Point the camera at a maths problem — it is read and solved step by step, then the answer is read aloud.',{},
+      async()=>{
+        const b64=await G.snap(false);
+        const d=await T.vision(b64,'Read the maths problem(s) in this image and solve them step by step. Reply in short lines: "Problem: …" then 2-4 short steps then "Answer: …". Same language as the problem (English or Devanagari).');
+        if(!d)return 'vision model busy — try again';
+        try{AURA.addMsg('ai','🧮 '+d);}catch(e){}
+        try{ZARA.speak(d);}catch(e){}
+        return d;
+      });
+    T.reg('mood.camera','Look at the user through the front camera and say ONE funny, friendly line about their look or mood (light roast or compliment).',{},
+      async()=>{
+        const b64=await G.snap(true);
+        const d=await T.vision(b64,'You are ZARA, a funny Kathmandu girl looking at the user through their front camera. Give ONE short friendly line about their look or mood — a light roast or a compliment. Default romanized Nepali (Nepanglish). Never creepy, never mean.');
+        if(!d)return 'vision model busy — try again';
+        try{AURA.addMsg('ai','😄 '+d);}catch(e){}
+        try{ZARA.speak(d);}catch(e){}
+        return d;
+      });
+  },
+
+  /* ---------- wiring: every part of the app gets its one-time guide line ---------- */
+  wire(){
+    try{this.said=(DB.guide&&DB.guide.said)||{};}catch(e){}   /* load memory FIRST */
+    const once=k=>this.said[k]?false:(this.said[k]=1,this._save(),true);
+    /* 1. auth steps (phone → the boss's welcome line; OTP) — several parts toggle these */
+    const stepSeen=(id,key)=>{
+      const el=document.getElementById(id);if(!el)return;
+      const chk=()=>{if(el.style.display!=='none'&&once(key))this.say(key);};
+      try{new MutationObserver(chk).observe(el,{attributes:true,attributeFilter:['style']});}catch(e){}
+      chk();
+    };
+    stepSeen('authStep1','welcome');
+    stepSeen('authStep2','otp');
+    /* role cards → choose_role (first tap only) */
+    try{document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#authRoles .gcard')&&once('choose_role'))this.say('choose_role');},true);}catch(e){}
+    /* 2. first dashboard after role enter */
+    try{const _en=ROLES.enter.bind(ROLES);ROLES.enter=r=>{const out=_en(r);if(once('dashboard'))setTimeout(()=>this.say('dashboard'),1600);return out;};}catch(e){}
+    /* 3. first visit per screen */
+    const SCREENS={'scr-wallet':'wallet','scr-food':'food','scr-khata':'khata','scr-jobs':'jobs','scr-health':'health'};
+    try{const _show=UI.show.bind(UI);UI.show=id=>{const r=_show(id);const k=SCREENS[id];if(k&&once(k))setTimeout(()=>this.say(k),900);return r;};}catch(e){}
+    /* 4. ride map first open */
+    try{if(typeof Rider!=='undefined'&&Rider.enter){const _re=Rider.enter.bind(Rider);Rider.enter=()=>{const r=_re();if(once('ride'))setTimeout(()=>this.say('ride'),1800);return r;};}}catch(e){}
+    /* 5. module dialogs */
+    const wrapOpen=(obj,key)=>{if(!obj||!obj.open)return;const o=obj.open.bind(obj);obj.open=(...a)=>{const r=o(...a);if(once(key))setTimeout(()=>this.say(key),900);return r;};};
+    try{wrapOpen(CUPID,'cupid');}catch(e){}
+    try{wrapOpen(ZLIVE,'live_rooms');}catch(e){}
+    try{wrapOpen(BAZAAR,'bazaar');}catch(e){}
+    try{wrapOpen(ARCADE,'arcade');}catch(e){}
+    try{wrapOpen(SOCIAL,'social');}catch(e){}
+    /* 6. ZARA chat first open */
+    try{const _ch=AURA.chat.bind(AURA);AURA.chat=on=>{const r=_ch(on);if(on&&once('zara'))setTimeout(()=>this.say('zara'),800);return r;};}catch(e){}
+    /* 7. first AI call */
+    try{const _st=AICALL.start.bind(AICALL);AICALL.start=(p,m,o)=>{this.stop();
+      if(once('live_call'))setTimeout(()=>{this.caption(this.S.live_call);this._speak(this.S.live_call);},500);
+      return _st(p,m,o);};}catch(e){}
+    /* 8. SOS */
+    try{if(typeof DIALOGS!=='undefined'&&DIALOGS.sos){const _so=DIALOGS.sos.bind(DIALOGS);DIALOGS.sos=()=>{if(once('safety'))setTimeout(()=>this.say('safety'),600);return _so();};}}catch(e){}
+  },
+
+  init(){this.wire();this.regTools();}
+};
+window.ZGUIDE=ZGUIDE;
+/* boot after everything — the guide is the last voice in, the first voice you hear */
+const _boot80=Boot.init;
+Boot.init=async function(){await _boot80();try{ZGUIDE.init();}catch(e){console.warn('zguide',e);}};
+</script>

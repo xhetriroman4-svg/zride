@@ -67,7 +67,7 @@
    • Text: template composer (offline) or BYO-API call
    • Music: motif sequencer (scales/moods), exportable
    • Video: canvas animation frames rendered in realtime
-   BYO-API: user pastes own keys (OpenAI-compatible, Gemini,
+   BYO-API: user pastes own keys (OpenAI-compatible,
    Pollinations etc.) — stored locally only. Sage+ plans gate
    higher limits + provider-hosted models.
    ============================================================ */
@@ -75,7 +75,6 @@ const AISTUDIO={
   tab:'tools',gallery:[],
   providers:[
     {id:'openai',name:'OpenAI-compatible',url:'https://api.openai.com/v1/chat/completions',kind:'chat',free:'free tier trial credits',emoji:'🟢'},
-    {id:'gemini',name:'Google Gemini',url:'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',kind:'gemini',free:'free tier (15 rpm)',emoji:'🔵'},
     {id:'pollinations',name:'Pollinations (no key)',url:'https://image.pollinations.ai/prompt/{PROMPT}?width=768&height=768&nologo=true',kind:'image',free:'totally free, no key needed',emoji:'🌺'},
     {id:'stability',name:'Stability AI',url:'https://api.stability.ai/v2beta/stable-image/generate/core',kind:'image2',free:'free credits on signup',emoji:'🎨'},
     {id:'groq',name:'Groq (Llama)',url:'https://api.groq.com/openai/v1/chat/completions',kind:'chat',free:'free tier (fast)',emoji:'⚡'},
@@ -136,7 +135,7 @@ const AISTUDIO={
           <button class="btn yellow" style="width:100%;margin-top:10px" id="agTGen">✨ Generate Text</button>
           <div class="aitxtout" id="agTOut" style="display:none;margin-top:10px"></div>
           <button class="btn ghost" style="width:100%;margin-top:10px;display:none" id="agTCopy">📋 Copy</button>
-          <p class="tiny muted center" style="margin-top:6px">Offline composer now; add your own OpenAI-compatible/Gemini/Groq key in 🔑 API Keys to route generations through it.</p>
+          <p class="tiny muted center" style="margin-top:6px">Offline composer now; add your own OpenAI-compatible/Groq key in 🔑 API Keys to route generations through it.</p>
         </div>`;
       this.bindText();
     }else if(kind==='music'){
@@ -508,12 +507,6 @@ const AISTUDIO={
     if(!prov)return null;
     const k=keys[prov.id];
     try{
-      if(prov.kind==='gemini'){
-        const r=await fetch(prov.url+'?key='+k.key,{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
-        const j=await r.json();
-        return j.candidates?.[0]?.content?.parts?.[0]?.text||null;
-      }
       const url=prov.id==='custom'&&k.url?k.url:prov.url;
       const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
         body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:prompt}]})});

@@ -13,7 +13,7 @@
 <script>
 /* ================= Z-BRAIN TOOLBOX ================= */
 const ZBP={
-  ver:'6.4.0',timer:null,track:null,wake:null,
+  ver:'6.5.0',timer:null,track:null,wake:null,
   R:{KTM:{lat:27.7172,lng:85.3240}, PROXY:'https://zride.pages.dev/api/brain/'},
   lim(p,ms,ret){return Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms||6000))]).catch(e=>ret!==undefined?ret:('unavailable: '+((e&&e.message)||e)));},
   hj(a){ /* haversine km between {lat,lng} a and b */
@@ -155,7 +155,7 @@ const ZBP={
     T.reg('notify.push','Show a system notification (or an in-app toast).',{title:{type:'string',req:true},body:{type:'string'}},a=>R.notify(String(a.title).slice(0,80),a.body));
     T.reg('timer.start','Start a countdown (minutes). When it ends: sound, toast and the assistant speaks the label.',{minutes:{type:'number',req:true},label:{type:'string'}},
       a=>{const min=Math.min(180,Math.max(0.05,+a.minutes||5));const label=String(a.label||'Timer');clearTimeout(R.timer);const end=Date.now()+min*60000;
-        R.timer={end,label,iv:setTimeout(()=>{R.timer=null;try{SND.done();}catch(e){}UI.toast('⏰ '+label+' — time is up!','ok');try{ZRv5.bus.emit('say',label+' — समय सकियो');}catch(e){}},min*60000)};return label+' started: '+min+' minutes';});
+        R.timer={end,label,iv:setTimeout(()=>{R.timer=null;try{SND.done();}catch(e){}UI.toast('⏰ '+label+' — time is up!','ok');},min*60000)};return label+' started: '+min+' minutes';});
     T.reg('timer.status','Time left on the countdown.',{},()=>R.timer?{label:R.timer.label,minutesLeft:+((R.timer.end-Date.now())/60000).toFixed(1)}:'no timer running');
     T.reg('timer.stop','Cancel the countdown.',{},()=>{if(!R.timer)return 'no timer running';clearTimeout(R.timer.iv);const l=R.timer.label;R.timer=null;return l+' cancelled';});
     T.reg('pomodoro.start','Start a focus session (default 25 min) — you get a Pomodoro timer.',{minutes:{type:'number'}},a=>{const min=Math.min(120,Math.max(5,+a.minutes||25));return ZB.tools['timer.start'].f({minutes:min,label:'Pomodoro focus session finished — take a 5 minute break'});});

@@ -6,7 +6,7 @@
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.4.0',
+  ver:'6.5.0',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -18,7 +18,7 @@ const ZB={
     models:['glm-4.5-flash','glm-4.7-flash'],      /* free text models with tool calling — 4.5 first: steadier pool */
     visionModel:'glm-4.6v-flash',                   /* free vision model (screen eyes) */
     maxSteps:10,timeout:22000,histTurns:10,maxToolChars:1200,online:true,sticky:null,
-    chatTries:2,q:[],qh:false,cool:{}   /* v6.4: Pollinations fallback removed — it started answering 403 FORBIDDEN; ZB.localReply() replaces it */
+    chatTries:2,q:[],qh:false,cool:{}   /* v6.5: offline AI removed (boss order) — GLM-only brain; the proxy's server-side failover ladder (z.ai→bigmodel→4.6v) makes it reliable */
   },
   busy:false,stop:false,steps:[],lastGoal:null,tools:{},lastModel:null,
 
@@ -171,7 +171,7 @@ const ZB={
     note(t){const z=DB.zbrain;t=String(t).trim();if(!t)return 'empty note';z.notes.unshift({t:Date.now(),x:t.slice(0,500)});if(z.notes.length>40)z.notes.pop();saveDB();return 'saved note #'+z.notes.length;},
     remind(text,min){const z=DB.zbrain;min=Math.min(24*60,Math.max(1,+min||10));z.reminders.push({text:String(text).slice(0,160),due:Date.now()+min*60000,done:false});saveDB();return 'reminder set: "'+text+'" in '+min+' min';},
     tick(){try{const z=DB.zbrain;if(!z||!z.reminders)return;z.reminders.forEach(r=>{if(!r.done&&r.due<=Date.now()){r.done=true;UI.toast('⏰ Reminder: '+r.text,'ok');
-      try{ZRv5.bus.emit('say','सम्झना: '+r.text)}catch(e){}try{SND.ping()}catch(e){}}});saveDB();}catch(e){}}
+      try{SND.ping()}catch(e){}}});saveDB();}catch(e){}}
   },
 
   /* ================= navigation map (body → muscles) ================= */
@@ -381,86 +381,13 @@ const ZB={
   /* plain ask (no tools) — for nested helpers (tutor, diary reflections) */
   async ask(text,sysPrompt){const m=await this.llm([{role:'system',content:sysPrompt||'You are ZARA, witty Kathmandu girl. Reply in the user\'s language, short and warm.'},{role:'user',content:String(text).slice(0,2000)}],{maxTokens:700,deep:true});return (m.content||'').replace(/\*\*/g,'').trim();},
 
-  /* ================= ZARA-LITE: the offline brain (v6.4 — Pollinations started answering
-     403, so the last-resort replies moved fully on-device: smalltalk banks, joke/shayari
-     banks, DuckDuckGo+Wikipedia extractive answers, and real app intents via BRAIN). ===== */
-  lite:{
-    pick(a){return a[Math.floor(Math.random()*a.length)];},
-    jokes:{ro:['Mero jindagi ta wifi jastai xa — signal aaudai na aaudai, bhaada chai dinxa 😂','Kathmandu ko traffic ramro kura pani ho — sochna dherai time painxa','Dherai momo khyo bhane momo bata momo banna thalxu, ani momo le momo khancha — momo-ception','Mero phone ko battery ra mero himmat — dubai 1% ma pan hero jasto xa','Bhanxa ni: jogi ko jasto bhayo meri khopa — ride book garna aayo, ride nai birse','Load-shedding aayo bhane ma candle lit garxu, ani hamro pyaar pani sathai jalko jasto — dhukka bhayo nai sakyo','Kina Nepal ma sundar haru dherai xu bhannu hunxa? Kyunki Himalya dekhi sundar chahincha... ani sathi ma testai chha 😏','Ek chin ma bujhe: bank ma paisa nabhaye ATM le tumro moh maya dekhaidiyo'],
-      np:['मोमो खाएर मोमो जस्तै भइने रहेछछु — भित्री गरम, बाहिरी शान्त 😂','काठमाडौंको ट्राफिकले सिकायो: धैर्य भएकाले मात्र घर पुग्छन्','मेरो प्यार र सरकारी काम — दुवै "भोलि आउनुस्" भन्छन्','बिजुली गएपछि थाहा भयो: बत्ती होइन, आँखा चाहिने रहेछ','गाउँ गएर भन्ने मोज्जा नै बेग्लै — "काठमाडौंमा लाम नै लाम छ" भनेर फर्कने'],
-      en:['Why did the momo go to therapy? Too much stuff inside it 😂','Kathmandu traffic taught me patience — and I still honk anyway','My phone battery and my salary: both 1% by afternoon','I asked the internet for a joke. It said "you, without me". Rude.']},
-    shayari:{ro:['Timro naam lekhda kalam harayo, aile timro naam ma jiudai chu','Aankha bata nuhairahe xu, momo bhayera plate ma basirako chha — usle ni malai niharirako xa','Sanjha ko Kathmandu ra timro muskan — dubai ma ghadi ghadi light jancha','Maya ma garnu bhaneko wifi lutnu jastai — signal chhaina tara data nai sakiyo'],
-      np:['तिम्रो नाम लेख्दा कलम हरायो, अहिले तिम्रै नाममा जिउँदै छु','साँझको काठमाडौं र तिम्रो मुस्कान — दुवैमा घरी घरी बत्ती जान्छ','माया भनेको आँखाको नुहार होइन, बरु मुटुको ढुकढुक हो','तिमी हाँस्दा खोलाको पानी पनि बाटो हेरेर बसेझैँ लाग्छ'],
-      en:['Your name is the only password my heart never forgets','Every evening in Kathmandu, the sunset copies your smile']},
-    lines:{
-      hi:{ro:'Oye sathi! 😄 k chalirako xa?',np:'ओहो साथी! 😄 के चलिरहेको छ?',en:'Hey sathi! 😄 what\'s up?'},
-      how:{ro:'ekdum tai! ma ta sadhai ON xaum — timro raixa kasto?',np:'एकदम ठीकै छु! तिम्रो कस्तो छ नि?',en:'all good this side! how about you?'},
-      thanks:{ro:'aar thank you vannu hundeena 😌 aru kei?',np:'अनि धन्यवाद भन्नु हुँदैन नि 😌 अरू के?',en:'aww anytime! what else?'},
-      bye:{ro:'ja sathi, feri aais! 🤙',np:'ज साथी, फेरि आइ! 🤙',en:'go on sathi, come back soon! 🤙'},
-      love:{ro:'awww 😳 la aba momo majale khau mailey suneko chu aaja ramro dinxa',np:'अरे 😳 ल अब त मोमो राम्रोसँग खाऊ, आज राम्रो दिन छ जस्तो',en:'aww 😳 that made my day — ok now go eat something nice'},
-      busy:{ro:'GLM sathi aile dherai busy xa re 😅 ekbata — tara ma yeta nai xu, ke kaam chahiyo tyo bhannu (ride/momo/kharcha sab ma aafai garna sakxu!)',np:'GLM साथी अहिले धेरै व्यस्त छ 😅 — तर म यहीँ छु, के काम चाहियो भन्नु (राइड/मोमो/खर्च सब म आफैँ गर्न सक्छु!)',en:'my brain link is a bit busy 😅 — but I\'m right here! tell me what you need (rides/momo/spending — I can still DO things!)'}
-    }
-  },
-  /* offline answer for questions: DuckDuckGo instant + Wikipedia — no LLM needed */
-  async webAnswer(q){
-    const out={answer:'',src:''};
-    try{
-      const v=await fetch('https://api.duckduckgo.com/?q='+encodeURIComponent(q)+'&format=json&no_html=1&skip_disambig=1').then(r=>r.json(),()=>null);
-      if(v&&v.AbstractText){out.answer=String(v.AbstractText).split(/(?<=\.)\s/).slice(0,2).join(' ');out.src='duckduckgo';}
-      if(!out.answer){
-        const w=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=1').then(r=>r.json(),()=>null);
-        const hit=w&&w.query&&w.query.search&&w.query.search[0];
-        if(hit){out.answer=String(hit.snippet||'').replace(/<\/?[^>]+>/g,'').slice(0,240);out.src='wikipedia · '+hit.title;out.wiki=(hit.title||'');}
-      }
-    }catch(e){}
-    return out;
-  },
-  /* ZARA-Lite: never silent, never robotic, works with zero network */
-  async localReply(v){
-    const t=String(v||'').trim();if(!t)return 'la bol na sathi 😄';
-    const L=this.lang(t);const np=/Devanagari/.test(L.mode);const en=L.mode==='English';
-    const key=np?'np':(en?'en':'ro');
-    const lw=t.toLowerCase();
-    const hasR=re=>re.test(lw);
-    const say=(ro,npv,env)=>np?npv:(en?env:ro);
-    /* 1) social smalltalk */
-    if(hasR(/^(hi|hey|hello|namaste|namaskar|suprabhat|good (morning|evening)|jai nepal)\b/))return say('Oye! '+this.lite.pick(['k chalirako xa?','kasto din xa aaja?','k gardai xu ta?']), 'ओे! के गर्दै हुनु?','Hey! '+this.lite.pick(['what\'s cooking?','how\'s the day going?']));
-    if(hasR(/kasto chha|kasto xa|kasto hunxau|k chalirako|how are you|kati ramro xa/))return this.lite.lines.how[key];
-    if(hasR(/thank|dhanyabad|danyabad|thanks zara/))return this.lite.lines.thanks[key];
-    if(hasR(/^(bye|jau|ta ta|good ?night|subha ratri|see you)/))return this.lite.lines.bye[key];
-    if(hasR(/love you|i love you|maya garnxu|you.?re (the )?best|zara ma timlai maya/))return this.lite.lines.love[key];
-    /* 2) jokes & shayari (on-device banks) */
-    if(hasR(/\bjoke|hasya|guffaw|funny bhannu|hansau|naso bhannu|hasaun/))return this.lite.pick(this.lite.jokes[key]);
-    if(hasR(/shayari|kavita|poem|gajal|romantic bhannu/))return this.lite.pick(this.lite.shayari[key]);
-    /* 3) real app intents → the offline scripted brain still DOES real actions */
-    try{const h=(typeof BRAIN!=='undefined')&&BRAIN.handle(t);if(h&&h.say){return h.say;}}catch(e){}
-    /* 4) questions → live free answer (DDG/Wikipedia, no LLM) */
-    if(/\?$/.test(t)||hasR(/^(ke ho|k ho|kina|kasari|kata|kati|who|what|why|how|when|where|kina ho|kun)\b/)){
-      const a=await this.webAnswer(t.slice(0,120));
-      if(a.answer)return say(a.answer+' — aru thaha chahiyo bhannu ta 😄',a.answer+' — अरू थाहा चाहियो भन्नु त 😄',a.answer+' — want more detail? say so! 😄');
-      return this.lite.lines.busy[key];
-    }
-    /* 5) honest, charming fallback */
-    return this.lite.lines.busy[key];
-  },
-
-  /* ================= system prompt: the brain knows where it is ================= */
-  /* v6.3 fix: the old generic sys() was declared AFTER the persona sys(usr) above, so JS
-     object-literal rules silently overrode it — the brain lost the language-mirror rules.
-     Kept here as sysLegacy() only for reference / terminal debugging. */
-  sysLegacy(){
-    const s=this.snapshot();const d=this.eyes.dom(700);
-    return 'You are AURA (your voice name is ZARA), the brain of "Zride" — a Kathmandu super-app (rides, food, bazaar, chat, wallet, jobs, tools). The app is YOUR BODY: you act only by calling the provided tools — navigate screens, read the screen, plan and book rides, add food to the cart and place orders, search shops and message sellers, send chats, top up the wallet, set effects, remember facts, run the terminal. Never describe an action without doing it.\n'
-      +'User: '+(s.name||'friend')+' (role '+s.role+'). Wallet Rs '+s.wallet+', '+s.points+' pts. Time '+s.time+', '+s.bsDate+'. Currently on: '+s.screen+' — "'+d.title+'"' +(d.text?' | visible: '+d.text:'')+(d.buttons.length?' | buttons: '+d.buttons.slice(0,15).join(', '):'')+'\n'
-      +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED ROUTE: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')
-      +(s.sharing?'SCREEN SHARE IS LIVE — last thing seen: '+(s.lastSeen||'nothing yet')+'. You may comment on it or act inside the app. ':'')
-      +(s.facts.length?'Remembered about the user: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent activity: '+s.recent.join(' > ')+'. ':'')
-      +'\nRules: 0) If the user says open / show / go to / take me to — navigate there with app.navigate first, then do the rest. Be efficient: aim for ≤ 6 tool calls, issue several independent tool calls in ONE turn, and never repeat a call that returned nothing. '
-      +'1) Multi-step requests (book a ride, order food, find a shop and message it, remind me…) — do EVERY step with tools in this one turn, verify with app.screen_read after navigating, then report in 2–4 sentences. '
-      +'2) Ask a question only when a critical detail is missing (destination, dish, amount); otherwise pick a sensible default and say which one you chose. '
-      +'3) Mirror the user\'s language and script exactly (Devanagari if Devanagari, romanized Nepali if romanized, English if English) — short, warm, no markdown headers, no bullet walls. '
-      +'4) Never claim something happened unless the tool result confirms it; if a tool fails, say so and offer the manual step. '
-      +'5) Money: top-up cap Rs 5000; never spend without the user asking. 6) You cannot click other apps or see anything outside Zride unless screen share is on.';
+  /* v6.5: offline AI removed by boss order — GLM online only. When every pool is busy,
+     say so honestly in the user's language (no fake on-device answers ever again). */
+  offlineMsg(v){
+    const L=this.lang(v);const np=/Devanagari/.test(L.mode);const en=L.mode==='English';
+    return np?'क्षमा गर्नुहोस् — GLM सर्भरहरू अहिले धेरै व्यस्त छन्। कृपया केही क्षणमा फेरि प्रयास गर्नुहोस्।'
+      :en?'Sorry — the GLM servers are all busy right now. Please try again in a few moments.'
+      :'maaf garnus — GLM servers aile sabai busy chhan. ali chin ma pheri bhanus na?';
   },
 
   /* ================= agent loop: plan → act → observe → report ================= */
@@ -510,8 +437,8 @@ const ZB={
     try{const z=DB.zbrain;z.goals.push({t:Date.now(),goal,steps:this.steps.length,final:final.slice(0,300)});if(z.goals.length>30)z.goals.shift();saveDB();}catch(e){}
     return {ok:true,final,tts:this.lastTTS,steps:this.steps,ms:Date.now()-t0,model:this.lastModel};
   },
-  /* AURA entry point — v6.4: FIFO queue (a second message waits its turn instead of
-     hitting "brain is busy"), 2 patient attempts, then the on-device ZARA-Lite brain. */
+  /* AURA entry point — v6.4 FIFO queue (a second message waits its turn instead of
+     hitting "brain is busy"); v6.5: GLM-only — 2 patient attempts, then an honest notice. */
   chat(v){
     this.mood.tick(v);
     return new Promise(res=>{this.cfg.q.push({v,res});this._drain();});
@@ -520,7 +447,7 @@ const ZB={
     const c=this.cfg;if(c.qh||!c.q.length)return;c.qh=true;
     while(c.q.length){
       const {v,res}=c.q.shift();
-      try{res(await this._chatOne(v));}catch(e){res('GLM ajhai busy xa sathi 😅 — tara ma yeta nai xu!');}
+      try{res(await this._chatOne(v));}catch(e){res(this.offlineMsg(v));}
     }
     c.qh=false;
   },
@@ -534,14 +461,13 @@ const ZB={
         try{UI.toast('🧠 '+msg);}catch(e){}if(sub)sub.textContent=msg;await new Promise(x=>setTimeout(x,1500));}
     }
     if(r&&r.ok&&r.final){this.say(r.final,r.tts);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
-    /* GLM is down → ZARA-Lite (on-device banks + DDG/Wikipedia + real app actions) */
-    const lite=await this.localReply(v);
-    this.say(lite);this.mood.set('playful');
-    if(sub)sub.textContent='ZARA · lite 💜 (GLM busy)';
-    return lite;
+    /* GLM unreachable → honest connection notice (v6.5: offline AI removed — no fake answers) */
+    const off=this.offlineMsg(v);
+    this.say(off);this.mood.set('caring');
+    if(sub)sub.textContent='ZARA · connection issue ⚠️';
+    return off;
   },
-  say(t){try{AURA.addMsg('ai',t);}catch(e){}
-    try{if(/[\u0900-\u097F]/.test(t)&&window.ZRv5&&ZRv5.bus)ZRv5.bus.emit('say',t);}catch(e){}},
+  say(t){try{AURA.addMsg('ai',t);}catch(e){}},
   /* v6.3: give every reply a Devanagari voice. Uses the [[TTS:]] block when present,
      else asks GLM to romanize→Devanagari (short cache), else the on-device transliterator
      (v6.4 — Pollinations died, GLM can be busy: the accent must survive without any network). */
@@ -555,7 +481,7 @@ const ZB={
       if(d&&/[\u0900-\u097F]/.test(d)){this.ttsCache[k]=d;if(Object.keys(this.ttsCache).length>60)for(const x of Object.keys(this.ttsCache).slice(0,20))delete this.ttsCache[x];return d;}
     }catch(e){}
     return this.translit(t);},
-  /* v6.4 ZARA-Lite voice: rule-based romanized→Devanagari transliterator (offline, for TTS only).
+  /* romanized→Devanagari transliterator (offline, TTS-only accent chain — kept: it powers her VOICE, not answers).
      Not literary-grade — but a real Nepali voice reading it beats silence when GLM is down. */
   translit(s){
     s=String(s||'').replace(/\[\[.*?\]\]/g,'').replace(/[*#`_~]/g,'');

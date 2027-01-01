@@ -61,7 +61,7 @@
 .nc-filters button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:11.5px;font-weight:700;
   padding:8px 14px;border-radius:99px;cursor:pointer}
 .nc-filters button.on{background:linear-gradient(90deg,#7B5CFF,#FF6B9D);border-color:transparent}
-.nc-hint{font-size:10.5px;color:rgba(255,255,255,.4);margin-bottom:16px}
+.nc-hint{font-size:11px;color:rgba(255,255,255,.62);margin-bottom:16px;font-weight:600}
 .nc-share-banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(13,218,150,.9);color:#062d1f;
   font-size:11px;font-weight:900;padding:6px 14px;border-radius:99px;z-index:5;display:flex;gap:7px;align-items:center}
 </style>
@@ -96,7 +96,7 @@
     <button class="ncbtn end" id="ncEnd">📵</button>
     <button class="ncbtn" id="ncCamBtn" title="flip camera">🔄</button>
   </div>
-  <div class="nc-hint">Simulated demo call — NPC replies are on-device, no network</div>
+  <div class="nc-hint" id="ncHint">call connected</div>
 </div>
 
 <script>

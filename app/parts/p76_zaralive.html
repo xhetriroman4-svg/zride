@@ -8,9 +8,15 @@
 <style>
 /* ---------- ZARA full-screen chat (responsive) ---------- */
 #auraChat{transition:transform .28s cubic-bezier(.34,1.3,.64,1),border-radius .2s}
-#auraChat.fs{top:0;left:0;right:0;bottom:0;width:100%;height:100%;max-height:100vh;transform:none!important;border-radius:0;z-index:4000}
+/* v6.5: fullscreen made bulletproof — !important over every base clamp, dvh with vh fallback */
+#auraChat.fs{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;
+  inset:0!important;width:100vw!important;height:100vh!important;max-height:100vh!important;min-height:100vh;
+  transform:none!important;border-radius:0!important;z-index:4000!important;box-shadow:none!important}
+@supports (height:100dvh){#auraChat.fs{height:100dvh!important;max-height:100dvh!important;min-height:100dvh}}
+body.auraFsLock{overflow:hidden}
 @media(min-width:768px){
-  #auraChat.fs{top:50%;left:50%;transform:translate(-50%,-50%)!important;width:560px;height:min(84vh,860px);border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
+  /* every geometry prop !important — the base .fs rule above uses !important too */
+  #auraChat.fs{top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;width:560px!important;height:min(84vh,860px)!important;max-height:min(84vh,860px)!important;min-height:0!important;transform:translate(-50%,-50%)!important;border-radius:24px!important;box-shadow:0 30px 80px -20px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)!important}
   #auraChat.fs::before{content:'';position:fixed;inset:0;background:rgba(8,10,18,.45);backdrop-filter:blur(3px);z-index:-1;border-radius:0}
 }
 #auraChat.fs #auraHeadBar{padding-top:max(10px,env(safe-area-inset-top))}
@@ -27,6 +33,8 @@
 #auraViz video{max-height:30vh}
 #auraChat.fs #auraInputBar{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #auraChat.fs .a-msg{max-width:86%}
+#auraChat.fs .aurahead .zaraBtn{padding:5px 7px;font-size:12.5px;flex:none}
+#auraChat.fs .aurahead{gap:3px}
 @media(min-width:768px){#auraChat.fs .a-msg{max-width:78%;font-size:15px}}
 .zaraBtn{background:rgba(123,92,255,.14);border:1px solid rgba(123,92,255,.35);color:#b8a6ff;border-radius:12px;padding:7px 10px;font-size:14px;cursor:pointer;margin-left:4px;line-height:1;flex:none}
 .dark .zaraBtn{color:#cabfff}.zaraBtn:active{transform:scale(.93)}
@@ -51,11 +59,12 @@
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.4.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
+  ver:'6.5.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
 
   /* ---------- full screen ---------- */
   fs(on){const c=document.querySelector('#auraChat');if(!c)return;
     c.classList.toggle('fs',on!==false);
+    document.body.classList.toggle('auraFsLock',on!==false);   /* v6.5: no page scroll behind the chat */
     if(on!==false){try{AURA.chat(true);}catch(e){}this.proactive();try{SND.tick();}catch(e){}}
     else if(this.talk)this.talkToggle(false);   /* v6.4: minimize ends the talk loop */
     return on===false?'minimized':'full screen';},
@@ -145,7 +154,15 @@ const ZARA={
     this.talk=force===undefined?!this.talk:!!force;
     const b=document.querySelector('#zaraTalk');if(b)b.classList.toggle('live',this.talk);
     const av=document.querySelector('#auraAvatar');if(av)av.classList.toggle('listening',this.talk);
-    if(this.talk){try{UI.toast('🎙️ ZARA talk ON — bolnus, ma sundai xu');}catch(e){}this._hear();}
+    if(this.talk){
+      /* v6.5: if she is mid-sentence, tapping 🎙️ interrupts her and opens your mic */
+      if(this._speakDone){
+        try{if(window.ZAndroid&&ZAndroid.ttsStop)ZAndroid.ttsStop();}catch(e){}
+        try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+        try{this._spoken();}catch(e){}
+        try{UI.toast('🎙️ yes? bolnus!');}catch(e){}
+        return;}
+      try{UI.toast('🎙️ ZARA talk ON — bolnus, ma sundai xu');}catch(e){}this._hear();}
     else{if(this._rec){try{this._rec.abort();}catch(e){}this._rec=null;}
       try{ZB.ears.stopLoop&&ZB.ears.stopLoop();}catch(e){}
       try{UI.toast('🎙️ talk off');}catch(e){}}},
@@ -196,6 +213,10 @@ const ZARA={
     if(av&&!av.dataset.zaraFs){av.dataset.zaraFs='1';av.addEventListener('click',()=>setTimeout(()=>ZARA.fs(true),60),{passive:true});}
     /* Hub AURA tile + AURA.toggle → full screen */
     try{const _tg=AURA.toggle.bind(AURA);AURA.toggle=function(){_tg();try{ZARA.fs(true);}catch(e){}};}catch(e){}
+    /* v6.5: ANY code path that opens the chat gets the real fullscreen on phones */
+    try{const _ch=AURA.chat.bind(AURA);AURA.chat=on=>{const r=_ch(on);
+      if(on&&window.innerWidth<768){try{ZARA.fs(true);}catch(e){}}
+      return r;};}catch(e){}
     /* welcome: replace the old offline/Gemini hint */
     try{const h=document.querySelector('#auraHint');if(h)h.innerHTML='ZARA is online with GLM (free) — 🎙️ tap = hands-free TALK, 📷/🖥 = she sees, 🔊 = voice. Try "malai ride book gari dey" or "momo khana man chha".';}catch(e){}
     try{if(!AURA.msgs||!AURA.msgs.length){AURA.msgs=[];}}catch(e){}

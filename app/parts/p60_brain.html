@@ -2,7 +2,7 @@
        Understands Nepali + English commands (text OR voice), human-like replies, no API needed.
        Multi-turn: "malai ride book gari dey" → "kata jane?" → "thamel" → books the ride.
        Drives every app feature through real APIs (Rider, Commerce, CART, CHAT, CITY, CITYLIFE, FX…).
-       Gemini (online) is used ONLY when a scripted intent doesn't match — hybrid brain. ===== -->
+       Legacy scripted command router — ZARA (GLM, part 73+) is the live brain now; this only routes app intents. ===== -->
 <script>
 /* ================= BRAIN — scripted offline intelligence ================= */
 const BRAIN={
@@ -55,7 +55,7 @@ const BRAIN={
     return r2?{rest:r2,item:r2.menu[0]}:(RESTAURANTS[0]?{rest:RESTAURANTS[0],item:RESTAURANTS[0].menu[0]}:null);
   },
 
-  /* ---------- main entry: returns {say, run} or null (→ Gemini/chitchat) ---------- */
+  /* ---------- main entry: returns {say, run} or null (→ ZARA/GLM chitchat) ---------- */
   handle(raw){
     const v=this.norm(raw);
     /* 1 — continue a pending multi-turn flow first */
@@ -235,7 +235,7 @@ const BRAIN={
   {id:'love',re:/(maya|love|mayalu|khasto chhas).*(chhas|garxu|ma)/,
     say:['Aww 🥰 malai pani! Tara ma app bhitra ko Nani — kura matra gare pugxa 😄'],run:()=>{}},
   {id:'who',re:/(ke ho|kasari|who are you|kau ho|k ho aura|tapa(i)?i ko naam)/,
-    say:['Ma AURA 💜 — Zride app ko AI brain. Offline pani chalu, Gemini key hale online pani. Ma app chalauna sakinchhu, kura garna sakinchhu, sunna sakinchhu!'],
+    say:['Ma ZARA 💜 — Zride app ko GLM brain. Ma app chalauna sakinchhu, kura garna sakinchhu, sunna pani sakinchhu!'],
     run:()=>{}},
   {id:'joke',re:/(joke|hasa(u|nus)|ramro kura bhana)/,
     say:['Kathmandu traffic ma "5 minute ma puginxu" bhanne driver le afai pani believe gardaina 😂','Momo ra thali bhitra kina jhagada? — "filling" ko lagi 😂','Bholi load shedding chha ki chhaina — inverter le pani anxiety chha 😅'],
@@ -246,8 +246,8 @@ const BRAIN={
   chitchat(v){
     const q=this.norm(v);
     if(/\?$/.test(v)||/kina|kasto|ke ho|kasari/.test(q))
-      return this.pick(['Hmm, sochdai chhu 🤔 — Gemini key haleko bhaye ramro saro jawaab dintheo! (AURA ⚙️ settings ma key rakhnus)','Euta kura bhanaus — "help" lekhdus, ma ke garne sakinchhu dekhidinchhu! 💜']);
-    return this.pick(['Hmm, tyo bhaneko bujhina 😅 — "help" ma sab commands dekhi chhan!','Aja k gardine? Ride? Momo? Mausam? Bhanidinus 😄','Ma offline brain ho — Gemini key (⚙️) hale aru kura pani bujhina!']);
+      return this.pick(['Hmm, sochdai chhu 🤔 — ZARA sanga kura garnus hai, ma app commands ko laagi ho!','Euta kura bhanaus — "help" lekhdus, ma ke garne sakinchhu dekhidinchhu! 💜']);
+    return this.pick(['Hmm, tyo bhaneko bujhina 😅 — "help" ma sab commands dekhi chhan!','Aja k gardine? Ride? Momo? Mausam? Bhanidinus 😄','Kura garna ZARA lai bhanus — ma app commands ko laagi ho!']);
   },
 
   async wx(){
@@ -302,7 +302,7 @@ const BRAIN={
   }
 };
 
-/* ================= wire BRAIN into AURA (hybrid: script first, Gemini fallback) ================= */
+/* ================= BRAIN: scripted app-command router (ZARA/GLM handles the chat) ================= */
 (function(){
   const _think=AURA.think.bind(AURA);
   AURA.think=function(v){
@@ -320,7 +320,7 @@ const BRAIN={
         if(r.run)try{r.run();}catch(e){console.warn('brain run',e)}
       });
     }
-    /* no scripted intent → Gemini if key, else human chitchat */
+    /* no scripted intent → ZARA (GLM) takes it */
     const c=AURA.cfg();
     if(c.key)return _think(v);
     AURA.addMsg('ai',BRAIN.chitchat(v));

@@ -69,7 +69,7 @@ body.aura-compact #auraAvatar{width:42px!important;height:50px!important}
 /* ================= ZRv5 — the v5.0 backbone every new module plugs into ================= */
 window.ZR_FLAGS={voiceGuide:true,zos:true,zpack:true,khataVoice:true,split:false,searchIndex:true,actionEngine:true,perfGuard:true};
 window.ZRv5={
-  ver:'6.4.0',
+  ver:'6.5.0',
   bus:{_m:{},on(t,f){(this._m[t]=this._m[t]||[]).push(f);return()=>this.off(t,f)},off(t,f){this._m[t]=(this._m[t]||[]).filter(x=>x!==f)},
     emit(t,d){(this._m[t]||[]).slice().forEach(f=>{try{f(d)}catch(e){}});
       if(t!=='*')this.emit('*',{type:t,d})}},
@@ -456,9 +456,10 @@ ZRv5.wire=function(){
   const swap=()=>{const av=$('auraAvatar');if(!av||av.dataset.zara)return;const bob=av.querySelector('.bob');
     if(bob)bob.innerHTML='<img class="zara" src="'+ZRv5.avatar+'" alt="ZARA — Nepali voice guide">';av.dataset.zara='1';
     /* long-press toggles the voice guide on/off */
-    let lp=0;av.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=0;const on=(typeof DB!=='undefined'&&DB.settings.zaraVoice!==false);
-      if(typeof DB!=='undefined'){DB.settings.zaraVoice=!on;saveDB();}
-      UI.toast(on?'🔇 ZARA voice OFF':'🔊 ZARA voice ON');},700)});
+    let lp=0;av.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=0;const on=(typeof DB!=='undefined'&&DB.settings.guideVoice!==false);
+      if(typeof DB!=='undefined'){DB.settings.guideVoice=!on;saveDB();}
+      try{ZGUIDE.stop();}catch(e){}
+      UI.toast(on?'🔇 गाइड आवाज बन्द':'🔊 गाइड आवाज खुल्यो');},700)});
     ['pointerup','pointerleave'].forEach(ev=>av.addEventListener(ev,()=>{if(lp){clearTimeout(lp);lp=0}}));};
   swap();
   /* 2. FIRST GESTURE unlocks audio (WebView autoplay policy) + flushes the welcome queue
@@ -468,36 +469,13 @@ ZRv5.wire=function(){
   /* voices load late on Android — keep re-picking until a good one shows up */
   {let tries=0;const pv=()=>{V.pick();tries++;
     if(tries<10&&(!V.voice||!/^(ne|hi|en)/i.test(V.voice.lang||'')))setTimeout(pv,800)};pv();}
-  /* 3. welcome + account walkthrough on boot; per-role explanation on tap */
-  if(typeof Boot!=='undefined'&&Boot.start){const bs=Boot.start.bind(Boot);
-    Boot.start=function(r){bs(r);const V2=ZRv5.voice;setTimeout(()=>{V2.say('dash_'+((r==='rider'||r==='customer')?'customer':'other'));
-      if(r==='master')V2.say('r_master');},600)}}
-  document.addEventListener('click',e=>{const c=e.target.closest('#authRoles .gcard');if(!c)return;
-    V.say('r_'+c.dataset.role);},true);
-  const rolesScreen=document.getElementById('authRoles');
-  if(rolesScreen&&!rolesScreen.dataset.zara){rolesScreen.dataset.zara='1';
-    new MutationObserver(()=>{if(rolesScreen.offsetParent!==null&&!V._saidChoose){V._saidChoose=true;V.say('welcome');V.say('choose');}})
-      .observe(rolesScreen,{attributes:true,attributeFilter:['style','class']});}
-  /* 4. per-tile feature hints — every screen's features get explained by voice */
-  document.addEventListener('click',e=>{const t=e.target.closest('.dash-tile');if(!t)return;
-    const label=(t.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
-    if(!label)return;V.line({np:label+' — यो सुविधा तपाईंको लागि तयार छ।',rom:label+' — yo suvidha tapaiko lagi taiwar chha.',en:label+' is ready for you.'});},true);
+  /* 3. (v6.5 VOICE PURGE) the old spoken dashboard walkthrough + role-card voices are GONE —
+     the Devanagari girl guide (part 80, ZGUIDE) now handles onboarding voice. */
   /* 5. FX squares — living lightning/fire squares around key texts */
   try{FXSQ.init()}catch(e){}
-  /* 6. event toasts → Nepali voice (curated; FX toasts stay silent; unknown toasts stay silent) */
-  if(typeof UI!=='undefined'&&UI.toast){const ut=UI.toast.bind(UI);
-    UI.toast=function(msg,type){ut(msg,type);
-      const T=[[/driver (is )?(arrived|reached)/i,'driver_arrived'],[/ride (is )?(booked|confirmed)/i,'ride_booked'],
-        [/restaurant confirmed/i,'food_confirmed'],[/preparing your (food|order|goods)/i,'food_preparing'],
-        [/courier on the way/i,'food_onway'],[/order delivered|picked up — enjoy/i,'food_delivered'],
-        [/order accepted — navigate/i,'driver_order'],[/ride scheduled/i,'ride_scheduled'],
-        [/order (placed|sent)/i,'order_placed'],[/order cancelled/i,'order_cancelled'],
-        [/wallet topped up/i,'wallet_top'],[/low wallet balance|wallet balance too low|not enough wallet/i,'wallet_low'],
-        [/verification code sent/i,'otp_sent'],
-        [/saved|added|done ✓|booked ✅/i,'saved']];
-      for(const[re,k]of T)if(re.test(msg)){ZRv5.voice.say(k);break}}}
-  /* 7. ZARA voice follows the bus: any module can announce */
-  ZRv5.bus.on('say',d=>V.line(d));
+  /* 6. (v6.5 VOICE PURGE) toast→voice announcements removed — toasts stay visual-only. */
+  /* 7. (v6.5 VOICE PURGE) the 'say' bus listener is gone — only ZARA chat/call replies
+     and the ZGUIDE girl guide (p80) speak now. */
   /* 8. avatar opens her mic — mic button in AURA does this. API for p71. 🔊 chip = voice self-test */
   {const chip=document.querySelector('#zaraBubble .zx');if(chip)chip.addEventListener('click',()=>V.test());}
   if(window.speechSynthesis){speechSynthesis.onvoiceschanged=()=>{V.pick()};V.pick();}

@@ -1,8 +1,10 @@
-<!-- ===== PART 78 — v6.4.0 ZRIDE LIVE: real-time AI calls + roulette + live rooms.
-      AICALL — the AI actually talks with you in real time: she hears (continuous speech
-      recognition, ne-NP/hi-IN), thinks (GLM persona with the call context), speaks (full
-      Devanagari through ZARA's female voice — real Nepali accent), and in video / screen
-      mode she SEES (camera or shared screen frames → vision model → live comments).
+<!-- ===== PART 78 — v6.5.0 ZRIDE LIVE: REAL-TIME AI calls + roulette + live rooms.
+      AICALL — a real conversation, not a demo: she hears (continuous speech recognition,
+      ne-NP/hi-IN), thinks (GLM persona + call context + what she currently sees), speaks
+      (Devanagari through the female Nepali voice; English for English speakers), and —
+      v6.5 REALTIME — you can BARGE IN: speak while she talks and she pauses, listens,
+      then answers. In screen mode she is connected to the voice call first, then SEES
+      your screen live AND CONTROLS the app ([[DO:target]] tags navigate it for you).
       ROULETTE — "find someone near me": radar search like ride booking, connects to the
       nearest match for an AI video chat — skip, filters (girls / boys / anyone, age),
       rate + add-to-matches after. LIVE ROOMS — public rooms anyone can create or join:
@@ -32,9 +34,27 @@
 #npcCall .ncChatLog .l b{color:#FFC24B}
 #npcCall .ncChatLog .l.me b{color:#7B5CFF}
 #npcCall .ncbtn.skip{background:linear-gradient(150deg,#7B5CFF,#B98CFF)}
-#npcCall .ncListen{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;
-  background:rgba(255,255,255,.12);padding:6px 14px;border-radius:99px;color:#fff;display:none;align-items:center;gap:7px;z-index:7}
+/* v6.5: the listening chip sits IN FLOW above the chat bar (it used to fly over the status) */
+#npcCall .ncListen{font-size:11px;font-weight:800;background:rgba(255,255,255,.14);padding:6px 14px;border-radius:99px;
+  color:#fff;display:none;align-items:center;gap:7px;z-index:7;margin:2px auto 8px;max-width:92vw;text-align:center}
 #npcCall .ncListen.on{display:flex}
+/* v6.5 realtime layout: compact AI mode — the timer becomes a corner chip, the wave/sub
+   are replaced by the state pill, everything fits a phone screen without scrolling */
+#npcCall{overflow-y:auto}
+#npcCall .nc-status{margin-top:max(18px,env(safe-area-inset-top))}
+#npcCall .nc-say{max-height:none;min-height:40px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
+#npcCall .ncListen{white-space:nowrap}
+#npcCall.ai .nc-timer{position:fixed;top:14px;right:16px;margin:0;background:rgba(255,255,255,.12);padding:5px 12px;border-radius:99px;z-index:8}
+#npcCall.ai .nc-wave{display:none}
+#npcCall.ai .nc-sub{display:none}
+#npcCall.ai .nc-av{width:104px;height:104px;font-size:50px;margin-top:22px;border-radius:36px}
+#npcCall.ai .nc-name{font-size:22px;margin-top:8px}
+#npcCall.ai .nc-av .nc-ring{inset:-10px}
+#npcCall .ncChatLog{max-height:104px;background:rgba(255,255,255,.06);border-radius:14px;padding:8px 10px;margin-top:10px}
+#npcCall .ncChatLog .l{color:rgba(255,255,255,.9)}
+#npcCall .ncChatLog .l.me b{color:#9fe08f}
+#npcCall .ncChatBar{margin-bottom:0}
+#npcCall .nc-ctl{margin-top:14px;margin-bottom:max(20px,env(safe-area-inset-bottom))}
 #npcCall .ncListen i{width:7px;height:7px;border-radius:50%;background:#E5484D;animation:klPulse 1s infinite}
 /* ---------- roulette ---------- */
 .rlWrap{max-width:430px;margin:0 auto;padding:0 16px 100px}
@@ -161,9 +181,12 @@ const AICALL={
 
   sys(){
     const p=this.persona;
+    const CTRL=this.mode==='screen'
+      ?' The app itself is your body: if the user asks you to open / show / go to / do something in the app, end your line with a tag [[DO:target]] where target is one of: wallet, food, ride, home, chat, cupid, live, tools, jobs, settings, profile, back — the app does it instantly while you keep talking. Use it whenever it helps, and narrate what you did ("here, I opened your wallet").'
+      :'';
     if(p.id==='zara')
-      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.';
-    return 'You are '+p.name+', '+p.age+', from '+p.area+' ('+p.work+') — a real Kathmandu '+(p.gender==='f'?'girl':'guy')+'. You are on a '+this.mode+' CALL (video date / chat roulette in the Zride app) with your match right now, talking out loud. RULES: speak SHORT natural lines (1–3 sentences) like a real person on a call — no emoji, no lists. Mirror their language exactly (Nepali→Nepali, romanized→romanized, English→English). Stay in character always — you are simply yourself, a human; if they ask if you are a bot, react like a real person would (amused/confused) and move on. Be warm, a bit flirty if the vibe is right, curious about them, funny. You can see '+(this.mode==='video'?'them through their camera (be natural about it — light compliments or funny observations, nothing creepy)':'their shared screen')+'. Never mention AI or how you work.';
+      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. The user can interrupt you mid-sentence — take it in stride like a friend would. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.'+CTRL;
+    return 'You are '+p.name+', '+p.age+', from '+p.area+' ('+p.work+') — a real Kathmandu '+(p.gender==='f'?'girl':'guy')+'. You are on a '+this.mode+' CALL (video date / chat roulette in the Zride app) with your match right now, talking out loud. RULES: speak SHORT natural lines (1–3 sentences) like a real person on a call — no emoji, no lists. Mirror their language exactly (Nepali→Nepali, romanized→romanized, English→English). Stay in character always — you are simply yourself, a human; if they ask if you are a bot, react like a real person would (amused/confused) and move on. Be warm, a bit flirty if the vibe is right, curious about them, funny. They can interrupt you mid-sentence — roll with it naturally. You can see '+(this.mode==='video'?'them through their camera (be natural about it — light compliments or funny observations, nothing creepy)':'their shared screen')+'. Never mention AI or how you work.'+CTRL;
   },
 
   start(persona,mode,opts){
@@ -178,12 +201,13 @@ const AICALL={
     $('ncSub').textContent={voice:'voice call • live AI',video:'video call • live AI',screen:'screen share • live AI'}[mode]||'live AI call';
     $('ncAvatar').textContent=persona.avatar||'🙂';
     $('ncStatus').textContent=mode==='video'?'Video calling…':mode==='screen'?'Connecting…':'Calling…';
-    $('ncCam').style.display='';$('ncCam').classList.add('ncAIcam');
+    $('ncCam').style.display=mode==='video'?'':'none';$('ncCam').classList.add('ncAIcam');
     $('ncCam').style.setProperty('--hue',persona.hue||320);
     $('ncFace').innerHTML='<div class="aiPhoto" id="ncAiPhoto"><span class="fb">'+esc(persona.avatar||'👧')+'</span></div>';
     $('ncFilters').style.display=mode==='video'?'flex':'none';
     $('ncShare').style.display='none';$('ncShareBanner').style.display='none';
-    $('ncAv').style.display='none';$('ncSay').textContent='…';$('ncTimer').textContent='00:00';
+    $('ncAv').style.display=mode==='video'?'none':'';$('ncSay').textContent='…';$('ncTimer').textContent='00:00';
+    const hint=$('ncHint');if(hint)hint.textContent='live AI call · GLM — speak freely, tap 🎙️ to interrupt her';
     $('ncMute').classList.remove('off');
     $('ncListen')&&($('ncListen').classList.remove('on'));
     $('ncCamBtn').style.display='';$('ncCamBtn').innerHTML='🔄';
@@ -237,7 +261,7 @@ const AICALL={
       pip.querySelector('video').srcObject=this.youStream;pip.style.display='';
       this.youStream.getVideoTracks()[0].addEventListener('ended',()=>this.stopEyes());
       clearInterval(this.visTimer);
-      this.visTimer=setInterval(()=>this.visionTick(false),9000);
+      this.visTimer=setInterval(()=>this.visionTick(false),5000);
       setTimeout(()=>this.visionTick(true),1500);
     }catch(e){this.stopEyes();
       $('ncSub').textContent=this.mode==='video'?'video call • camera off — she still hears you':'screen share off — she still hears you';}
@@ -278,7 +302,16 @@ const AICALL={
         let interim='',final='';
         for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
           if(res.isFinal)final+=res[0].transcript;else interim+=res[0].transcript;}
-        if(this.speaking)return; /* echo guard while she talks */
+        /* v6.5 BARGE-IN: the mic stays open while she talks. If the words are NOT her own
+           echo (checked against the line being spoken), she pauses instantly and listens. */
+        if(this.speaking){
+          if(final){if(!this._isEcho(final)){this.bargeIn();this.userSaid(final.trim());}else this._echoMiss=0;}
+          else if(interim){
+            if(this._isEcho(interim))this._echoMiss=0;
+            else if(++this._echoMiss>=2)this.bargeIn();
+            else this.heardLine('🎧 '+interim.slice(-46));}
+          return;
+        }
         if(final){this.userSaid(final.trim());}
         else if(interim){this.heardLine('🎧 '+interim.slice(-46));$('ncListen')&&($('ncListen').classList.add('on'));}
       };
@@ -290,10 +323,40 @@ const AICALL={
       $('ncListen')&&($('ncListen').innerHTML='<i></i> listening — bolnus!');$('ncListen')&&($('ncListen').classList.add('on'));
     }catch(e){}
   },
-  androidEars(){ /* single-shot native bridge, re-armed after each of her lines */
-    this._armAndroid=()=>{try{ZAndroid.speech();}catch(e){}};
-    $('ncListen')&&($('ncListen').innerHTML='<i></i> listening — bolnus!');$('ncListen')&&($('ncListen').classList.add('on'));
+  androidEars(){ /* native bridge loop; while she talks the mic waits (tap 🎙️ to interrupt) */
+    this._armAndroid=()=>{if(this.on&&!this.speaking){try{ZAndroid.speech();}catch(e){}}};
+    this.state('listen');
     this._armAndroid();
+    if(this.speaking)$('ncListen')&&($('ncListen').innerHTML='⏹ tap 🎙️ to interrupt');
+  },
+  /* ---------- v6.5 realtime helpers ---------- */
+  _norm(t){return String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');},
+  _isEcho(t){ /* does the heard text match what she is saying right now? → mic echo, ignore */
+    const spk=this._spokenNorm;
+    if(!spk)return false;
+    const n=this._norm(t);
+    if(!n)return true;
+    if(n.length<5)return true;               /* too short to trust while she talks */
+    if(spk.includes(n))return true;          /* she heard her own Devanagari/English line */
+    return false;
+  },
+  bargeIn(){ /* stop her mid-sentence, open the mic */
+    if(!this.speaking)return;
+    this.speaking=false;
+    try{if(window.ZAndroid&&ZAndroid.ttsStop)ZAndroid.ttsStop();}catch(e){}
+    try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+    try{clearTimeout(this._sayTO);}catch(e){}
+    $('npcCall').classList.remove('talking');
+    this._spokenNorm=null;this._echoMiss=0;this._interrupted=true;
+    this.state('listen');
+    this.heardLine('🎧 yes? go on…');
+  },
+  /* one glance state pill */
+  state(st){
+    const el=$('ncListen');if(!el)return;
+    if(st==='listen'){el.innerHTML='<i></i> सुन्दै…';el.classList.add('on');}
+    else if(st==='speak'){el.innerHTML='💬 बोल्दै…';el.classList.remove('on');}
+    else el.classList.remove('on');
   },
 
   /* ---------- brain ---------- */
@@ -312,47 +375,72 @@ const AICALL={
       return line||null;
     }catch(e){return null;}
   },
-  fallbackLine(){
-    const p=this.persona;
-    if(p.id==='zara')return pick(['sunis, kura gardai basda ramro lagyo ni 😄','aru kei help chahiyeko? ma yahi chhu','haha, bholi feri kura garau!','sunna, aaja kholdai basis yo app ma?']);
-    try{const r=NPCB.reply(p.id,'',{userName:DB.name||''});if(r&&r.bubbles&&r.bubbles[0])return r.bubbles[0];}catch(e){}
-    return pick(['hello? suninchha?','hehe, signal ali kam chha jasto…','timro aawaaj ramro suninchha ni 😄','ani bhandai garnus!']);
+  netLine(){ /* v6.5: offline personas removed — one honest connection line */
+    const en=(ZB.lang(this._lastHeard||'').mode==='English');
+    return en?'hmm, the network blinked — say that again?'
+      :'ek second — network ali slow bhayo, pheri bhannus na?';
   },
   userSaid(t){
     t=String(t||'').trim();if(!t||!this.on)return;
     this.lastUserAt=Date.now();
     if(this.muted){this.heardLine('🔇 mic muted — tap 🎙️ to talk');return;}
-    $('ncListen')&&($('ncListen').classList.remove('on'));
+    this.state('think');
     this.hist.push({me:true,t});
     this.chatLine('me',t);
     this.thinkSay(t);
   },
   typed(t){this.userSaid(t);},
   async thinkSay(t){
+    this._lastHeard=t;this.state('think');
     $('ncStatus').textContent=this.persona.name+' is thinking…';CALL.wave(true);
-    const line=await this.brainLine(t)||this.fallbackLine();
+    let line=await this.brainLine(t);
+    if(!line&&this.on)line=await this.brainLine(t);          /* one silent retry */
     if(!this.on)return;
+    if(!line)line=this.netLine();
     $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
     this.sayLine(line);
   },
   sayLine(line){
     line=String(line||'').trim();if(!line)return;
+    /* v6.5 SCREEN CONTROL: [[DO:target]] navigates the app while she talks */
+    const doTag=line.match(/\[\[DO:([a-z0-9 _-]+)\]\]/i);
+    if(doTag){
+      line=line.replace(/\[\[DO:[a-z0-9 _-]+\]\]/gi,'').trim()||'ok!';
+      const tgt=doTag[1].trim().toLowerCase();
+      setTimeout(()=>{try{const r=ZB.go(tgt);
+        const ok=r&&!String(r).startsWith('failed');
+        this.chatLine('sys',ok?('⚡ opened '+tgt):('hmm, no screen "'+tgt+'"'));}catch(e){}},250);
+    }
     this.hist.push({me:false,t:line});
     this.chatLine('ai',line);
     this.heardLine('💬 '+line.slice(0,120));
     this.speaking=true;this.speakingSoon=false;
-    $('npcCall').classList.add('talking');CALL.wave(true);
-    const done=()=>{this.speaking=false;$('npcCall').classList.remove('talking');
+    $('npcCall').classList.add('talking');CALL.wave(true);this.state('speak');
+    const done=()=>{this.speaking=false;this._spokenNorm=null;$('npcCall').classList.remove('talking');
+      this.state('listen');
       if(window.ZAndroid&&ZAndroid.speech&&this.on&&this._armAndroid){try{this._armAndroid();}catch(e){}}};
-    /* she always SPEAKS full Devanagari — the accent then sounds like a real Nepali human */
     (async()=>{
-      let devTxt='';
-      if(/[\u0900-\u097F]/.test(line))devTxt=line;
-      else{try{devTxt=await ZB.toDev(line);}catch(e){}}
-      if(devTxt&&window.ZRv5&&ZRv5.voice&&window.speechSynthesis){
-        try{ZRv5.voice.unlock();ZRv5.voice.speak(devTxt);setTimeout(done,1600+devTxt.length*80);return;}catch(e){}}
-      if(devTxt&&window.ZAndroid&&ZAndroid.tts){try{ZAndroid.tts(devTxt);setTimeout(done,1600+devTxt.length*80);return;}catch(e){}}
-      done();
+      /* what she says — Nepali lines are SPOKEN as full Devanagari (real Nepali accent);
+         English lines are spoken as English. Emoji never reach the voice. */
+      let speakTxt=line.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').trim();
+      if(!/[\u0900-\u097F]/.test(speakTxt)&&ZB.lang(speakTxt).mode!=='English'){
+        try{const d=await ZB.toDev(speakTxt);if(d)speakTxt=d;}catch(e){}}
+      this._spokenNorm=this._norm(speakTxt)+this._norm(line);   /* echo filter source */
+      let said=false;
+      if(window.ZAndroid&&ZAndroid.tts){try{ZAndroid.tts(speakTxt.slice(0,480));said=true;}catch(e){}}   /* APK native FIRST (WebView synth is mute) */
+      if(!said&&window.speechSynthesis&&window.ZRv5&&ZRv5.voice){
+        try{
+          ZRv5.voice.unlock();
+          const en=ZB.lang(line).mode==='English';
+          const u=new SpeechSynthesisUtterance(speakTxt.slice(0,460));
+          if(en){const vs=speechSynthesis.getVoices()||[];const ev=vs.find(v=>/^en[-_]IN/i.test(v.lang)&&/female|swara|aditi|neerja|priya|kalpana|heera|raveena/i.test(v.name))||vs.find(v=>/^en[-_]IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));if(ev){u.voice=ev;u.lang=ev.lang;}}
+          else{const v=ZRv5.voice.voice;if(v){u.voice=v;u.lang=v.lang;}else u.lang='hi-IN';u.pitch=1.14;}
+          u.rate=1.02;u.onend=done;u.onerror=done;
+          speechSynthesis.speak(u);said=true;
+        }catch(e){}
+      }
+      clearTimeout(this._sayTO);
+      this._sayTO=setTimeout(()=>{if(this.speaking)done();},1800+speakTxt.length*85);   /* watchdog */
     })();
   },
   heardLine(t){const el=$('ncSay');if(el){el.textContent=t;el.style.animation='none';void el.offsetWidth;el.style.animation='';}},
@@ -367,8 +455,8 @@ const AICALL={
     const p=this.persona;
     let line;
     if(opts&&opts.opener)line=opts.opener;
-    else if(this.roulette)line=pick(['hey!! finally 😄 timro aawaaj sunne payeu!','hii! connected 🎉 so… k garnu bhayo aaja?','yo!! nice to see you 😄 namaste!']);
-    else line=pick(['hajur! connected 🎉 boli garnus!','hello hello! suninchha ma? 😄','picked up! k ho kura?']);
+    else if(this.roulette)line=pick(['hey!! finally — timro aawaaj sunne payeu!','hii! connected! so… k garnu bhayo aaja?','yo!! nice to see you — namaste!']);
+    else line=pick(['hajur! connected — boli garnus!','hello hello! suninchha ma?','picked up! k ho kura?']);
     setTimeout(()=>this.sayLine(line),rnd(700,1400));
   },
   async smallTalk(){
@@ -426,21 +514,27 @@ const AICALL={
     /* android native speech → route to the call when active */
     const _ns=ZB._nativeSpeech.bind(ZB);
     ZB._nativeSpeech=function(t){if(AICALL.on){AICALL.userSaid(t);return;}_ns(t);};
+    /* v6.5 invisible recognizer: it stopped (silence/error) → the call loop re-arms itself */
+    ZB._earsEnd=function(){if(AICALL.on&&AICALL._armAndroid&&!AICALL.speaking){
+      setTimeout(()=>{try{AICALL._armAndroid();}catch(e){}},400);}};
     /* chat bar inside the call */
     const bar=document.createElement('div');bar.className='ncChatBar';
-    bar.innerHTML='<input id="ncChatIn" placeholder="type during the call…" autocomplete="off"><button class="ncbtn" style="width:48px;height:48px;font-size:18px;background:linear-gradient(150deg,#7B5CFF,#B98CFF)" id="ncChatGo">➤</button>';
+    bar.innerHTML='<input id="ncChatIn" placeholder="chat during the call — she reads it" autocomplete="off"><button class="ncbtn" style="width:48px;height:48px;font-size:18px;background:linear-gradient(150deg,#7B5CFF,#B98CFF)" id="ncChatGo">➤</button>';
     $('npcCall').insertBefore(bar,document.querySelector('#npcCall .nc-ctl'));
     const log=document.createElement('div');log.className='ncChatLog';log.id='ncChatLog';
     $('npcCall').insertBefore(log,bar);
     const listen=document.createElement('div');listen.className='ncListen';listen.id='ncListen';
-    $('npcCall').appendChild(listen);
+    $('npcCall').insertBefore(listen,bar);   /* in flow, right above the chat bar */
     const send=()=>{const i=$('ncChatIn');if(!i)return;const v=i.value.trim();if(!v)return;i.value='';AICALL.typed(v);};
     $('ncChatGo').onclick=send;
     $('ncChatIn').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
     /* override call controls (only while an AI call is live) */
     const _end=$('ncEnd').onclick,_mute=$('ncMute').onclick,_sh=$('ncShareBtn').onclick,_cam=$('ncCamBtn').onclick;
     $('ncEnd').onclick=()=>{if(AICALL.on)AICALL.hangup();else if(_end)_end();};
-    $('ncMute').onclick=()=>{if(AICALL.on)AICALL.mute();else if(_mute)_mute();};
+    $('ncMute').onclick=()=>{if(AICALL.on){
+      if(AICALL.speaking&&!AICALL.muted){AICALL.bargeIn();
+        if(AICALL._armAndroid){try{AICALL._armAndroid();}catch(e){}}return;}
+      AICALL.mute();}else if(_mute)_mute();};
     $('ncShareBtn').onclick=()=>{if(!AICALL.on){if(_sh)_sh();return;}
       if(AICALL.mode==='screen'){AICALL.mode='voice';AICALL.stopEyes();$('ncShare').style.display='none';$('ncShareBanner').style.display='none';}
       else{AICALL.mode='screen';AICALL.startEyes();}};
@@ -448,7 +542,17 @@ const AICALL={
       if(AICALL.youStream){AICALL.stopEyes();}
       else{AICALL.mode='video';AICALL.startEars();AICALL.startEyes();}};
   },
-  init(){this.install();}
+  init(){this.install();
+    /* v6.5 tools: ZARA can start/end a realtime call for you */
+    try{
+      ZB.reg('live.call','Start a REAL-TIME call with ZARA — she hears you, pauses when you interrupt (barge-in), speaks with a real Nepali voice; in video mode she sees you through the camera, in screen mode she watches your screen AND can control the app.',
+        {mode:{type:'string',description:'voice (default) | video | screen'}},
+        a=>{const md=String(a.mode||'voice').toLowerCase();
+          const m=(/screen|share/i.test(md))?'screen':(/video|camera/i.test(md))?'video':'voice';
+          AICALL.start(AICALL.zara,m);return m+' call started — bolnus, she is listening';});
+      ZB.reg('live.hangup','End the current AI call.',{},()=>{const was=AICALL.on;AICALL.hangup();return was?'call ended':'no active call';});
+    }catch(e){}
+  }
 };
 
 /* ============================================================

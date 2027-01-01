@@ -1,4 +1,4 @@
-<!-- ===== PART 54 — v4.2.0: AURA — the living AI brain: Gemini chat + voice talk/listen + camera/screen vision,
+<!-- ===== PART 54 — AURA: the living AI brain: GLM chat (Z-BRAIN) + voice talk/listen + camera/screen vision,
        watches what you do, spots when you're stuck, appears as a 3D anime guide and can drive the whole app ===== -->
 <style>
 /* ---------- 3D anime avatar ---------- */
@@ -157,15 +157,13 @@ body.aura-compact #fxBtn{opacity:.5;transform:scale(.8)}
 
 <script>
 /* ================= AURA — the app's brain =================
-   Gemini (free API key, user's own) drives chat + vision; every feature has a
-   no-key fallback so AURA is always alive. AURA watches screens & clicks to
-   know what you're doing, senses "stuck", talks & listens, and can drive the
-   whole app through a tiny command protocol. */
+   v6.5: the Gemini-key era is over — AURA/ZARA runs on the FREE GLM brain (Z-BRAIN, part 73+)
+   through Zride's own proxy. No keys, no offline fallback: a real online AI, tools included.
+   AURA watches screens & clicks, senses "stuck", talks & listens, and drives the whole app. */
 const AURA={
   log:[], msgs:[], lastAct:Date.now(), stuckShownFor:null, errSeen:0, rec:null, vizStream:null,
-  cfg(){DB.aura=DB.aura||{};const d=DB.aura;d.model=d.model||'gemini-2.5-flash';
-    if(/^gemini-(1\.5|2\.0)/.test(d.model))d.model='gemini-2.5-flash'; /* old models retired → always latest */
-    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'';d.wake=d.wake??0;return d;},
+  cfg(){DB.aura=DB.aura||{};const d=DB.aura;   /* v6.5: Gemini key/model settings removed — GLM free via built-in proxy */
+    d.voice=d.voice??1;d.autoHelp=d.autoHelp??1;d.vision=d.vision??1;d.fx=d.fx??'';return d;},
 
   /* ---------- boot ---------- */
   init(){
@@ -253,7 +251,7 @@ const AURA={
       const where=this.where(scr);
       this.hint(`stuck on ${where}? tap me — I’ll guide you 💜`);
       av.classList.add('alert');setTimeout(()=>av.classList.remove('alert'),6500);
-      if(c.voice&&!this.chatOpen())this.speak(`Looks like you paused on ${where}. Need a hand?`);
+      /* v6.5 voice purge: no unprompted English speech — the visual hint is enough */
     }
   },
   where(scr){return ({
@@ -277,11 +275,11 @@ const AURA={
   toggle(){this.chat(!this.chatOpen());},
   paintMsgs(){
     const b=$('auraMsgs');
-    if(!this.msgs.length){b.innerHTML=`<div class="a-msg ai">Namaste! I'm <b>AURA</b> — the brain of Zride. I can:
+    if(!this.msgs.length){b.innerHTML=`<div class="a-msg ai">Namaste! I'm <b>ZARA</b> 💜 — the online GLM brain of Zride. I can:
 • guide you anywhere ("how do I book a ride?")
-• <b>drive the app</b> for you ("open date", "top up 500", "dark mode")
-• look with <b>camera / screen</b> (👁️) and hear you (🎤)
-Add a free Gemini key in ⚙️ to unlock my full brain. No key? I still guide you offline.</div>`;return;}
+• <b>drive the app</b> for you ("open wallet", "book a ride to Thamel", "order momo")
+• look with <b>camera / screen</b> (👁️) and hear + talk to you (🎤 / 🎙️)
+• call you back — tap 📞 for a real voice call.</div>`;return;}
     b.innerHTML=this.msgs.map(m=>`<div class="a-msg ${m.r}">${m.r==='ai'?m.txt:esc(m.txt)}</div>`).join('');
     b.scrollTop=b.scrollHeight;
   },
@@ -293,76 +291,9 @@ Add a free Gemini key in ⚙️ to unlock my full brain. No key? I still guide y
   },
   send(){const inp=$('auraInput');const v=inp.value.trim();if(!v)return;inp.value='';
     this.addMsg('me',v);this.think(v);},
-  think(v){return this.cfg().key?this.askGemini(v):Promise.resolve(this.askLocal(v));},
+  think(v){try{if(typeof ZB!=='undefined'&&ZB.chat)return ZB.chat(v);}catch(e){}return Promise.resolve('');},
 
-  /* ---------- Gemini brain ---------- */
-  sys(){
-    const c=this.cfg();
-    const acts=this.log.slice(-10).map(l=>l.what+':'+l.detail).join(', ');
-    return `You are AURA, the friendly anime AI guide inside "Zride" — a Kathmandu super-app (rides, delivery, food, jobs, dating, chat, social, AI studio, games, tools).
-User: name ${esc(S.name||'friend')}, role ${(S.role||'rider')}, wallet Rs ${(DB.wallet&&DB.wallet.main)||0}.
-Currently on screen: ${this.screen()}. Recent activity: ${acts||'just opened'}.
-Reply in 1-3 short warm sentences, English with a little Nepali flavour (namaste, didi/dai, chha) ok.
-You can control the app by appending command tags: [[{"do":"open","mod":"date"}]] — use EXACTLY this JSON inside [[ ]].
-Commands available: open (mod one of: date,ktmlive,social,aistudio,sagex,discover,arcade,apps,fun,jobs,health,tools,browser,food,connect,citylife,wallet,profile,settings), back, drawer, theme, wallet {amount:number}, fx {mode:snow|fire|lightning|thunder|rain|storm|magic|meteor|explosion|crack|fireworks|aurora|fireflies|stars|petals|bubbles|embers|confetti|off|auto}, close.
-Guide with steps when asked "how". If the user seems stuck, offer the exact command. Never mention being an AI model; you are AURA.`;
-  },
-  async askGemini(v,inlineB64){
-    const c=this.cfg();const av=$('auraAvatar');
-    $('auraSub').textContent='thinking…';av.classList.add('alert');
-    try{
-      const parts=[{text:v}];
-      if(inlineB64)parts.push({inline_data:{mime_type:'image/jpeg',data:inlineB64}});
-      const hist=this.msgs.slice(-9).filter(m=>m.r==='me'||m.r==='ai').map(m=>({role:m.r==='me'?'user':'model',parts:[{text:m.txt.slice(0,700)}]}));
-      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+c.model+':generateContent?key='+encodeURIComponent(c.key),
-        {method:'POST',headers:{'Content-Type':'application/json'},
-         body:JSON.stringify({systemInstruction:{parts:[{text:this.sys()}]},contents:[...hist,{role:'user',parts}]})});
-      const j=await r.json();
-      let txt=j.candidates?.[0]?.content?.parts?.[0]?.text||null;
-      if(!txt){txt=(j.error&&j.error.message)?('⚠️ '+j.error.message):null;}
-      if(!txt)throw 0;
-      this.addMsg('ai',txt.replace(/\[\[.*?\]\]/g,'').trim());
-      this.runTags(txt);
-    }catch(e){this.addMsg('ai',"my Gemini link failed (wrong key? no internet?) — switching to offline guide mode 🙏");
-      this.askLocal(v);}
-    finally{$('auraSub').textContent='your Zride guide — I can see, hear & drive the app';av.classList.remove('alert');}
-  },
-  runTags(txt){const tags=txt.match(/\[\[.*?\]\]/g)||[];
-    for(const t of tags){try{const cmd=JSON.parse(t.slice(2,-2));const did=this.cmd(cmd);if(did)this.addMsg('ai','',did);}catch(e){}}
-    this.paintMsgs();},
-
-  /* ---------- offline brain (no key) ---------- */
-  askLocal(v){
-    const s=v.toLowerCase();
-    const map=[
-      [/open|kholo|khol|go to|jau/,[
-        [/date|girl|boy|lov|match/,{say:'opening Date 💘 — swipe right when you like someone',do:{do:'open',mod:'date'}}],
-        [/live|group|public/,{say:'opening Kathmandu Live 🏔️ — say hi to the city',do:{do:'open',mod:'ktmlive'}}],
-        [/social|reel|feed|instagram|music/,{say:'opening Social 📱',do:{do:'open',mod:'social'}}],
-        [/studio|generate|image|music gen|ai key/,{say:'opening AI Studio 🎨 — bring your own key in the Keys tab',do:{do:'open',mod:'aistudio'}}],
-        [/sagex|website/,{say:'opening the SageX story ✨',do:{do:'open',mod:'sagex'}}],
-        [/discover|showcase|3d/,{say:'opening Discover 🌌 — scroll slowly, the 3D magic needs it',do:{do:'open',mod:'discover'}}],
-        [/game|arcade|play/,{say:'opening the Arcade 🕹️',do:{do:'open',mod:'arcade'}}],
-        [/note|calc|pomodoro|app|tool/,{say:'opening Apps & tools 🧰',do:{do:'open',mod:'apps'}}],
-        [/job|kaam|work/,{say:'opening the jobs board 💼',do:{do:'open',mod:'jobs'}}],
-        [/ride|taxi|book|gadi/,{say:'here is ride booking — set pickup & destination, then Confirm 🚗',do:{do:'open',mod:'ride'}}],
-        [/wallet|paisa|money|top ?up|balance/,{say:'opening your wallet 💰',do:{do:'open',mod:'wallet'}}],
-        [/health|hospital|clinic/,{say:'opening Health 🏥',do:{do:'open',mod:'health'}}],
-        [/fun|game/,{say:'opening Fun hub 🎮',do:{do:'open',mod:'fun'}}]]],
-      [/dark|night|light mode/,{say:'switching theme 🌓',do:{do:'theme'}}],
-      [/wallet/,{say:'opening wallet 💰',do:{do:'open',mod:'wallet'}}],
-      [/how.*(ride|book)/,{say:'To book: 1) set pickup on the map 2) search destination 3) pick ride type 4) Confirm — driver details arrive in seconds. Want me to open it?',do:{do:'open',mod:'ride'}}],
-      [/how.*(wallet|top ?up)/,{say:'Wallet: open drawer → Wallet → Top up → choose eSewa/Khalti/amount. Or say "top up 500" and I’ll type it for you.',do:{do:'open',mod:'wallet'}}],
-      [/stuck|help|problem|help me|what.*do/,{say:`you're on ${this.where(this.screen())}. I can open things for you — try: “open date”, “open arcade”, “dark mode”, or tap any tile on the dashboard.`}],
-      [/who are you|your name|kau ho/,{say:'I’m AURA — Zride’s AI guide 💜 I live in this app, watch nothing beyond it, and my whole job is getting you where you want faster.'}],
-      [/namaste|hello|hi|hey/,{say:'Namaste! 🙏 I can guide you, drive the app, or just chat. Try “open discover” for the pretty 3D scroll!'}],
-    ];
-    for(const[re,next] of map){if(re.test(s)){
-      if(Array.isArray(next)){for(const[re2,act] of next){if(re2.test(s)){return this.localReply(act);}}continue;}
-      return this.localReply(next);}}
-    return this.localReply({say:'I’m in offline guide mode — add a free Gemini key in ⚙️ for full conversation. I CAN still: “open date / arcade / discover / studio / wallet”, “dark mode”, “how do I book a ride” 💜'});
-  },
-  localReply(act){this.addMsg('ai',act.say);if(act.do)this.cmd(act.do,true);},
+  /* ---------- v6.5: the brain is Z-BRAIN (GLM) — see part 73. Nothing offline. ---------- */
 
   /* ---------- command driver (the "hands") ---------- */
   cmd(c,announce){
@@ -433,33 +364,35 @@ Guide with steps when asked "how". If the user seems stuck, offer the exact comm
     const cv=document.createElement('canvas');cv.width=520;cv.height=Math.round(520*v.videoHeight/v.videoWidth);
     cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
     const b64=cv.toDataURL('image/jpeg',0.7).split(',')[1];
-    if(!this.cfg().key){this.addMsg('ai','I can see it! 🔍 add a Gemini key in ⚙️ and I’ll describe anything my eyes see.');return;}
     this.addMsg('me','👀 what do you see here?');
-    this.askGemini('Describe what you see briefly; if it relates to a Zride feature, suggest the command tag.',b64);
+    const sub=$('auraSub');if(sub)sub.textContent='looking…';
+    ZB.vision(b64,'You are ZARA. Describe what you see in 1-2 short texting lines, in the language the user chats with you (default romanized Nepali). If it relates to a Zride feature (ride, food, wallet…), mention it naturally.')
+      .then(t=>{this.addMsg('ai',t||'ma busy bhaye — pheri herum?');})
+      .finally(()=>{if(sub)sub.textContent='your Zride guide — I can see, hear & drive the app';});
   },
 
-  /* ---------- settings (visible) ---------- */
+  /* ---------- settings (visible) — v6.5: GLM built-in, no keys, guide voice included ---------- */
   settings(){
     const c=this.cfg();
+    const on=(typeof ZB!=='undefined'&&ZB.cfg.online);
+    const guideOn=(typeof DB!=='undefined'&&DB.settings.guideVoice!==false);
+    const model=(typeof ZB!=='undefined'&&ZB.lastModel)?ZB.lastModel:'glm-4.5/4.7-flash + 4.6v eyes';
     $('auraSetBody').innerHTML=`
       <div class="asetcard">
-        <h3>🔵 Gemini API key</h3>
-        <p class="tiny muted" style="margin:4px 0 8px">Free tier at aistudio.google.com → “Get API key”. Key stays on this device only. Without a key AURA still guides you offline.</p>
-        <div class="field"><input id="auraKeyIn" type="password" placeholder="paste Gemini API key" value="${esc(c.key||'')}"></div>
-        <div class="row" style="gap:8px;margin-top:8px">
-          <button class="btn yellow grow" id="auraKeySave">save key</button>
-          <select id="auraModelIn" class="field" style="margin:0;max-width:46%">
-            ${['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'].map(m=>`<option ${m===c.model?'selected':''}>${m}</option>`).join('')}
-          </select>
+        <h3>🧠 ZARA brain — GLM (free, built-in)</h3>
+        <p class="tiny muted" style="margin:4px 0 8px">No API key, nothing to configure — ZARA runs on the free GLM models through Zride's own proxy.
+        Status: <b style="color:${on?'var(--green)':'var(--red)'}">${on?'online':'connecting…'}</b> · ${model} · <b>${(typeof ZB!=='undefined')?ZB.count():'160'} tools</b>. She can book rides, order momo, run the app and chat in नेपाली / Nepanglish / English.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+          <button class="btn yellow" style="flex:1;min-width:150px;max-width:100%;min-height:44px" id="zVoiceTest">🔊 hear her voice</button>
+          <button class="btn ghost" style="flex:1;min-width:140px;max-width:100%;min-height:44px" id="zCallBtn">📞 voice call</button>
         </div>
-        <div class="field" style="margin-top:6px"><input id="auraModelCustom" placeholder="or type ANY model name (e.g. gemini-3-flash)" value="${/^gemini-2\.5/.test(c.model||'')?'':esc(c.model||'')}"></div>
       </div>
       <div class="asetcard">
         <h3>🤖 behaviour</h3>
-        <div class="togline"><div><b>Voice</b><p class="tiny muted">AURA speaks answers out loud</p></div><div class="sw ${c.voice?'on':''}" data-tog="voice"></div></div>
-        <div class="togline"><div><b>Always listen (wake mode) 🎧</b><p class="tiny muted">mic stays on — just say “malai ride book gari dey” anytime, AURA hears & does it (offline brain, no API)</p></div><div class="sw ${c.wake?'on':''}" data-tog="wake"></div></div>
+        <div class="togline"><div><b>ZARA voice</b><p class="tiny muted">she speaks her chat replies out loud</p></div><div class="sw ${c.voice?'on':''}" data-tog="voice"></div></div>
+        <div class="togline"><div><b>नेपाली गाइड आवाज (girl guide)</b><p class="tiny muted">a real Nepali girl voice explains every part of the app — full Devanagari script</p></div><div class="sw ${guideOn?'on':''}" data-tog="guide"></div></div>
         <div class="togline"><div><b>Auto-help when stuck</b><p class="tiny muted">appears if you pause too long or errors happen</p></div><div class="sw ${c.autoHelp?'on':''}" data-tog="autoHelp"></div></div>
-        <div class="togline"><div><b>Eyes (camera & screen)</b><p class="tiny muted">ask permission each time; frames stay on device</p></div><div class="sw ${c.vision?'on':''}" data-tog="vision"></div></div>
+        <div class="togline"><div><b>Eyes (camera & screen)</b><p class="tiny muted">ask permission each time; frames go to the free GLM vision model only</p></div><div class="sw ${c.vision?'on':''}" data-tog="vision"></div></div>
       </div>
       <div class="asetcard">
         <h3>✨ ambient effects</h3>
@@ -470,22 +403,23 @@ Guide with steps when asked "how". If the user seems stuck, offer the exact comm
       </div>
       <div class="asetcard">
         <h3>🔒 privacy</h3>
-        <p class="tiny muted">AURA sees: screens you open + your messages, only to help. Camera/screen frames are sent ONLY to your own Gemini key when you press “ask about it”. Everything else stays on this device.</p>
-        <button class="btn ghost sm" id="auraWipe" style="margin-top:8px">forget AURA memory</button>
+        <p class="tiny muted">ZARA sees: screens you open + your messages, only to help. Camera/screen frames are sent ONLY to the free GLM vision model through Zride's proxy. Everything else stays on this device.</p>
+        <button class="btn ghost sm" id="auraWipe" style="margin-top:8px">forget ZARA memory</button>
       </div>`;
     $('auraSetWrap').classList.add('on');
-    $('auraKeySave').onclick=()=>{const k=$('auraKeyIn').value.trim();
-      const cu=($('auraModelCustom').value||'').trim();
-      c.key=k; c.model=cu||$('auraModelIn').value;
-      saveDB();
-      UI.toast(k?('Gemini brain connected 🔵 '+c.model):'key cleared — offline guide mode');
-      if(k){this.addMsg('ai','full brain online! Ask me anything, or say “open discover” to see the 3D showcase.');}};
-    $$('#auraSetBody .sw').forEach(s=>s.onclick=()=>{const k=s.dataset.tog;c[k]=c[k]?0:1;s.classList.toggle('on',!!c[k]);saveDB();SND.tick();
-      if(k==='wake'&&typeof BRAIN!=='undefined')BRAIN.wakeToggle(!!c.wake);});
+    $('zVoiceTest').onclick=()=>{try{ZARA.speak('नमस्ते! म जारा हुँ — मेरो आवाज सुनिरहेका छौ नि? ल, अब कुरा गरौं!');}catch(e){}};
+    $('zCallBtn').onclick=()=>{try{$('auraSetWrap').classList.remove('on');AICALL.start(AICALL.zara,'voice');}catch(e){}};
+    $$('#auraSetBody .sw').forEach(sw=>sw.onclick=()=>{const k=sw.dataset.tog;
+      if(k==='guide'){DB.settings=DB.settings||{};DB.settings.guideVoice=!(DB.settings.guideVoice!==false);saveDB();
+        sw.classList.toggle('on',DB.settings.guideVoice!==false);SND.tick();
+        if(DB.settings.guideVoice!==false){try{ZGUIDE.say('welcome',{force:true});}catch(e){}}
+        else{try{ZGUIDE.stop();}catch(e){}}
+        return;}
+      c[k]=c[k]?0:1;sw.classList.toggle('on',!!c[k]);saveDB();SND.tick();});
     $$('#auraSetBody [data-fx]').forEach(b=>b.onclick=()=>{c.fx=b.dataset.fx;saveDB();
       if(typeof FX!=='undefined')FX.mode(c.fx==='auto'?null:c.fx);
       $$('#auraSetBody [data-fx]').forEach(x=>x.className='btn sm '+(x.dataset.fx===c.fx?'yellow':'ghost'));});
-    $('auraWipe').onclick=()=>{this.msgs=[];this.log=[];DB.auraMsgs=[];saveDB();this.paintMsgs();UI.toast('AURA memory cleared 🧽');};
+    $('auraWipe').onclick=()=>{this.msgs=[];this.log=[];DB.auraMsgs=[];saveDB();this.paintMsgs();UI.toast('ZARA memory cleared 🧽');};
   }
 };
 </script>

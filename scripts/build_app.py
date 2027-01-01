@@ -48,7 +48,9 @@ order = ['p01_head.html','p01b_css.html','p02_body1.html','p03_body2.html','p03b
         # v6.4.0 — Zride Cupid + Live
         'p77_cupid.html','p78_zlive.html',
         # v6.4.0 — ZARA AWAAZ (voice + toolbox 2)
-        'p79_awaaz.html']
+        # v6.5.0 — ZGUIDE (Nepali girl guide + realtime camera tools)
+        'p79_awaaz.html',
+        'p80_zguide.html']
 
 def vendor(name):
     return (V/name).read_text()
