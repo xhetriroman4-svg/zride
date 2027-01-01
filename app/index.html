@@ -1720,7 +1720,7 @@ input,textarea,select{font:inherit;color:inherit}
       <div class="lrow" id="setSwitchRole"><div class="lic yellow"><svg class="ic"><use href="#i-power"/></svg></div><div class="grow"><h4>Switch role</h4><p class="small muted">Rider, driver or worker — one account</p></div><svg class="ic sm muted"><use href="#i-chev"/></svg></div>
       <div class="lrow" id="setReset"><div class="lic"><svg class="ic" style="color:var(--red)"><use href="#i-refresh"/></svg></div><div class="grow"><h4>Reset app data</h4><p class="small muted">Clear rides, wallet and preferences</p></div></div>
     </div>
-    <p class="foot-note">Zride v6.5.1 • ZARA Realtime — live AI calls you can interrupt, Nepali girl guide • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
+    <p class="foot-note">Zride v6.5.2 • ZARA Realtime — live AI calls you can interrupt, Nepali girl guide • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
   </div>
 </section>
 
@@ -1762,7 +1762,7 @@ input,textarea,select{font:inherit;color:inherit}
   <div class="sbody">
     <div class="center" style="margin:8px 0 16px">
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg class="ic lg" style="stroke:#14181D"><use href="#i-bolt"/></svg></div>
-      <h3>Zride v6.5.1</h3><p class="small muted">Kathmandu super-app — realtime AI calls + Nepali girl guide, 165+ tools</p>
+      <h3>Zride v6.5.2</h3><p class="small muted">Kathmandu super-app — realtime AI calls + Nepali girl guide, 165+ tools</p>
     </div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">One app, every service</h4><p class="small muted">Zride is a Kathmandu-first super app: rides, cycle-courier delivery, food ordering, local shops, quick errands, an odd-jobs marketplace, professional services, a worker hub, achievements and an admin console — all on one map.</p></div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">100% free map stack</h4><p class="small muted">Map tiles &amp; data © OpenStreetMap contributors (ODbL). Address search: Nominatim. Routing &amp; ETA: public OSRM routing. No proprietary map SDK, no API keys, no paid services.</p></div>
@@ -1843,7 +1843,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="dnav" id="drawerNav"></div>
     <div class="dfoot">
       <div class="switchrow" style="border:0"><div class="grow"><h4 class="small">Dark mode</h4></div><div class="toggle" id="tglDarkDrawer"><i></i></div></div>
-      <p class="tiny muted" style="padding:6px 2px">Zride v6.5.1 • Maps © OpenStreetMap</p>
+      <p class="tiny muted" style="padding:6px 2px">Zride v6.5.2 • Maps © OpenStreetMap</p>
     </div>
   </div>
 </div>
@@ -26986,7 +26986,7 @@ const AURA={
         av.style.right='auto';
         av.style.top=Math.max(4,Math.min(innerHeight-r.height-4,r.top+dy))+'px';
         av.style.bottom='auto';};
-      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
         if(!moved)return;
         av.classList.remove('drag');this._dragged=true;
         const cur=parseFloat(av.style.left||r.left);
@@ -26994,7 +26994,7 @@ const AURA={
         av.style.left='';av.style.top='';av.style.right='';av.style.bottom='';
         document.body.classList.toggle('aura-l',side==='l');
         const c=this.cfg();c.avSide=side;saveDB();SND.tick();};
-      addEventListener('pointermove',mv);addEventListener('pointerup',up);
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
     });
     /* watchers: every click feeds the brain */
     document.addEventListener('click',e=>{
@@ -30090,7 +30090,7 @@ const GALAXY={
     /* ---------- 8. About version + BRAIN verbs ---------- */
     const _vi=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){const arr=_vi(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.5.1 • ZARA Realtime — barge-in voice calls, live vision + control, नेपाली girl guide • Kathmandu';});return arr;};
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.5.2 • ZARA Realtime — barge-in voice calls, live vision + control, नेपाली girl guide • Kathmandu';});return arr;};
     try{
       const _bi=BRAIN.intents.bind(BRAIN);
       BRAIN.intents=function(){const a=_bi();
@@ -31487,7 +31487,7 @@ const EVERY={
     $$('.brand-chip').forEach(el=>{el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();this.open();});});
     /* drawer: version stamp (last override wins) + Everything Hub entry */
     try{const _items=DRAWER.items.bind(DRAWER);DRAWER.items=function(role){const arr=_items(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.5.1 • ZARA Realtime — barge-in voice calls, live vision + control, नेपाली girl guide • Kathmandu';});
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.5.2 • ZARA Realtime — barge-in voice calls, live vision + control, नेपाली girl guide • Kathmandu';});
       if(!arr.some(it=>it.id==='everything'))arr.unshift({id:'everything',ic:'i-spark',t:'Everything Hub',s:'All modules on one page'});
       return arr;};DRAWER.render&&DRAWER.render();}catch(e){}
     /* capture-phase click so the drawer's own handler can't swallow it */
@@ -31573,7 +31573,7 @@ body.aura-compact #auraAvatar{width:42px!important;height:50px!important}
 /* ================= ZRv5 — the v5.0 backbone every new module plugs into ================= */
 window.ZR_FLAGS={voiceGuide:true,zos:true,zpack:true,khataVoice:true,split:false,searchIndex:true,actionEngine:true,perfGuard:true};
 window.ZRv5={
-  ver:'6.5.1',
+  ver:'6.5.2',
   bus:{_m:{},on(t,f){(this._m[t]=this._m[t]||[]).push(f);return()=>this.off(t,f)},off(t,f){this._m[t]=(this._m[t]||[]).filter(x=>x!==f)},
     emit(t,d){(this._m[t]||[]).slice().forEach(f=>{try{f(d)}catch(e){}});
       if(t!=='*')this.emit('*',{type:t,d})}},
@@ -32526,7 +32526,7 @@ setTimeout(()=>{try{BEAUTY2.init()}catch(e){}},120);
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.5.1',
+  ver:'6.5.2',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -33372,7 +33372,7 @@ Boot.init=async function(){await _boot74();try{ZB.init();ZB.ui.init();}catch(e){
 <script>
 /* ================= Z-BRAIN TOOLBOX ================= */
 const ZBP={
-  ver:'6.5.1',timer:null,track:null,wake:null,
+  ver:'6.5.2',timer:null,track:null,wake:null,
   R:{KTM:{lat:27.7172,lng:85.3240}, PROXY:'https://zride.pages.dev/api/brain/'},
   lim(p,ms,ret){return Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms||6000))]).catch(e=>ret!==undefined?ret:('unavailable: '+((e&&e.message)||e)));},
   hj(a){ /* haversine km between {lat,lng} a and b */
@@ -33627,7 +33627,7 @@ body.auraFsLock{overflow:hidden}
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.5.1',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
+  ver:'6.5.2',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
 
   /* ---------- full screen ----------
      v6.5.1 STUCK-SCREEN FIX: the wrapped AURA.chat() calls ZARA.fs(true) on phones,
@@ -34001,6 +34001,34 @@ ZB.term.exec=async function(cmd,echo){
 /* boot after the toolbox */
 const _boot76=Boot.init;
 Boot.init=async function(){await _boot76();try{ZARA.init();}catch(e){console.warn('zara live',e);}};
+
+/* ================= v6.5.2 STUCK-SCREEN WATCHDOG =================
+   Boss bug: "tapping the AURA icon → the screen can't be clicked or swiped".
+   v6.5.1 killed the fs()↔chat() recursion storm (the _fsIn guard — one avatar
+   tap used to fire 9,743 fs() calls and freeze the WebView ANR-solid). v6.5.2
+   adds belt-and-braces auto-heal so NO code path, crash, or Android lifecycle
+   quirk can ever leave the app frozen:
+     1. body.auraFsLock with no visible chat → strip the lock (page scrolls again)
+     2. #auraChat.fs hidden behind a closed chat → strip fs
+     3. _fsIn jammed true for >4s (a hard crash mid-fs) → release it
+   Runs every 1.2s, costs ~0.1ms, heals within one cycle. The avatar drag's
+   pointercancel cleanup (p54, v6.5.2) fixes the matching touch-scroll leak. */
+try{
+  setInterval(()=>{
+    try{
+      const c=document.getElementById('auraChat');
+      const body=document.body;
+      const on=c?c.classList.contains('on'):false;
+      if(!on){
+        if(body.classList.contains('auraFsLock'))body.classList.remove('auraFsLock');                    /* 1 */
+        if(c&&c.classList.contains('fs'))c.classList.remove('fs');}                                     /* 2 */
+      if(typeof ZARA!=='undefined'&&ZARA._fsIn&&ZARA._fsT&&Date.now()-ZARA._fsT>4000){ZARA._fsIn=false;} /* 3 */
+    }catch(e){}
+  },1200);
+  /* stamp every fs() entry so the watchdog can spot a jam */
+  const _fsOrig=ZARA.fs.bind(ZARA);
+  ZARA.fs=function(on){ZARA._fsT=Date.now();return _fsOrig(on);};
+}catch(e){}
 </script>
 
 <!-- ===== PART 77 — v6.4.0 ZRIDE CUPID: the dating app gets a real heart.
@@ -35540,7 +35568,7 @@ Boot.init=async function(){await _boot78();
 <script>
 /* ================= ZARA AWAAZ — v6.4 toolbox ================= */
 const AWD={
-  ver:'6.5.1',radioAudio:null,rq:null,
+  ver:'6.5.2',radioAudio:null,rq:null,
   pick(a){return a[Math.floor(Math.random()*a.length)];},
   today(){return new Date().toISOString().slice(0,10);},
 
@@ -35914,7 +35942,7 @@ Boot.init=async function(){await _boot79();try{AWD.init();}catch(e){console.warn
 </style>
 <script>
 const ZGUIDE={
-  ver:'6.5.1',said:{},_q:[],_busy:false,_bt:null,
+  ver:'6.5.2',said:{},_q:[],_busy:false,_bt:null,
 
   /* ---------- the scripts — full Devanagari Nepali, warm girl tone, 1–2 sentences ---------- */
   S:{

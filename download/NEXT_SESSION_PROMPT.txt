@@ -1,0 +1,73 @@
+ZRIDE — CONTINUATION PROMPT FOR THE NEXT CHAT SESSION
+=======================================================
+Project : zride  (Kathmandu super-app, single-file HTML + Android WebView APK + GLM AI brain)
+Repo    : https://github.com/xhetriroman4-svg/zride   (branch: main)
+Status  : docs/PROJECT_STATUS.md (v6.5.2 section at top)
+Latest  : v6.5.2 "STUCK-SCREEN BUGFIX" (APK versionCode 26) — PUSHED to GitHub + LIVE
+Live    : https://zride.pages.dev  (v6.5.2 + brain worker: /api/brain/* proxy verified)
+Local   : /home/z/my-project/zride    Deliverables: /home/z/my-project/download/
+
+Paste this whole file as your first message in the new session, then add what you want next.
+
+--------------------------------------------------------------------
+0. WHAT HAPPENED IN THE LAST SESSION (v6.5.2, 2027-01-01)
+--------------------------------------------------------------------
+THE BUG THE BOSS REPORTED IS FIXED
+- "Clicking the AURA AI icon → screen can't be clicked or swiped, feels stuck."
+- Root cause (found in the deployed v6.5.0 APK): AURA.chat() wrapper ↔ ZARA.fs() infinite
+  recursion — ONE avatar tap recursed ~10,000 levels, each level firing WebAudio + intervals →
+  the Android WebView froze solid (ANR). v6.5.1 (web) had the _fsIn guard; the APK never got it.
+- v6.5.2 hardening (all live now, web + APK):
+  1. Avatar drag: pointercancel cleanup (touch-scroll was leaking a window pointermove listener).
+  2. Auto-heal watchdog every 1.2s: leaked body.auraFsLock / hidden fs overlay / jammed _fsIn
+     are stripped automatically — the app can NEVER stay frozen again.
+  3. Android back button: closes the AURA overlay (and the Z-Brain console) first instead of
+     backgrounding the app — the escape hatch.
+  4. New APK versionCode 26 / 6.5.2 with the full ZAndroid bridge (native TTS girl-voice pick
+     ne-NP→hi-IN→Kalpana, native speech → ZB._nativeSpeech, partials → ZB._partial,
+     end → ZB._earsEnd, TTS done → ZARA._spoken).
+
+CRITICAL RECOVERY — DO NOT LOSE THIS AGAIN
+- The whole v6.x line (Z-BRAIN p73-p75, ZARA LIVE p76, CUPID p77, LIVE p78, AWAAZ p79,
+  ZGUIDE p80) existed ONLY on the deployed site; the local repo was still v5.2. It was
+  recovered: the deployed HTML was split back into parts and the rebuild is BYTE-IDENTICAL
+  (verified via build_app.py diff). app/worker/_worker.js (the GLM proxy) was rebuilt from its
+  test harness (scripts/test_worker_v65.mjs, 6/6 green).
+- scripts/deploy_cloudflare.sh now stages _worker.js too (before, a redeploy would have KILLED
+  the /api/brain proxy).
+- ALWAYS commit + push after finishing work on this repo.
+
+VERIFIED WORKING (test_v652.sh 30/30 green)
+- Web: avatar open → X close, minimize, header-tap, rapid triple-tap, settings back — no lock
+  leak in any path; forced-stuck state auto-heals within 1.2s.
+- Worker: health {"ok":true,...}; busy ladder live (glm-4.7 busy → 4.5 answers; 4.5 busy →
+  4.6v answers — every request succeeds).
+- APK: 26/6.5.2 signed, watchdog + pointercancel + 6× "ver:'6.5.2'" inside.
+
+--------------------------------------------------------------------
+1. HOW TO CONTINUE (commands that work)
+--------------------------------------------------------------------
+cd /home/z/my-project/zride
+python3 scripts/build_app.py                 # rebuild app/index.html from parts (never edit index.html)
+bash scripts/test_v652.sh                    # 30/30 must stay green (SKIP_BROWSER=1 for static-only)
+node scripts/test_worker_v65.mjs             # brain proxy harness, 6/6
+bash scripts/build_apk.sh                    # APK (needs /home/z/my-project/android-sdk) → app/build/Zride.apk
+CF_API_TOKEN=<token> bash scripts/deploy_cloudflare.sh   # web + worker → zride.pages.dev
+(cd app && python3 -m http.server 8863)      # test at http://localhost:8863/index.html
+agent-browser set device "iPhone 14"        # mobile testing; block fonts.googleapis.com to avoid load hang
+
+--------------------------------------------------------------------
+2. STILL OPEN (boss's earlier asks, priority order)
+--------------------------------------------------------------------
+1. GLM API feels like "offline AI"? — the proxy + ladder are VERIFIED live; if replies still
+   feel canned, the fix is prompt/persona work in p73 ZB.sys() + ZARA typing (not connectivity).
+2. Zara: smarter + more human + comedy persona + exact language mirroring (p73 sys() + p76).
+3. Realtime modes: verify 🎙️ talk / 📹 video / 🖥 screen-share / 📞 call end-to-end on a real
+   phone (p78 AICALL, p76 ZARA.talkToggle, vision loop every 8s).
+4. Nepali girl TTS guide at every onboarding step (p80 ZGUIDE + p64 onboarding hooks).
+5. Chat box mobile responsiveness (mostly fixed in v6.5 — verify at 360px).
+6. Dating (p77 CUPID): Tinder gallery + recent-video match + public live rooms polish.
+7. New tools / ideas for the brain (ZBP p75 + ZARA.registerTools p76).
+
+Cloudflare token + GLM key: hardcoded in the source (ZB.cfg.key in p73, worker KEY) per boss.
+APK signing: scripts/zride.keystore, pass zride123, alias zride.

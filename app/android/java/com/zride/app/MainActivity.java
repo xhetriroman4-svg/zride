@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void ttsStop() { if (tts != null) { try { tts.stop(); } catch (Exception e) {} } }
         @JavascriptInterface
-        public String version() { return "6.5.1"; }
+        public String version() { return "6.5.2"; }
     }
 
     private void js(final String code) {
@@ -216,7 +216,25 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Keep the app alive (state preserved); the in-app UI handles navigation.
+        /* v6.5.2 escape hatch for the stuck-screen class of bugs: if the AURA AI
+           chat overlay (or the Z-Brain console) is open, BACK closes it instead of
+           backgrounding the app — the user can never feel trapped. Anything else:
+           keep the app alive (state preserved); the in-app UI handles navigation. */
+        if (webView != null) {
+            webView.evaluateJavascript(
+                "(function(){try{" +
+                "var c=document.getElementById('auraChat');" +
+                "if(c&&c.classList.contains('on')){if(typeof ZARA!=='undefined'){ZARA.close();}else{c.classList.remove('on','fs','min');if(document.body)document.body.classList.remove('auraFsLock');}return 'closed';}" +
+                "var b=document.querySelector('#scr-brain.show');" +
+                "if(b){try{UI.show('scr-search');}catch(e){}return 'closed';}" +
+                "}catch(e){}return 'none'})()",
+                new android.webkit.ValueCallback<String>() {
+                    @Override public void onReceiveValue(String v) {
+                        if (v == null || !v.contains("closed")) moveTaskToBack(true);
+                    }
+                });
+            return;
+        }
         moveTaskToBack(true);
     }
 

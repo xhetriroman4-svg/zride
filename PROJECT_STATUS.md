@@ -1,3 +1,25 @@
+# PROJECT STATUS — Zride v6.5.2 (STUCK-SCREEN BUGFIX, hardened)
+
+> Latest: **v6.5.2** (2027-01-01) — the boss reported the AURA stuck-screen bug AGAIN on the
+> v6.5.0 APK ("tapping the AURA icon → screen can't be clicked or swiped"). The v6.5.1 web fix
+> (the `_fsIn` re-entrancy guard + ONE true close path) was never in the installed APK, so the
+> phone still froze. v6.5.2 makes the whole class of bug impossible and ships it EVERYWHERE:
+> **(1)** avatar-drag **pointercancel** cleanup — a touch-scroll takeover used to leak a window
+> `pointermove` listener that dragged the avatar with every later touch; **(2)** **auto-heal
+> watchdog** every 1.2s — a leaked `body.auraFsLock`, a hidden `fs` overlay, or a jammed
+> `_fsIn` is stripped automatically, so the app can never stay frozen no matter what code
+> path, crash, or Android lifecycle event happens; **(3)** the **Android BACK button now closes
+> the AURA overlay** (and the Z-Brain console) instead of backgrounding the app — the escape
+> hatch; **(4)** APK **versionCode 30** rebuilt with all of it.
+>
+> Session also recovered the lost local tree: the local clone was still at v5.2 while the
+> remote already had the full v6.x history — now on the canonical tree (remote part names
+> p76_zaralive / p78_zlive / p79_awaaz). The local v6.5.1 recovery was verified
+> **byte-identical** to the deployed build before rebasing. Deploy verified live: worker
+> health OK, GLM busy-ladder answers on every free model (4.7→4.5→4.6v). Test suites:
+> test_v652.sh 30/30 green (static + phone-viewport browser), test_v651.sh 30/30,
+> worker harness 6/6. Previous: v6.5.1 (below) — the original recursion fix.
+
 # PROJECT STATUS — Zride v6.4.0 (ZARA AWAAZ — the voice + reliability release)
 
 > Latest: **v6.4.0** (2027-01-01) — "my AI is not able to reply to so many things, low

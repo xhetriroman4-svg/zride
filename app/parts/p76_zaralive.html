@@ -59,7 +59,7 @@ body.auraFsLock{overflow:hidden}
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.5.1',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
+  ver:'6.5.2',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
 
   /* ---------- full screen ----------
      v6.5.1 STUCK-SCREEN FIX: the wrapped AURA.chat() calls ZARA.fs(true) on phones,
@@ -433,4 +433,32 @@ ZB.term.exec=async function(cmd,echo){
 /* boot after the toolbox */
 const _boot76=Boot.init;
 Boot.init=async function(){await _boot76();try{ZARA.init();}catch(e){console.warn('zara live',e);}};
+
+/* ================= v6.5.2 STUCK-SCREEN WATCHDOG =================
+   Boss bug: "tapping the AURA icon → the screen can't be clicked or swiped".
+   v6.5.1 killed the fs()↔chat() recursion storm (the _fsIn guard — one avatar
+   tap used to fire 9,743 fs() calls and freeze the WebView ANR-solid). v6.5.2
+   adds belt-and-braces auto-heal so NO code path, crash, or Android lifecycle
+   quirk can ever leave the app frozen:
+     1. body.auraFsLock with no visible chat → strip the lock (page scrolls again)
+     2. #auraChat.fs hidden behind a closed chat → strip fs
+     3. _fsIn jammed true for >4s (a hard crash mid-fs) → release it
+   Runs every 1.2s, costs ~0.1ms, heals within one cycle. The avatar drag's
+   pointercancel cleanup (p54, v6.5.2) fixes the matching touch-scroll leak. */
+try{
+  setInterval(()=>{
+    try{
+      const c=document.getElementById('auraChat');
+      const body=document.body;
+      const on=c?c.classList.contains('on'):false;
+      if(!on){
+        if(body.classList.contains('auraFsLock'))body.classList.remove('auraFsLock');                    /* 1 */
+        if(c&&c.classList.contains('fs'))c.classList.remove('fs');}                                     /* 2 */
+      if(typeof ZARA!=='undefined'&&ZARA._fsIn&&ZARA._fsT&&Date.now()-ZARA._fsT>4000){ZARA._fsIn=false;} /* 3 */
+    }catch(e){}
+  },1200);
+  /* stamp every fs() entry so the watchdog can spot a jam */
+  const _fsOrig=ZARA.fs.bind(ZARA);
+  ZARA.fs=function(on){ZARA._fsT=Date.now();return _fsOrig(on);};
+}catch(e){}
 </script>

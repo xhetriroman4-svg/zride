@@ -201,7 +201,7 @@ const AURA={
         av.style.right='auto';
         av.style.top=Math.max(4,Math.min(innerHeight-r.height-4,r.top+dy))+'px';
         av.style.bottom='auto';};
-      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
         if(!moved)return;
         av.classList.remove('drag');this._dragged=true;
         const cur=parseFloat(av.style.left||r.left);
@@ -209,7 +209,7 @@ const AURA={
         av.style.left='';av.style.top='';av.style.right='';av.style.bottom='';
         document.body.classList.toggle('aura-l',side==='l');
         const c=this.cfg();c.avSide=side;saveDB();SND.tick();};
-      addEventListener('pointermove',mv);addEventListener('pointerup',up);
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
     });
     /* watchers: every click feeds the brain */
     document.addEventListener('click',e=>{
