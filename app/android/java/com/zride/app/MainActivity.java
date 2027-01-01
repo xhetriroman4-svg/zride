@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void ttsStop() { if (tts != null) { try { tts.stop(); } catch (Exception e) {} } }
         @JavascriptInterface
-        public String version() { return "6.5.0"; }
+        public String version() { return "6.5.1"; }
     }
 
     private void js(final String code) {

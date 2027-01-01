@@ -21,8 +21,8 @@ ck "build manifest"            "test -s app/build-manifest.json && rg -q 'sha256
 ck "no duplicate ids"          "python3 scripts/check_dup_ids.py"
 ck "JS syntax (all blocks)"     "python3 scripts/check_js.py | grep -q 'SYNTAX OK'"
 ck "p80 in build order"         "rg -q \"'p80_zguide.html'\" scripts/build_app.py"
-ck "version 6.5.0 stamps"      "rg -q 'Zride v6.5.0' $P/p03_body2.html && rg -q \"ver:'6.5.0'\" $P/p73_zbrain.html && rg -q \"ver:'6.5.0'\" $P/p76_zaralive.html && rg -q \"ver:'6.5.0'\" $P/p70_zr5.html"
-ck "manifest versionCode 28 / 6.5.0" "rg -q 'android:versionCode=\"28\"' app/android/AndroidManifest.xml && rg -q 'android:versionName=\"6.5.0\"' app/android/AndroidManifest.xml"
+ck "version 6.5.1 stamps"      "rg -q 'Zride v6.5.1' $P/p03_body2.html && rg -q \"ver:'6.5.1'\" $P/p73_zbrain.html && rg -q \"ver:'6.5.1'\" $P/p76_zaralive.html && rg -q \"ver:'6.5.1'\" $P/p70_zr5.html"
+ck "manifest versionCode 29 / 6.5.1" "rg -q 'android:versionCode=\"29\"' app/android/AndroidManifest.xml && rg -q 'android:versionName=\"6.5.1\"' app/android/AndroidManifest.xml"
 
 echo "[2] GLM API — online only, server-side failover"
 ck "worker failover ladder (zai→bm→zai→bm)" "rg -q \"plan = \['zai', 'bm', 'zai', 'bm'\]\" $W"
@@ -74,13 +74,13 @@ ck "talk-mode tap interrupt"   "rg -q 'yes\? bolnus' $P/p76_zaralive.html"
 ck "vision cadence 5s"         "rg -qF 'visionTick(false),5000' $P/p78_zlive.html"
 ck "earsEnd re-arm bridge"     "rg -q 'ZB._earsEnd=function' $P/p78_zlive.html"
 ck "MainActivity invisible SpeechRecognizer" "rg -q 'SpeechRecognizer.createSpeechRecognizer' $A && rg -q 'onPartialResults' $A && rg -q 'ZB._partial' $A && rg -q 'ZB._earsEnd' $A"
-ck "MainActivity speechStop + 6.5.0" "rg -q 'speechStop' $A && rg -q '\"6.5.0\"' $A"
+ck "MainActivity speechStop + 6.5.1" "rg -q 'speechStop' $A && rg -q '\"6.5.1\"' $A"
 ck "MainActivity female voice pick + English locale" "rg -q 'setVoice\(best\)' $A && rg -q 'Locale.US' $A"
 
 echo "[6] CHAT UI — fullscreen + responsive"
 ck "fullscreen !important hardening" "rg -qF 'position:fixed!important' $P/p76_zaralive.html && rg -qF 'height:100dvh!important' $P/p76_zaralive.html"
 ck "body scroll lock"          "rg -q 'auraFsLock' $P/p76_zaralive.html"
-ck "phone chat-open paths go fullscreen" "rg -qF \"if(on&&window.innerWidth<768)\" $P/p76_zaralive.html"
+ck "phone chat-open paths go fullscreen" "rg -qF 'if(on){if(window.innerWidth<768){' $P/p76_zaralive.html"
 
 echo "[7] browser suite (local build, live GLM via deployed proxy)"
 (cd app && python3 -m http.server $PORT >/dev/null 2>&1) &
@@ -145,7 +145,7 @@ if [ "${LIVE:-0}" = "1" ]; then
   [ "$nok" -ge 2 ] && ok "live chat 2/3 green ($nok/3)" || bad "live chat ($nok/3)"
   L=$(curl -sS --max-time 25 https://zride.pages.dev/ 2>/dev/null || echo '')
   echo "$L" | grep -q 'ZGUIDE' && ok "live HTML ships ZGUIDE" || bad "live ZGUIDE"
-  echo "$L" | grep -q '6.5.0' && ok "live HTML is v6.5.0" || bad "live version"
+  echo "$L" | grep -q '6.5.1' && ok "live HTML is v6.5.1" || bad "live version"
 else
   echo "  (LIVE=1 not set — skipping live checks)"
 fi
