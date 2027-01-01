@@ -3,7 +3,7 @@ ZRIDE — CONTINUATION PROMPT FOR THE NEXT CHAT SESSION
 Project : zride  (Kathmandu super-app, single-file HTML + Android WebView APK + GLM AI brain)
 Repo    : https://github.com/xhetriroman4-svg/zride   (branch: main)
 Status  : docs/PROJECT_STATUS.md (v6.5.2 section at top)
-Latest  : v6.5.2 "STUCK-SCREEN BUGFIX" (APK versionCode 26) — PUSHED to GitHub + LIVE
+Latest  : v6.5.2 "STUCK-SCREEN BUGFIX" (APK versionCode 30, commit e5cac27) — PUSHED + LIVE
 Live    : https://zride.pages.dev  (v6.5.2 + brain worker: /api/brain/* proxy verified)
 Local   : /home/z/my-project/zride    Deliverables: /home/z/my-project/download/
 
@@ -23,7 +23,7 @@ THE BUG THE BOSS REPORTED IS FIXED
      are stripped automatically — the app can NEVER stay frozen again.
   3. Android back button: closes the AURA overlay (and the Z-Brain console) first instead of
      backgrounding the app — the escape hatch.
-  4. New APK versionCode 26 / 6.5.2 with the full ZAndroid bridge (native TTS girl-voice pick
+  4. New APK versionCode 30 / 6.5.2 (the canonical v6.5.1 bridge + back-button) (native TTS girl-voice pick
      ne-NP→hi-IN→Kalpana, native speech → ZB._nativeSpeech, partials → ZB._partial,
      end → ZB._earsEnd, TTS done → ZARA._spoken).
 
@@ -71,3 +71,10 @@ agent-browser set device "iPhone 14"        # mobile testing; block fonts.google
 
 Cloudflare token + GLM key: hardcoded in the source (ZB.cfg.key in p73, worker KEY) per boss.
 APK signing: scripts/zride.keystore, pass zride123, alias zride.
+
+IMPORTANT DISCOVERY (2027-01-01): the local clone was 14 commits behind origin/main — the
+full v6.x history (v6.0.0 → v6.5.1) lived ONLY on the remote + the live deployment. Local
+tree has been resynced onto the canonical history (canonical part names: p76_zaralive,
+p78_zlive, p79_awaaz — NOT the names the recovery script produced). ALWAYS "git fetch" and
+check "git log origin/main" FIRST in a new session. The deployed site was re-verified live
+after the resync (watchdog in HTML, worker health OK, GLM answers on the busy ladder).
