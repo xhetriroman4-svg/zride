@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
             }});
         }
         @JavascriptInterface
-        public String version() { return "6.6.0"; }
+        public String version() { return "6.7.0"; }
     }
 
     private void js(final String code) {

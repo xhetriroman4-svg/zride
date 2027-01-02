@@ -59,7 +59,7 @@ body.auraFsLock{overflow:hidden}
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.6.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,_screenBusy:false,
+  ver:'6.7.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,_screenBusy:false,
 
   /* ---------- full screen ----------
      v6.5.1 STUCK-SCREEN FIX: the wrapped AURA.chat() calls ZARA.fs(true) on phones,
@@ -146,7 +146,9 @@ const ZARA={
       st.getVideoTracks()[0].addEventListener('ended',()=>this._stopVision());
       this._setLiveBtns();
       this.comment(true);
-      clearInterval(this.liveIv);this.liveIv=setInterval(()=>this.comment(false),8000);
+      /* v6.7: 12s ticks (was 8s) + the hash in comment() skips unchanged frames —
+         the free-key per-minute cap survives live vision + chat at the same time */
+      clearInterval(this.liveIv);this.liveIv=setInterval(()=>this.comment(false),12000);
       return mode+' LIVE — ZARA is watching and will talk about it';
     }catch(e){this._stopVision();return 'could not start '+mode+': '+(e.message||e);}},
   _stopVision(){clearInterval(this.liveIv);this.liveIv=null;clearInterval(this._apkIv);this._apkIv=null;const E=ZB.eyes;
@@ -165,8 +167,8 @@ const ZARA={
     try{if(typeof AICALL!=='undefined'&&AICALL.on&&AICALL.mode==='screen'){AICALL._screenLastPing=Date.now();AICALL._screenFrame(b64);return;}}catch(e){}
     if(!E.stream||!E.stream.apkScreen||this._screenBusy)return;
     this._screenBusy=true;
-    try{const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking at the shared phone screen. In 1–2 short texting lines (match the user\'s language: romanized Nepali by default): react to what you see — app, content, anything odd. If basically nothing changed, reply only: SAME');
-      if(d&&d!=='SAME'&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
+    try{const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking at the shared phone screen. In 1–2 short texting lines (match the user\'s language: romanized Nepali by default): react to what you see — app, content, anything odd. If basically nothing changed, reply ONLY the single word SAME — nothing else, no punctuation');
+      if(d&&!this._isSame(d)&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
         this.lastSeen=d;E.lastSeen={t:Date.now(),desc:d};
         this.addMsgTyped('ai',d);try{ZARA.speak(d);}catch(e){}}
     }catch(e){}
@@ -178,14 +180,22 @@ const ZARA={
   _screenFail(){this._stopVision();
     try{UI.toast('🖥️ screen share declined','err');}catch(e){}
     try{AURA.addMsg('ai','hmm screen share start bhayena ni — permission deny bhayo ki herum pheri?');}catch(e){}},
+  /* v6.7: the vision "SAME" no-change word leaked through in a dozen shapes ("Same!",
+     "same, but wait…") and got spoken as a comment. Normalize hard: strip everything but
+     letters and compare — if it starts with SAME, nothing changed. */
+  _isSame(d){try{return /^[same]+$/i.test(String(d||'').replace(/[^a-zA-Z]/g,''));}catch(e){return false;}},
   async comment(first){
     const E=ZB.eyes,v=document.querySelector('#auraVizVid');if(!E.stream||!v||!v.videoWidth)return;
     try{
       const cv=document.createElement('canvas');const w=512;cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
       cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+      /* v6.7: unchanged frame → ZERO API calls (same hash trick as the call engine) */
+      try{const t=document.createElement('canvas');t.width=24;t.height=14;const x=t.getContext('2d');x.drawImage(cv,0,0,24,14);
+        const d8=x.getImageData(0,0,24,14).data;let h=0;for(let i=0;i<d8.length;i+=4)h=(h*31+(d8[i]+d8[i+1]+d8[i+2]))|0;
+        if(!first&&h&&h===this._lastFh)return;this._lastFh=h;}catch(e){}
       const b64=cv.toDataURL('image/jpeg',0.6).split(',')[1];
-      const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking through the '+(this._visMode==='camera'?'phone camera':'shared screen')+'. In 1–2 short texting lines (match the language the user uses: romanized Nepali by default, Devanagari if they use Devanagari, English if English): '+(first?'say hi and describe what you see with one funny observation.':'if something changed, react with one witty comment; if nothing changed, reply only: SAME'));
-      if(d&&d!=='SAME'&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
+      const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking through the '+(this._visMode==='camera'?'phone camera':'shared screen')+'. In 1–2 short texting lines (match the language the user uses: romanized Nepali by default, Devanagari if they use Devanagari, English if English): '+(first?'say hi and describe what you see with one funny observation.':'if something changed, react with one witty comment; if nothing changed, reply ONLY the single word SAME — nothing else, no punctuation'));
+      if(d&&!this._isSame(d)&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
         this.lastSeen=d;E.lastSeen={t:Date.now(),desc:d};
         this.addMsgTyped('ai',d);try{ZARA.speak(d);}catch(e){}}
     }catch(e){}},
@@ -396,16 +406,18 @@ const ZARA={
        In talk mode the voice end triggers the next hear → the conversation keeps flowing hands-free. */
     ZB.say=(t,dev)=>{
       try{
-        const parts=String(t||'').split(/\n{2,}/).map(x=>x.replace(/\n/g,' ').trim()).filter(Boolean).slice(0,3);
+        /* v6.7 ADAPTIVE BUBBLES: casual = up to 3 short bubbles; long-form merges into
+           up to 10 ~800-char bubbles via ZB._bubbles — nothing she wrote is dropped. */
+        const parts=ZB._bubbles(t);
         if(!parts.length)return;
-        const typeDur=b=>Math.min(3400,500+b.length*10);   /* approx addMsgTyped speed + read pause */
+        const typeDur=b=>Math.min(3400,400+b.length*(b.length>420?4:10));   /* long content types faster — the story should arrive, not crawl */
         parts.forEach((b,i)=>{
-          const delay=i===0?0:parts.slice(0,i).reduce((s,x)=>s+typeDur(x)+rnd(600,1400),0);
+          const delay=i===0?0:parts.slice(0,i).reduce((s,x)=>s+typeDur(x)+rnd(500,1200),0);
           setTimeout(()=>{
             if(i===0){this.addMsgTyped('ai',b);return;}
             /* between bubbles: typing dots… then the bubble */
             this.typing(true);
-            setTimeout(()=>{this.typing(false);this.addMsgTyped('ai',b);},Math.min(1800,400+b.length*16));
+            setTimeout(()=>{this.typing(false);this.addMsgTyped('ai',b);},Math.min(1600,300+b.length*10));
           },delay);
         });
         this.speak(parts.join(' '),dev||null,this.talk?()=>this._spoken():null);

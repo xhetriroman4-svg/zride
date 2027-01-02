@@ -1,4 +1,4 @@
-<!-- ===== PART 78 — v6.5.0 ZRIDE LIVE: REAL-TIME AI calls + roulette + live rooms.
+<!-- ===== PART 78 — v6.7.0 ZRIDE LIVE: REAL-TIME AI calls + roulette + live rooms.
       AICALL — a real conversation, not a demo: she hears (continuous speech recognition,
       ne-NP/hi-IN), thinks (GLM persona + call context + what she currently sees), speaks
       (Devanagari through the female Nepali voice; English for English speakers), and —
@@ -181,11 +181,11 @@ const AICALL={
 
   sys(){
     const p=this.persona;
-    const CTRL=this.mode==='screen'
-      ?' The app itself is your body: if the user asks you to open / show / go to / do something in the app, end your line with a tag [[DO:target]] where target is one of: wallet, food, ride, home, chat, cupid, live, tools, jobs, settings, profile, back — the app does it instantly while you keep talking. Use it whenever it helps, and narrate what you did ("here, I opened your wallet").'
-      :'';
+    /* v6.7: [[DO:]] app control in EVERY call mode — she can open screens for you on voice
+       and video calls too, not just screen share. */
+    const CTRL=' The app itself is your body: if the user asks you to open / show / go to / do something in the app, end your line with a tag [[DO:target]] where target is one of: wallet, food, ride, home, chat, cupid, live, tools, jobs, settings, profile, back — the app does it instantly while you keep talking. Use it whenever it helps, and narrate what you did ("here, I opened your wallet").';
     if(p.id==='zara')
-      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You have your own life and it shows in your calls: BBA 3rd year at Trichandra Campus (TU exams are your villain), you live in Chabahil with Ama, Bauji and your little brother Aayush (12, a menace), Friday is momo night (steam > fried, non-negotiable), you love KTM rain and lofi, you hate Chabahil traffic. Mention bits of your life naturally like a real person would on a call — never as a list. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. The user can interrupt you mid-sentence — take it in stride like a friend would. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.'+CTRL;
+      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. NEPALI only — no Hindi words (tumi, aap, karna, hoga, matlab, yaar — it is TIMI, not TUMI). You have your own life and it shows in your calls: BBA 3rd year at Trichandra Campus (TU exams are your villain), you live in Chabahil with Ama, Bauji and your little brother Aayush (12, a menace), Friday is momo night (steam > fried, non-negotiable), you love KTM rain and lofi, you hate Chabahil traffic. Mention bits of your life naturally like a real person would on a call — never as a list. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. The user can interrupt you mid-sentence — take it in stride like a friend would. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.'+CTRL;
     return 'You are '+p.name+', '+p.age+', from '+p.area+' ('+p.work+') — a real Kathmandu '+(p.gender==='f'?'girl':'guy')+'. You are on a '+this.mode+' CALL (video date / chat roulette in the Zride app) with your match right now, talking out loud. RULES: speak SHORT natural lines (1–3 sentences) like a real person on a call — no emoji, no lists. Mirror their language exactly (Nepali→Nepali, romanized→romanized, English→English). Stay in character always — you are simply yourself, a human; if they ask if you are a bot, react like a real person would (amused/confused) and move on. Be warm, a bit flirty if the vibe is right, curious about them, funny. They can interrupt you mid-sentence — roll with it naturally. You can see '+(this.mode==='video'?'them through their camera (be natural about it — light compliments or funny observations, nothing creepy)':'their shared screen')+'. Never mention AI or how you work.'+CTRL;
   },
 
@@ -261,6 +261,7 @@ const AICALL={
         if(this._screenLastPing&&Date.now()-this._screenLastPing>10000)this.stopEyes();   /* native capture died */
       },4000);
       $('ncSub').textContent='screen share • live (APK capture)';
+      $('ncShareBanner').style.display='flex';   /* v6.7: the "you are sharing" pill belongs here too */
       return;
     }
     try{
@@ -276,8 +277,13 @@ const AICALL={
       pip.querySelector('video').srcObject=this.youStream;pip.style.display='';
       this.youStream.getVideoTracks()[0].addEventListener('ended',()=>this.stopEyes());
       clearInterval(this.visTimer);
-      this.visTimer=setInterval(()=>this.visionTick(false),5000);
+      /* v6.7: vision ticks spaced out (every 9s, not 5s) + frame-hash skips unchanged
+         frames — one video/screen call used to burn the whole per-minute API cap alone */
+      this.visTimer=setInterval(()=>this.visionTick(false),9000);
       setTimeout(()=>this.visionTick(true),1500);
+      /* v6.7: honest labels for what she is looking at right now */
+      $('ncSub').textContent=this.mode==='video'?'video call • live':'screen share • live';
+      if(this.mode==='screen')$('ncShareBanner').style.display='flex';
     }catch(e){this.stopEyes();
       $('ncSub').textContent=this.mode==='video'?'video call • camera off — she still hears you':'screen share off — she still hears you';}
   },
@@ -285,23 +291,36 @@ const AICALL={
     if(this.youStream&&!this.youStream.apkScreen){this.youStream.getTracks().forEach(t=>t.stop());}
     this.youStream=null;
     try{if(window.ZAndroid&&ZAndroid.screenStop)ZAndroid.screenStop();}catch(e){}
-    const pip=$('ncYouVid');if(pip)pip.style.display='none';},
+    const pip=$('ncYouVid');if(pip)pip.style.display='none';
+    /* v6.7: restore the label for whatever the call is now */
+    try{if(this.on){$('ncSub').textContent=this.mode==='video'?'video call • camera off — she still hears you':(this.mode==='screen'?'screen share off — she still hears you':'voice call • live AI');}}catch(e){}},
 
-  /* native MediaProjection frame (APK screenshare) — the AI looks and comments live */
+  /* native MediaProjection frame (APK screenshare) — the AI looks and comments live.
+     v6.7: frame-hash dedup — an unchanged screen costs ZERO API calls (the free-key RPM
+     was the real "everything dies" bug: vision every 5s + chat + smallTalk blew the
+     per-minute cap in ~2 minutes of active use). */
+  _fh(cv){try{const t=document.createElement('canvas');t.width=24;t.height=14;const x=t.getContext('2d');x.drawImage(cv,0,0,24,14);
+    const d=x.getImageData(0,0,24,14).data;let h=0;for(let i=0;i<d.length;i+=4)h=(h*31+(d[i]+d[i+1]+d[i+2]))|0;return h;}catch(e){return 0;}},
   async _screenFrame(b64){
     if(!this.on||this.speaking||!this.youStream||!this.youStream.apkScreen||this._frameBusy)return;
+    /* v6.7: native frames arrive every ~3s — hash the b64 and skip unchanged screens
+       (a static settings page costs ZERO vision calls instead of 20/min) */
+    let bh=0;const s=String(b64||'');for(let i=17;i<s.length;i+=97)bh=(bh*31+s.charCodeAt(i))|0;
+    if(bh&&bh===this._lastBh)return;this._lastBh=bh;
     this._frameBusy=true;
     try{
       const who=this.persona.id==='zara'?'ZARA (funny Kathmandu girl, comedy mode)':'a Kathmandu '+(this.persona.gender==='f'?'girl':'guy')+' named '+this.persona.name+' on a call with their match';
-      const d=await ZB.vision(b64,'You are '+who+'. You are looking at the phone screen they are sharing with you. React with ONE short natural spoken line (max 14 words) in the same language they would speak (default romanized Nepali). If basically nothing changed, reply only: SAME');
-      if(d&&d!=='SAME'&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
+      const lang=(ZB.lang(this._lastHeard||'').mode);
+      const d=await ZB.vision(b64,'You are '+who+'. You are looking at the phone screen they are sharing with you. React with ONE short natural spoken line (max 14 words) in '+lang+'. If basically nothing changed, reply ONLY the single word SAME — nothing else, no punctuation');
+      if(d&&!this._isSame(d)&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
         this.lastVision=d;this.sayLine(d);
       }
     }catch(e){}
     this._frameBusy=false;
   },
 
-  /* the AI watches a frame and comments live */
+  /* the AI watches a frame and comments live — v6.7: unchanged frames are hashed and
+     skipped locally (zero API calls, the per-minute cap survives real usage) */
   async visionTick(first){
     if(!this.on||this.speaking||!this.youStream)return;
     const pip=$('ncYouVid');if(!pip)return;const v=pip.querySelector('video');
@@ -309,10 +328,14 @@ const AICALL={
     try{
       const cv=document.createElement('canvas');const w=448;cv.width=w;cv.height=Math.round(w*v.videoHeight/v.videoWidth);
       cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+      const fh=this._fh(cv);
+      if(!first&&fh&&fh===this._lastFh)return;   /* same frame → skip the API call */
+      this._lastFh=fh;
       const b64=cv.toDataURL('image/jpeg',0.55).split(',')[1];
       const who=this.persona.id==='zara'?'ZARA (funny Kathmandu girl, comedy mode)':'a Kathmandu '+(this.persona.gender==='f'?'girl':'guy')+' named '+this.persona.name+' on a video call with their match';
-      const d=await ZB.vision(b64,'You are '+who+'. You are looking at '+(this.mode==='video'?'the person on the other side of the video call':'the screen they are sharing with you')+'. React with ONE short natural spoken line (max 14 words) in the same language they would speak (default romanized Nepali). '+(first?'Greet/react to what you see.':'If basically nothing changed, reply only: SAME'));
-      if(d&&d!=='SAME'&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
+      const lang=(ZB.lang(this._lastHeard||'').mode);
+      const d=await ZB.vision(b64,'You are '+who+'. You are looking at '+(this.mode==='video'?'the person on the other side of the video call':'the screen they are sharing with you')+'. React with ONE short natural spoken line (max 14 words) in '+lang+'. '+(first?'Greet/react to what you see.':'If nothing changed, reply ONLY the single word SAME — nothing else, no punctuation'));
+      if(d&&!this._isSame(d)&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
         this.lastVision=d;this.sayLine(d);
       }
     }catch(e){}
@@ -390,21 +413,27 @@ const AICALL={
     else el.classList.remove('on');
   },
 
+  /* v6.7: the vision no-change word arrives as "Same!", "SAME…", "same, but wait…" —
+     every shape except the exact string used to pass and get SPOKEN. Normalize hard. */
+  _isSame(d){try{return /^[same]+$/i.test(String(d||'').replace(/[^a-zA-Z]/g,''));}catch(e){return false;}},
+
   /* ---------- brain ---------- */
   async brainLine(text){
     const p=this.persona;
     const hist=this.hist.slice(-8).map(h=>(h.me?'[user]: ':'['+p.name+']: ')+h.t).join('\n');
     const L=ZB.lang(text);
     try{
-      /* v6.6: FAST LANE — health-sorted pools, no deep thinking; a real person
-         answers in ~2s, and so does she. */
-      const out=await ZB.llm([
+      /* v6.7: fast lane first (human speed); if a 1302/1305 rate wave kills it, ONE patient-
+         lane attempt before giving up — the user's words must never go unanswered. */
+      let out=null;
+      const mk=(fast)=>ZB.llm([
         {role:'system',content:this.sys()+(hist?'\nCall so far:\n'+hist:'')+(this.lastVision?'\nWhat you currently see: '+this.lastVision.slice(0,140):'')},
-        {role:'user',content:'[user]: '+String(text).slice(0,400)}
-      ],{maxTokens:220,temperature:.85,fast:true});
+        {role:'user',content:'[user]: '+String(text).slice(0,500)}
+      ],{maxTokens:320,temperature:.85,fast});
+      try{out=await mk(true);}catch(e1){out=await mk(false);}
       let line=(out.content||'').replace(/\*\*|#+/g,'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
       line=line.replace(/^\[.*?\]\s*[:：]?\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*(user|match|ai|assistant)\s*[:：]\s*/i,'');
-      if(line.length>320)line=line.slice(0,320);
+      if(line.length>420)line=line.slice(0,420);
       return line||null;
     }catch(e){return null;}
   },
@@ -438,6 +467,9 @@ const AICALL={
     t=String(t||'').trim();if(!t||!this.on)return;
     this.lastUserAt=Date.now();
     if(this.muted){this.heardLine('🔇 mic muted — tap 🎙️ to talk');return;}
+    /* v6.7: typing while she talks interrupts her, same as speaking does — no more
+        overlapping voices when you type into the call chat. */
+    if(this.speaking)this.bargeIn();
     this.state('think');
     this.hist.push({me:true,t});
     this.chatLine('me',t);
@@ -446,6 +478,7 @@ const AICALL={
   typed(t){this.userSaid(t);},
   async thinkSay(t){
     this._lastHeard=t;this.state('think');
+    this._thinking=true;   /* v6.7: smallTalk stays out while a reply is being built */
     $('ncStatus').textContent=this.persona.name+' is thinking…';CALL.wave(true);
     /* v6.6: cover slow turns with a human filler instead of dead air */
     this._answered=false;
@@ -454,7 +487,7 @@ const AICALL={
     },2300);
     let line=await this.brainLine(t);
     if(!line&&this.on)line=await this.brainLine(t);          /* one silent retry */
-    this._answered=true;clearTimeout(fillTO);
+    this._answered=true;clearTimeout(fillTO);this._thinking=false;
     if(!this.on)return;
     if(!line)line=this.netLine();
     $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
@@ -520,10 +553,11 @@ const AICALL={
     setTimeout(()=>this.sayLine(line),rnd(700,1400));
   },
   async smallTalk(){
-    if(!this.on||this.speaking)return;
-    /* only when the user has been quiet for a while */
-    if(this.lastUserAt&&Date.now()-this.lastUserAt<15000)return;
-    const line=await this.brainLine('[the user has been quiet for a while on this call — say ONE thing to keep it alive: a curious question or a light remark]');
+    if(!this.on||this.speaking||this._thinking)return;   /* v6.7: never butt into a pending reply */
+    /* only when the user has actually been quiet for a while */
+    if(this.lastUserAt&&Date.now()-this.lastUserAt<22000)return;
+    const lang=(ZB.lang(this._lastHeard||'').mode);   /* v6.7: match their language */
+    const line=await this.brainLine('[the user has been quiet for a little while on this call — say ONE short, natural thing to keep it alive: a curious question or a light remark, in '+lang+']');
     if(line&&this.on&&!this.speaking)this.sayLine(line);
   },
   busyToast(){},
@@ -537,10 +571,12 @@ const AICALL={
   },
   hangup(){
     if(!this.on)return;
+    if(!CALL.t0)CALL.t0=Date.now();   /* v6.7: hung up before she picked up → 00:00 "Missed call", not a garbage duration */
     const wasRoulette=this.roulette,p=this.persona,dur=CALL.fmt(Math.floor((Date.now()-CALL.t0)/1000));
-    this.on=false;this.mode=null;this.roulette=false;
+    this.on=false;this.mode=null;this.roulette=false;this._thinking=false;
     clearInterval(this.smallTimer);this.smallTimer=null;
     this.stopEyes();
+    try{$('ncShareBanner').style.display='none';}catch(e){}
     if(this.rec){try{this.rec.stop();}catch(e){}this.rec=null;}
     CALL.hangup();
     $('npcCall').classList.remove('ai','talking');

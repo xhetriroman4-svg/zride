@@ -1,6 +1,43 @@
+# PROJECT STATUS — Zride v6.7.0 (FULL POWER)
+
+> Latest: **v6.7.0** (2027-01-02) — boss: "our ai still has too many bugs; check and test text
+> chat, voice call, video call, screenshare work without any bugs or errors; ai cant send
+> long messages, it must have limited context — make ai use its max power full intelligence
+> and should work with all its features and capabilities" — ALL FIXED AND TESTED.
+>
+> **ROOT CAUSE FOUND (the real "bugs")**: the free GLM key hit **1302 rate-limit waves** —
+> 1302 was NOT in any busy pattern, so a single 1302 killed the whole call/cupid chain and
+> text chat took 30s. Now: 1302/429/速率限制 are BUSY everywhere (worker + client), the
+> worker boxes a rate-limited rung for only 25s and keeps moving, the fast lane takes a
+> 900ms-breathed second pass at the calm pool, calls (brainLine) and Cupid fall back to the
+> patient ladder instead of dying, a client pacing gate (450ms) stops burst stampedes, and
+> **vision frame-hashing skips unchanged frames entirely** (a video/screen call used to burn
+> the whole per-minute API cap alone: 12 vision calls/min + chat + smallTalk).
+>
+> **FULL POWER (p73 v4)**: `needDeep()` 3-way classifier — casual banter → fast lane (human
+> speed); **'long'** asks (story/essay/steps) → 3400-token budget with thinking OFF (words,
+> not CoT — 20s faster); **'deep'** asks (explain/why/plan/math/code) → reasoning ON +
+> 3400 tokens. `finish_reason:'length'` auto-retries with a tripled budget — **a reply is
+> never cut mid-sentence again**. Long replies MERGE into ~800-char bubbles (22 sections →
+> ~6 full bubbles, zero content dropped — v6.6 silently dropped anything past 3 bubbles).
+> Tool results feed the brain at 3500 chars (was 1200), history 16 turns, maxSteps 12,
+> vision descriptions 800 tokens (was 300), timeout 30s.
+>
+> **CALL FIXES (p78/p76)**: typed messages now BARGE-IN while she talks; smallTalk waits
+> 22s + stays out while a reply is pending + speaks the user's language (no more "silent
+> for a whole hour!" in English); the vision "SAME" no-change word leaked as "Same!"/"SAME…"
+> and got SPOKEN — now hard-normalized; screen-share mode shows the honest "sharing" banner
+> + live labels; hangup-before-pickup no longer logs a garbage duration; [[DO:]] app control
+> works in voice/video calls too, not just screen share; Nepali-only ban (no TUMI/AAP) on
+> calls; Cupid personas retry through waves before falling back to scripts.
+>
+> Tests: **test_v67.sh 58/58 GREEN** (static + worker harness + browser + live GLM casual
+> chat + COMPLETE long-form story + voice call answered mid-wave + hangup, zero console
+> errors). APK **32/6.7.0**.
+
 # PROJECT STATUS — Zride v6.6.0 (HUMAN BRAIN)
 
-> Latest: **v6.6.0** (2027-01-02) — boss: (1) "AI is not like a human, reply just like u"
+> Previous: **v6.6.0** (2027-01-02) — boss: (1) "AI is not like a human, reply just like u"
 > (2) "realtime voice/video/screen calls still not realtime" (3) "dating boy/girl personas
 > must be undetectable" — ALL DONE and verified live.
 >

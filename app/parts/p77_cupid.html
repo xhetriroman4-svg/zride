@@ -245,7 +245,9 @@ AFFECTION for this match: ${Math.round((mem.affection||.5)*100)}% — low = rese
 Known about them: ${(mem.knowsName?('their name — '+mem.userName):'you have not asked their name yet')};${(mem.likes||[]).length?(' they said they like: '+mem.likes.join(', ')+';'):''} shared facts: ${(mem.facts||[]).slice(-4).join(' | ')||'none yet'}.
 Output ONLY your next text message(s). If it naturally splits, put each bubble on its own line (max 2 lines).`;
   },
-  /* one GLM turn as the persona → array of bubbles */
+  /* one GLM turn as the persona → array of bubbles.
+     v6.7: fast lane first; if a 1302/1305 rate wave kills it, ONE patient-lane attempt
+     before falling back to the scripted engine — the persona keeps talking through waves. */
   async brain(pid,userTxt,langMode){
     const p=this.find(pid);if(!p)return null;
     const mem=NPCB.memFor(pid);
@@ -254,8 +256,10 @@ Output ONLY your next text message(s). If it naturally splits, put each bubble o
     const msgs=[];
     if(hist.length)msgs.push({role:'user',content:'Chat so far (most recent last):\n'+hist.join('\n')+'\n\n[match]: '+userTxt});
     else msgs.push({role:'user',content:'[match]: '+userTxt});
+    const runOne=async(fast)=>ZB.llm([{role:'system',content:this.sys(p,mem,langMode)},...msgs],{maxTokens:260,temperature:.85,fast});
     try{
-      const m=await ZB.llm([{role:'system',content:this.sys(p,mem,langMode)},...msgs],{maxTokens:220,temperature:.85,fast:true});
+      let m;
+      try{m=await runOne(true);}catch(e1){m=await runOne(false);}
       let out=(m.content||'').replace(/\*\*|#+|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
       if(out.length)out=out.slice(0,3);
       const bubbles=out.map(b=>b.replace(/^\[.*?\]:\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*\[(user|match)\]\s*[:：]\s*/i,'').slice(0,300));

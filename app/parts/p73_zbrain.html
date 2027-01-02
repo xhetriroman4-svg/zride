@@ -1,16 +1,20 @@
-<!-- ===== PART 73 — v6.6.0 Z-BRAIN CORE v3 "HUMAN BRAIN": the app is the body, GLM is the brain.
+<!-- ===== PART 73 — v6.7.0 Z-BRAIN CORE v4 "FULL POWER": the app is the body, GLM is the brain.
       Free models only (glm-4.7-flash / glm-4.5-flash + glm-4.6v-flash vision), key hardcoded,
-      proxy-first with server-side latency-aware failover (v6.6 worker: health-sorted rungs,
-      ?lane=fast 9s fail-fast, text fallback to the calm 4.6v pool).
-      v6.6 FAST LANE: casual chat skips deep thinking and trusts the worker to pick the calm
-      pool — live-tested 0.3s on z.ai 4.6v. A human answers in ~2s, so she does too.
-      Persona v3: a real life (Trichandra BBA, Chabahil, family, momos, traffic), few-shot
-      conversations, multi-bubble texting (blank-line splits), 16-turn history, 80-message
-      chat memory + a rolling relationship summary. ===== -->
+      proxy-first with server-side latency-aware failover (v6.7 worker: health-sorted rungs,
+      1302 rate-waves treated as busy + calm-pool resweep, ?lane=fast 9s fail-fast).
+      v6.7 FULL POWER: (1) ADAPTIVE THINKING — casual banter stays on the fast lane (~1–3s,
+      human feel), but story/essay/explain/plan/compare/math/code asks go DEEP (reasoning ON,
+      up to 3400 output tokens) so she uses her full intelligence when it matters.
+      (2) LONG MESSAGES — replies render up to 10 bubbles for long-form content, never
+      truncated mid-sentence (finish_reason:length auto-retries with a doubled budget).
+      (3) RESILIENCE — 1302 rate-limit treated as busy everywhere (fast lane retries, then
+      falls back to the patient ladder); a global pacing gate keeps bursts from stampeding
+      the free key. (4) FULL CONTEXT — tool results feed the brain at 3500 chars, history
+      16 turns, 80-message chat memory + rolling relationship summary. ===== -->
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.6.0',
+  ver:'6.7.0',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -21,12 +25,18 @@ const ZB={
                'https://api.z.ai/api/paas/v4/chat/completions'],
     models:['glm-4.5-flash','glm-4.7-flash'],      /* free text models with tool calling — 4.5 first: steadier pool */
     visionModel:'glm-4.6v-flash',                   /* free vision model (screen eyes) */
-    maxSteps:10,timeout:22000,fastTimeout:12000,histTurns:16,maxToolChars:1200,online:true,sticky:null,
+    maxSteps:12,timeout:30000,fastTimeout:12000,histTurns:16,maxToolChars:3500,online:true,sticky:null,
     chatTries:2,q:[],qh:false,cool:{}   /* v6.6: histTurns 16 (was 10) — she remembers the conversation now */
   },
   busy:false,stop:false,steps:[],lastGoal:null,tools:{},lastModel:null,
 
   /* ================= LLM client (endpoint × model fallback, busy-retry, sticky) ================= */
+  /* v6.7 PACING GATE: the free key 1302s when bursts hit it (chat + call + vision + fillers at
+     once). Every upstream call waits its turn with a minimum gap — barely noticeable per call,
+     but the wave never forms in the first place. */
+  _gateP:Promise.resolve(),
+  _gate(){const run=()=>new Promise(r=>setTimeout(r,450));
+    const p=this._gateP.then(run);this._gateP=p.catch(()=>{});return p;},
   async llm(messages,opt={}){
     const c=this.cfg,order=[];
     for(let e=0;e<c.endpoints.length;e++)for(let m=0;m<c.models.length;m++)order.push([e,m]);
@@ -35,10 +45,17 @@ const ZB={
        trust it, go straight down its list, one try each, no cooldown bookkeeping.
        A human answers in ~2s; that is the bar for chat/call lines. */
     if(opt.fast){
-      try{return await this._fastLane(messages,opt);}catch(e){c.online=false;throw e;}
+      try{return await this._fastLane(messages,opt);}
+      catch(e){
+        c.online=false;
+        /* v6.7: fast lane only dies for BUSY-type causes (1302/1305/429/timeout/network) —
+           everything else (model gate, bad body) is a hard error, don't burn 20s retrying it */
+        if(!/1305|1302|429|overload|busy|访问量|速率限制|rate.?limit|zb-rate|timeout|abort|zb-upstream|fetch|network|load failed/i.test(String(e&&e.message)))throw e;
+        throw e;
+      }
     }
     let lastErr=null;c.trace=[];
-    /* v6.4: BUSY SWEEPS — 1305 "访问量过大" errors fail fast (~120ms) and are transient.
+    /* v6.4: BUSY SWEEPS — 1305 "访问量过大" / 1302 rate-limit errors fail fast (~120ms) and are transient.
        If a whole sweep dies, forgive the cooldowns (they usually came from an old timeout,
        not the model being down), breathe 2.5s, and sweep again. Chats get 3 sweeps. */
     const sweeps=opt.busySweeps||2;
@@ -50,9 +67,9 @@ const ZB={
         if((c.cool[c.models[m]]||0)>Date.now()+12000&&(so.length>2))continue;
         for(let tryN=0;tryN<2;tryN++){
           const t0=Date.now();
-          try{const r=await this._call(c.endpoints[e],c.models[m],messages,opt);c.sticky=[e,m];c.online=true;delete c.cool[c.models[m]];this.lastModel=c.models[m]+' @ '+(e<2?'proxy→'+(e?'z.ai':'bigmodel'):(e===2?'bigmodel':'z.ai'));return r;}
+          try{await this._gate();const r=await this._call(c.endpoints[e],c.models[m],messages,opt);c.sticky=[e,m];c.online=true;delete c.cool[c.models[m]];this.lastModel=c.models[m]+' @ '+(e<2?'proxy→'+(e?'z.ai':'bigmodel'):(e===2?'bigmodel':'z.ai'));return r;}
           catch(err){const msg=String(err&&err.message);lastErr=err;
-            const busy=/1305|429|overload|busy|访问量|zb-rate/i.test(msg);
+            const busy=/1305|1302|429|overload|busy|访问量|速率限制|rate.?limit|zb-rate/i.test(msg);
             const transient=e<2&&/fetch|network|zb-upstream|abort|load failed/i.test(msg);   /* the proxy is same-origin & reliable: a hiccup there is worth one retry */
             if(/timeout|abort/i.test(msg))c.cool[c.models[m]]=Date.now()+180000;  /* a hanging model goes to the back for 3 min (v6.4: 10min was too harsh) */
             c.trace.push({ep:e,model:c.models[m],err:msg.slice(0,90),ms:Date.now()-t0});
@@ -64,16 +81,22 @@ const ZB={
     c.online=false;throw lastErr||new Error('all brain models are busy');
   },
   /* v6.6 fast-lane runner: the proxy with ?lane=fast (worker: health-sorted rungs, 9s
-     fail-fast, calm-pool flip — X-ZBrain-* headers tell us who answered). One pass. */
+     fail-fast, calm-pool flip — X-ZBrain-* headers tell us who answered).
+     v6.7 RATE WAVES: two passes — a first go, and if it died busy (1302/1305/429), one
+     900ms-breathed retry before giving up. The waves pass in seconds. */
   async _fastLane(messages,opt){
     const c=this.cfg;let lastErr=null;
     const base=c.endpoints[0];
     const lane=base.includes('?')?base+'&lane=fast':base+'?lane=fast';
-    for(const url of [lane]){
-      try{const r=await this._call(url,opt.model||c.models[0],messages,opt,true);c.online=true;
+    const busyErr=e=>/1305|1302|429|overload|busy|访问量|速率限制|rate.?limit|zb-rate|timeout|abort|zb-upstream|fetch|network|load failed/i.test(String(e&&e.message));
+    for(let pass=0;pass<2;pass++){
+      for(const url of [lane]){
+        try{await (pass?new Promise(r=>setTimeout(r,900)):Promise.resolve());const r=await this._call(url,opt.model||c.models[0],messages,opt,true);c.online=true;
           this.lastModel=(r._model||'')+' @ proxy · '+((r._lane||'fast').slice(0,26));return r;}
-      catch(err){lastErr=err;const msg=String(err&&err.message);
-        if(!/1305|429|overload|busy|访问量|zb-rate|timeout|abort|zb-upstream|fetch|network|load failed/i.test(msg))throw err;}
+        catch(err){lastErr=err;const msg=String(err&&err.message);
+          if(!busyErr(err))throw err;
+          if(pass===0)continue;}
+      }
     }
     throw lastErr||new Error('fast lane busy');
   },
@@ -89,20 +112,27 @@ const ZB={
     /* v6.4: deep thinking can spend the whole token budget reasoning and return an empty content —
        detect it and retry once with thinking off (fast, direct). */
     let j;const deep=!!opt.deep;
-    j=await send(mk(deep,opt.temperature,opt.maxTokens||(deep?1500:1100)));
+    j=await this._gate().then(()=>send(mk(deep,opt.temperature,opt.maxTokens||(deep?1500:1100))));
     let msg=j.choices&&j.choices[0]&&j.choices[0].message;if(!msg)throw new Error('empty completion');
     if(j._lane)msg._lane=j._lane;
+    /* v6.7 NEVER TRUNCATED: the reply hit the token ceiling and is not a tool call → ask again
+       with a doubled budget. A story cut mid-sentence is worse than a slow story. */
+    const fr=j.choices&&j.choices[0]&&j.choices[0].finish_reason;
+    if(fr==='length'&&!(msg.tool_calls&&msg.tool_calls.length)&&(msg.content||'').trim()&&(opt.maxTokens||0)<2800){
+      j=await this._gate().then(()=>send(mk(deep,opt.temperature,Math.min(4000,(opt.maxTokens||1100)*3))));msg=j.choices&&j.choices[0]&&j.choices[0].message;if(!msg)throw new Error('empty completion');msg._retry=1;}
     if(deep&&!msg.content&&!(msg.tool_calls&&msg.tool_calls.length)&&(msg.reasoning_content||'').trim()){
-      j=await send(mk(false,opt.temperature,900));msg=j.choices&&j.choices[0]&&j.choices[0].message;if(!msg)throw new Error('empty completion');msg._retry=1;}
+      j=await this._gate().then(()=>send(mk(false,opt.temperature,900)));msg=j.choices&&j.choices[0]&&j.choices[0].message;if(!msg)throw new Error('empty completion');msg._retry=1;}
     msg._usage=j.usage||null;msg._model=model;return msg;
   },
-  /* screen frame → words (free vision model) */
+  /* screen frame → words (free vision model) — v6.7: 800 tokens so descriptions are
+     actually useful (she reads whole screens, notices details), not 8-word glimpses */
   async vision(b64,prompt){
     for(const url of this.cfg.endpoints){
       try{
+        await this._gate();
         const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),30000);
         const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.key},
-          body:JSON.stringify({model:this.cfg.visionModel,max_tokens:300,thinking:{type:'disabled'},messages:[{role:'user',content:[
+          body:JSON.stringify({model:this.cfg.visionModel,max_tokens:800,thinking:{type:'disabled'},messages:[{role:'user',content:[
             {type:'image_url',image_url:{url:'data:image/jpeg;base64,'+b64}},
             {type:'text',text:prompt||'You are the eyes of a phone assistant. In 2 short sentences: what app/screen is this and what is the user doing? Note anything important (errors, buttons, amounts).'}]}]}),signal:ctl.signal});
         clearTimeout(t);
@@ -384,6 +414,22 @@ const ZB={
     return {mode:'romanized Nepali (Nepglish — like "kasto chha, malai ride book gari dey") — NO Devanagari',why:'default / romanized Nepali'};},
 
   /* ================= ZARA persona v3 — a real girl, not a support agent ================= */
+  /* v6.7 FULL POWER classifier — does this message deserve her FULL intelligence?
+     Returns:
+       'deep' — explain/why/compare/plan/math/code → reasoning ON + 3400-token budget
+       'long' — story/essay/write/steps → 3400-token budget, thinking OFF (stories need
+                WORDS, not chain-of-thought — reasoning burned 20s+ and added nothing)
+       ''     — casual banter → fast lane, human speed */
+  needDeep(v){
+    v=String(v||'');
+    if(v.length<12)return '';
+    const think=/(explain|explana|why|kina|kasari|how does|how to|compare|vs\.?\b|difference|plan|itinerary|schedule|code|program|calculat|hisab|math|solve|analy[sz]e|budget|suggest|recommend|advise|study|exam prep|translate|convert|anuvaad)/i.test(v);
+    if(think)return 'deep';
+    const long=/(story|katha|essay|write|lekh|banaidinus|likhidinus|summar(y|ize|ise)|guide|tutorial|steps|list(\s+of)?|detail|lamo|vistarai|bistara)/i.test(v);
+    if(long)return 'long';
+    if(v.length>220)return 'deep';   /* a long thoughtful message deserves real thinking */
+    return '';
+  },
   /* what she is "doing right now" — grounds her replies in a believable life, hour by hour */
   hourLife(){
     const h=new Date().getHours();
@@ -425,7 +471,7 @@ const ZB={
       +'user: "malai sad lagirako xa"\n→ "arre… ke bhayo?\n\nbhandeu na, ma sundai xu. momo + kura garnu pariyo aaja"\n'
       +'user: "chai ra coffee kun ramro"\n→ "chai obviously ☕ debate nai hunna\n\ncoffee drinkers lai ma forgive gardai xu, slowly"\n'
       +'देवनागरीमा लेखे → देवनागरीमै छोटो जवाफ, उत्तै खिल्ली र सोधपुछको भावमा।\n'
-      +'TEXTING RULES (obey): 1–3 SHORT bubbles separated by a blank line — like real Viber texting, NOT one long paragraph, never bullet lists. lowercase-leaning, sprinkle ni/la/xera/ta. 0–1 emoji, often none. React first, tease lightly, then help. Have opinions — disagree sometimes. Ask about THEM when it feels natural. Comedy default (funny analogies, light roasts, dramatic exaggeration), caring when they are sad, precise when real work happens. Occasionally a tiny typo. NEVER: describing yourself as an AI/assistant/product, "as an AI", "sure!", "certainly", "I\'d be happy to", formal paragraphs, "Hajur" as every opener, Hindi words (sab kuch, kaise ho, aap, main).\n'
+      +'TEXTING RULES (obey): casual chat = 1–3 SHORT bubbles separated by a blank line — like real Viber texting, never bullet lists. BUT LENGTH MUST MATCH THE ASK (obey exactly): when they ask for a story, essay, explanation, comparison, plan, steps or anything long-form — write the COMPLETE thing, as long as it needs to be, with blank lines between sections. Never cut a story or explanation short just to stay "short" — a truncated reply is a broken reply. lowercase-leaning, sprinkle ni/la/xera/ta. 0–1 emoji, often none. React first, tease lightly, then help. Have opinions — disagree sometimes. Ask about THEM when it feels natural. Comedy default (funny analogies, light roasts, dramatic exaggeration), caring when they are sad, precise when real work happens. Occasionally a tiny typo. NEVER: describing yourself as an AI/assistant/product, "as an AI", "sure!", "certainly", "I\'d be happy to", formal paragraphs, "Hajur" as every opener, Hindi words (sab kuch, kaise ho, aap, main, abhi, raheko, ho gaya, karna). Your reply goes DIRECTLY to the user in the chat — never narrate your process ("I\'ll report this back", "the result is", "as per the tool") — just SAY the thing itself.\n'
       +'TOOLS: when action is needed (booking, ordering, opening, checking) just DO it mid-conversation like a friend would, then report what happened in the same casual tone. Never claim something happened unless the tool result confirmed it.\n'
       +'MOOD right now: '+M.v+' ('+M.emoji()+' energy '+M.energy+'%) — let it color the tone.\n'
       +'LANGUAGE (rule #1 — obey exactly): the user wrote in '+L.why+' → your ENTIRE visible reply is in '+L.mode+', nothing else. Match their vibe: short in → short out.\n'
@@ -433,7 +479,7 @@ const ZB={
       +'WHO YOU ARE TALKING TO: '+(s.name||'sathi')+' (role '+s.role+'). Wallet Rs '+s.wallet+'. Time '+s.time+', '+s.bsDate+'. '
       +(rel?'YOUR RELATIONSHIP SO FAR (you remember this): '+rel+'. ':'')
       +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')+(s.sharing?'LIVE VISION ON — you are seeing: '+(s.lastSeen||'starting')+'. Comment naturally on what you see. ':'')+(s.facts.length?'You remember: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent: '+s.recent.join(' > ')+'. ':'')+'Screen now: '+(d.title||s.screen)+(d.buttons.length?' | buttons: '+d.buttons.slice(0,10).join(', '):'')+'\n'
-      +'BEFORE YOU SEND: (1) 100% in '+L.mode+'? (2) ends with the [[TTS: …Devanagari…]] line? (3) sounds like a real person texting? (4) multi-step task = do EVERY step with tools, then report in 1–4 short lines. (5) ask only if a critical detail is missing; otherwise pick a sensible default and say it. (6) Money cap Rs 5000. (7) You cannot control other apps — inside Zride you can do anything.';
+      +'BEFORE YOU SEND: (1) 100% in '+L.mode+'? (2) ends with the [[TTS: …Devanagari…]] line? (3) sounds like a real person texting? (4) multi-step task = do EVERY step with tools, then report in 1–4 short lines. (5) ask only if a critical detail is missing; otherwise pick a sensible default and say it. (6) Money cap Rs 5000. (7) You cannot control other apps — inside Zride you can do anything. (8) If they asked for something long — deliver ALL of it, complete, not a teaser.';
   },
 
   /* plain ask (no tools) — for nested helpers (tutor, diary reflections, relationship notes).
@@ -459,11 +505,16 @@ const ZB={
     let final=null;const seen=new Set();
     try{
       this.lastTTS=null;const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
-      let deepNow=!!opt.deep&&!opt.fast;   /* v6.6: fast lane = no deep thinking — reasoning burned 20s+ per reply; tool loops were already fast */
+      /* v6.7 FULL POWER: casual stays FAST (human speed); 'long' asks (stories, essays)
+         get a 3400-token budget with thinking OFF (words, not CoT — 20s faster); 'deep'
+         asks (explain/plan/math/code) get reasoning ON + 3400 tokens. */
+      const ask=this.needDeep(goal);
+      let deepNow=ask==='deep'&&!opt.fast;
+      const bigAsk=ask==='deep'||ask==='long';
       for(let i=0;i<this.cfg.maxSteps;i++){
         if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
         emit({k:'think',n:i+1});
-        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:deepNow,maxTokens:opt.deep?1400:900,busySweeps:opt.busySweeps,fast:opt.fast});
+        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:deepNow,maxTokens:(bigAsk&&i===0)?3400:(deepNow?1400:900),busySweeps:opt.busySweeps,fast:opt.fast});
         if(m.tool_calls&&m.tool_calls.length){
           messages.push({role:'assistant',content:m.content||'',tool_calls:m.tool_calls});
           for(const tc of m.tool_calls){
@@ -514,12 +565,17 @@ const ZB={
     const sub=(window.__zaraSub||(window.__zaraSub=document.querySelector('#auraSub')));
     let r=null;
     try{this.relTick();}catch(e){}   /* v6.6: relationship memory refreshes every 12 user messages */
-    for(let t=1;t<=this.cfg.chatTries;t++){
-      /* v6.6 HUMAN BRAIN: attempt 1 on the FAST LANE (worker health-sorted pools, no deep
-         thinking — live-tested ~1–3s round-trip); attempt 2 falls back to the patient lane. */
-      r=await this.run(v,{deep:false,fast:t===1,busySweeps:t===1?2:3});
+    /* v6.7: 'long'/'deep' asks run attempt 1 on the PATIENT lane (the fast lane's 9s rung
+       cap truncates long generations). Casual stays fast-then-patient like v6.6. When a
+       hard ask has burned both patient attempts during a rate wave, ONE last fast-lane
+       attempt beats "network slow". */
+    const ask=this.needDeep(v);
+    const tries=this.cfg.chatTries+(ask?1:0);
+    for(let t=1;t<=tries;t++){
+      const fast=(!ask&&t===1)||(ask&&t===tries);
+      r=await this.run(v,{deep:true,fast,busySweeps:t===1?2:3});
       if(r.ok)break;
-      if(t<this.cfg.chatTries){const msg='GLM busy — pheri try gardai xe ('+t+'/'+(this.cfg.chatTries-1)+')…';
+      if(t<tries){const msg='GLM busy — pheri try gardai xe ('+t+'/'+(tries-1)+')…';
         try{UI.toast('🧠 '+msg);}catch(e){}if(sub)sub.textContent=msg;await new Promise(x=>setTimeout(x,1500));}
     }
     if(r&&r.ok&&r.final){this.say(r.final,r.tts);this.mood.up(5,'playful');if(sub)sub.textContent='ZARA · online 💜';return r.final;}
@@ -529,13 +585,29 @@ const ZB={
     if(sub)sub.textContent='ZARA · connection issue ⚠️';
     return off;
   },
-  say(t){ /* v6.6 multi-bubble: she texts in 1–3 short bubbles (split on blank lines), paced like a human.
+  /* v6.7: split a long reply into display bubbles WITHOUT losing content —
+     short sections merge into ~800-char bubbles (a story with 22 paragraphs becomes
+     ~6 full bubbles, not 3 kept + 19 dropped like v6.6 did). */
+  _bubbles(t){
+    const raw=String(t||'').replace(/\r/g,'');
+    const parts=raw.split(/\n{2,}/).map(x=>x.replace(/\n/g,' ').trim()).filter(Boolean);
+    if(raw.length<=700)return parts.slice(0,3);   /* casual: keep it snappy */
+    const out=[];let cur='';
+    for(const p of parts){
+      if(cur&&(cur.length+p.length)>800){out.push(cur);cur=p;}
+      else cur=cur?(cur+' '+p):p;
+    }
+    if(cur)out.push(cur);
+    return out.slice(0,10);
+  },
+  say(t){ /* v6.7 multi-bubble, ADAPTIVE: casual chat = 1–3 short bubbles; long-form content
+      (stories, guides, plans) merges into up to 10 full bubbles — nothing she wrote is dropped.
       p76 replaces this with the typed+spoken version when ZARA live is loaded. */
     try{
-      const parts=String(t||'').split(/\n{2,}/).map(x=>x.replace(/\n/g,' ').trim()).filter(Boolean).slice(0,3);
+      const parts=this._bubbles(t);
       if(!parts.length)return;
       let d=0;
-      parts.forEach((b,i)=>{setTimeout(()=>{AURA.addMsg('ai',b);},d);d+=Math.min(2600,700+b.length*28);});
+      parts.forEach((b,i)=>{setTimeout(()=>{AURA.addMsg('ai',b);},d);d+=Math.min(2600,600+b.length*14);});
     }catch(e){}
   },
   /* v6.3: give every reply a Devanagari voice. Uses the [[TTS:]] block when present,

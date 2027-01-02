@@ -8,7 +8,12 @@
    upstream|model, 90s penalty box) and tries rungs FASTEST-HEALTHY-FIRST, so a calm glm-4.6v-flash on z.ai
    (~0.3s live) wins immediately. Casual chat opts into the FAST LANE (?lane=fast): 9s fail-fast, no jitter
    naps, model flipped straight to the calm pool. Response headers X-ZBrain-Upstream/-Model/-Ms make every
-   round-trip auditable from the app.                                                                   */
+   round-trip auditable from the app.
+   v6.7 RATE WAVES: 1302 "您的账户已达到速率限制" (account rate limit) arrives in per-minute waves and was
+   treated as a HARD error — the ladder stopped instead of trying the other upstream, and callers got a
+   dead end. Now 1302/429/速率限制 are BUSY: the rung gets a SHORT 25s box (it clears within a minute) and the
+   ladder moves on. And when a fast-lane sweep finds every rung busy, it takes one 700ms breath and sweeps
+   the calm 4.6v pool once more before giving up — the waves pass in seconds.                       */
 const UP = {
   zai: 'https://api.z.ai/api/paas/v4/chat/completions',
   bm : 'https://open.bigmodel.cn/api/paas/v4/chat/completions'
@@ -26,9 +31,10 @@ const TEXT_FB = 'glm-4.6v-flash';                      /* free vision model — 
 /* ---- v6.6 health map: per (upstream|model) EWMA latency + failures. Lives per isolate; that is fine —
    every edge POP learns its own pools. A boxed rung (recent hard failure) is skipped for BOX_MS.        */
 const BOX_MS = 90000;
+const BOX_RATE_MS = 25000;        /* v6.7: rate-limit (1302) clears within a minute — short box */
 const health = new Map();          /* key 'zai|glm-4.5-flash' -> { ms:ewma, bad:n, box:until } */
 function hkey(up, mo) { return up + '|' + mo; }
-function hnote(key, ok, ms) {
+function hnote(key, ok, ms, rate) {
   const now = Date.now();
   let h = health.get(key);
   if (!h) { h = { ms: 0, bad: 0, box: 0 }; health.set(key, h); }
@@ -36,7 +42,7 @@ function hnote(key, ok, ms) {
     const ewma = h.ms ? h.ms * 0.6 + ms * 0.4 : Math.max(ms, 1);
     h.ms = Math.max((ms > (h.ms || 0) * 2 && ms - (h.ms || 0) > 2000) ? ms : ewma, 1);   /* sudden big slowdown: JUMP, don't crawl; never 0 (0 would read as unknown) */
     h.bad = Math.max(0, h.bad - 1); h.box = 0;
-  } else { h.bad++; h.box = now + BOX_MS; h.ms = h.ms * 0.7 + Math.max(ms, 12000) * 0.3; }
+  } else { h.bad++; h.box = now + (rate ? BOX_RATE_MS : BOX_MS); h.ms = h.ms * 0.7 + Math.max(rate ? 3000 : 12000, ms) * 0.3; }
 }
 function hboxed(key) { const h = health.get(key); return !!(h && h.box > Date.now()); }
 function hscore(key) {              /* lower = try sooner. boxed rungs sink to the bottom */
@@ -80,12 +86,15 @@ async function hit(up, body, timeoutMs) {
     return { ok: false, status: 0, txt: '', code: 'net:' + String((e && e.message) || e).slice(0, 60), up, ms: Date.now() - t0 };
   } finally { clearTimeout(to); }
 }
-const BUSY = c => c === '1305' || c === '429' || /overload|too many|访问量/i.test(String(c || ''));
+/* v6.7: BUSY = transient — keep moving down the ladder. 1302 rate-limit joins the club
+   (per-minute account cap; the other upstream still answers, and a 25s box unblocks it). */
+const RATE = c => c === '1302' || /速率限制|rate.?limit/i.test(String(c || ''));
+const BUSY = c => c === '1305' || c === '429' || c === '1302' || /overload|too many|访问量|速率限制|rate.?limit/i.test(String(c || ''));
 
 async function brain(request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const url = new URL(request.url);
-  if (url.pathname.endsWith('/health')) return json({ ok: true, worker: 'zride-brain', v: '6.6', routing: 'latency-aware (fastest-healthy first)', laneFast: 'on', textFallback: TEXT_FB, upstreams: Object.keys(UP), health: hstat() });
+  if (url.pathname.endsWith('/health')) return json({ ok: true, worker: 'zride-brain', v: '6.7', routing: 'latency-aware (fastest-healthy first)', laneFast: 'on', rateWaves: '1302 busy + 25s box + calm-pool resweep', textFallback: TEXT_FB, upstreams: Object.keys(UP), health: hstat() });
   if (request.method !== 'POST') return json({ error: { code: 'zb-method', message: 'POST an OpenAI-style chat/completions JSON body' } }, 400);
   const ip = (request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'anon').split(',')[0].trim();
   if (limited(ip)) return json({ error: { code: 'zb-rate', message: 'too many brain requests from this address — wait a few minutes' } }, 429);
@@ -117,17 +126,25 @@ async function brain(request) {
   rungs.sort((a, b) => hscore(hkey(a.up, a.mo)) - hscore(hkey(b.up, b.mo)));
 
   let lastErr = null;
-  for (let i = 0; i < rungs.length; i++) {
-    const { up, mo } = rungs[i];
-    if (!fast && i > 0 && rungs[i - 1].mo === mo) await sleep(140);   /* tiny breath between same-model retries */
-    let b = body;
-    if (mo !== model) { try { const p = JSON.parse(body); p.model = mo; b = JSON.stringify(p); } catch (e) {} }
-    const r = await hit(up, b, rungTimeout);
-    hnote(hkey(up, mo), r.ok, r.ms);
-    if (r.ok) return new Response(r.txt, { status: 200, headers: { ...CORS, 'Content-Type': 'application/json', 'X-ZBrain-Upstream': up, 'X-ZBrain-Model': mo, 'X-ZBrain-Ms': String(r.ms), 'X-ZBrain-Lane': fast ? 'fast' : 'std' } });
-    lastErr = r;
-    if (fast && BUSY(r.code)) continue;                               /* fast lane: fail fast, next rung */
-    if (!BUSY(r.code) && r.status !== 0 && r.status !== 500 && r.status !== 502 && r.status !== 503 && r.status !== 504) break;   /* hard error — do not spin */
+  /* v6.7: a fast-lane sweep that found every rung busy takes ONE breath and retries the calm
+     pool — the 1302/1305 waves pass within seconds, and callers (voice calls!) get their
+     answer instead of a dead end. */
+  const passes = fast ? 2 : 1;
+  for (let pass = 0; pass < passes; pass++) {
+    if (pass > 0) { await sleep(700); }
+    for (let i = 0; i < rungs.length; i++) {
+      const { up, mo } = rungs[i];
+      if (pass > 0 && mo !== TEXT_FB) continue;                      /* second fast pass: calm pool only */
+      if (!fast && i > 0 && rungs[i - 1].mo === mo) await sleep(140); /* tiny breath between same-model retries */
+      let b = body;
+      if (mo !== model) { try { const p = JSON.parse(body); p.model = mo; b = JSON.stringify(p); } catch (e) {} }
+      const r = await hit(up, b, rungTimeout);
+      hnote(hkey(up, mo), r.ok, r.ms, RATE(r.code));
+      if (r.ok) return new Response(r.txt, { status: 200, headers: { ...CORS, 'Content-Type': 'application/json', 'X-ZBrain-Upstream': up, 'X-ZBrain-Model': mo, 'X-ZBrain-Ms': String(r.ms), 'X-ZBrain-Lane': fast ? 'fast' : 'std' } });
+      lastErr = r;
+      if (fast && BUSY(r.code)) continue;                            /* fast lane: fail fast, next rung */
+      if (!BUSY(r.code) && r.status !== 0 && r.status !== 500 && r.status !== 502 && r.status !== 503 && r.status !== 504) break;   /* hard error — do not spin */
+    }
   }
   /* every rung failed: give the client the last upstream answer so it can retry on its own chain */
   const msg = lastErr && lastErr.txt ? lastErr.txt.slice(0, 4000) : JSON.stringify({ error: { code: 'zb-upstream', message: String((lastErr && lastErr.code) || 'no answer') } });

@@ -24,7 +24,7 @@ const post = q => req('/api/brain/chat/completions' + (q || ''), JSON.stringify(
 let r = await mod.default.fetch(req('/api/brain/chat/completions/health', null, 'GET'), env);
 const h = JSON.parse(await r.text());
 console.log('health:', r.status, 'v' + h.v, '| routing:', h.routing, '| laneFast:', h.laneFast);
-if (h.v !== '6.6' || h.laneFast !== 'on') { console.log('FAIL: health payload'); process.exit(1); }
+if (!/^6\.[67]$/.test(h.v) || h.laneFast !== 'on') { console.log('FAIL: health payload'); process.exit(1); }
 
 /* 2 — first success: tries the requested model, reports Ms + lane headers */
 hits = [];
