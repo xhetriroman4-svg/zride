@@ -1,6 +1,48 @@
+# PROJECT STATUS — Zride v6.6.0 (HUMAN BRAIN)
+
+> Latest: **v6.6.0** (2027-01-02) — boss: (1) "AI is not like a human, reply just like u"
+> (2) "realtime voice/video/screen calls still not realtime" (3) "dating boy/girl personas
+> must be undetectable" — ALL DONE and verified live.
+>
+> **FAST BRAIN** — the robot-feeling killer was LATENCY: the worker now runs **latency-aware
+> routing** (per-isolate health map: EWMA ms + failure count per upstream|model, 90s box on
+> sudden slowdown, unknown≈4.5s) so the calm z.ai `glm-4.6v` pool (~0.3s live-tested) answers
+> FIRST instead of last; `?lane=fast` = 9s fail-fast + straight-to-calm-pool when the
+> requested model is boxed; `X-ZBrain-Upstream/-Model/-Ms/-Lane` headers on every round-trip.
+> Client `_fastLane()` (proxy `?lane=fast`, 12s cap, one pass); `_chatOne` attempt 1 = fast
+> lane with deep thinking OFF (reasoning burned 20s+/reply and emptied the token budget);
+> `ask()`/`toDev()` on the fast lane too. **Live-verified: chat 1.5–4.3s round-trips.**
+>
+> **HUMAN BRAIN v3 (p73)** — persona rewritten with a real life (Trichandra BBA 3rd year,
+> Chabahil home, Ama/Bauji/little brother Aayush, momo nights, TU exams), hour-aware
+> "RIGHT NOW" life, 7 few-shot conversations (multi-bubble texting, teasing, opinions,
+> "are you a bot" humor, caring-when-sad); replies arrive as TEXT in **1–3 bubbles**
+> (blank-line split) with typing dots + human pacing (p76); memory up: histTurns 10→16,
+> AURA chat 24→80 msgs, plus a **rolling relationship summary** (≤40 words, fast lane,
+> every 12 user msgs) injected into `sys()` — she remembers your name, likes and plans.
+>
+> **APK REALTIME FIXES** — `onPermissionRequest` now GRANTS camera+mic (WebView's silent
+> default-DENY was why video calls never opened the camera); CAMERA/RECORD_AUDIO asked at
+> startup independently; **MediaProjection screenshare bridge** — `ZAndroid.screen()` +
+> ScreenService FGS captures 720px JPEG frames every 3s → `ZARA._screenFrame(b64)` feeds
+> the same vision pipeline the web uses (WebView has no `getDisplayMedia`); `file://`
+> origin kept so upgraders keep their localStorage.
+>
+> **AICALL v6.6** — brainLine on the fast lane; human fillers after 2.3s of silence
+> ("hmm ek second…" in all 3 scripts, spoken without polluting call history); the ZARA call
+> persona carries her real life now. **CUPID v6.6** — stable backstories per persona
+> (`LOVE.life`, persisted in `DB.cupid.lives`, "never contradict it"), never-break-character
+> few-shots (playfully offended when accused), voice notes (🔊/🔇 `chtSpeak`), 📞/📹 call
+> buttons find CUPID_EXTRA personas too (p66 fix).
+>
+> Tests: **`test_v66.sh` 83/83 green** (static + worker harness + browser + live GLM
+> chat/call/rel-memory), `test_worker_v66.mjs` green, test_v652 regression 21/21.
+> APK **31/6.6.0** (789K, ScreenService in dex) — live `zride.pages.dev/Zride.apk`
+> byte-identical to the build. Deploy verified: health `v6.6`, fast + std lanes answering.
+
 # PROJECT STATUS — Zride v6.5.2 (STUCK-SCREEN BUGFIX, hardened)
 
-> Latest: **v6.5.2** (2027-01-01) — the boss reported the AURA stuck-screen bug AGAIN on the
+> Previous: **v6.5.2** (2027-01-01) — the boss reported the AURA stuck-screen bug AGAIN on the
 > v6.5.0 APK ("tapping the AURA icon → screen can't be clicked or swiped"). The v6.5.1 web fix
 > (the `_fsIn` re-entrancy guard + ONE true close path) was never in the installed APK, so the
 > phone still froze. v6.5.2 makes the whole class of bug impossible and ships it EVERYWHERE:
