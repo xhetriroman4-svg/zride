@@ -2,21 +2,45 @@ package com.zride.app;
 
 import android.app.Activity;
 import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.media.Image;
+import android.media.ImageReader;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.util.Base64;
+import android.util.DisplayMetrics;
+import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import org.json.JSONObject;
@@ -28,12 +52,16 @@ import org.json.JSONObject;
  * storage, location permissions and the Z-BRAIN speech bridge —
  * Android WebView has no Web Speech API, so "ears" and the TTS voice live here.
  *
- * v6.5 REALTIME: speech() now uses the INVISIBLE SpeechRecognizer (no popup dialog)
- * so AI calls feel like real phone calls — partial results stream to the app
- * (ZB._partial), finals arrive as ZB._nativeSpeech, and _earsEnd tells the app the
- * recognizer stopped (it re-arms itself). ttsStop() interrupts her mid-sentence.
- * The Nepali girl voice prefers a female ne-NP / hi-IN voice; English lines get a
- * natural English voice (they are no longer forced through Hindi).
+ * v6.6 REALTIME:
+ *  1. WebChromeClient.onPermissionRequest now GRANTS camera + mic for getUserMedia —
+ *     before, WebView's default was a silent DENY, so AI video calls could never open
+ *     the camera. Runtime CAMERA/RECORD_AUDIO are requested at startup regardless of
+ *     the location permission state (the old code skipped them when location was OK).
+ *  2. SCREENSHARE BRIDGE: Android WebView has no getDisplayMedia at all. ZAndroid.screen()
+ *     starts a MediaProjection foreground service that mirrors the screen, snapshots it
+ *     every ~3s as a base64 JPEG and pushes it to ZARA._screenFrame(b64) — the JS side
+ *     runs it through the same live-vision pipeline the web uses.
+ *  3. speech()/tts() unchanged from v6.5 (invisible recognizer, partials, ttsStop).
  */
 public class MainActivity extends Activity {
 
@@ -41,7 +69,7 @@ public class MainActivity extends Activity {
     private TextToSpeech tts;
     private SpeechRecognizer recognizer;
 
-    /** Native bridge exposed to JS as window.ZAndroid (Z-BRAIN ears + voice). */
+    /** Native bridge exposed to JS as window.ZAndroid (Z-BRAIN ears + voice + screen). */
     private final class Bridge {
         @JavascriptInterface
         public void speech() {
@@ -68,8 +96,26 @@ public class MainActivity extends Activity {
         public void tts(String text) { speakNative(text); }
         @JavascriptInterface
         public void ttsStop() { if (tts != null) { try { tts.stop(); } catch (Exception e) {} } }
+        /** v6.6: start the MediaProjection screenshare (frames -> ZARA._screenFrame every ~3s). */
         @JavascriptInterface
-        public String version() { return "6.5.2"; }
+        public void screen() {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                    Intent i = mpm.createScreenCaptureIntent();
+                    startActivityForResult(i, 100);
+                } catch (Exception e) { js("window.ZARA&&ZARA._screenFail&&ZARA._screenFail()"); }
+            }});
+        }
+        /** v6.6: stop the screenshare capture. */
+        @JavascriptInterface
+        public void screenStop() {
+            runOnUiThread(new Runnable() { public void run() {
+                try { stopService(new Intent(MainActivity.this, ScreenService.class)); } catch (Exception e) {}
+            }});
+        }
+        @JavascriptInterface
+        public String version() { return "6.6.0"; }
     }
 
     private void js(final String code) {
@@ -171,11 +217,22 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         // OSM/Nominatim usage policy requires apps to identify themselves with a
         // descriptive User-Agent; the stock WebView UA is 403-blocked (osm.wiki/Blocked).
-        s.setUserAgentString("Zride/6.5 (Android " + Build.VERSION.RELEASE
+        s.setUserAgentString("Zride/6.6 (Android " + Build.VERSION.RELEASE
                 + "; Mobile; contact: zride@example.org)");
 
         webView.addJavascriptInterface(new Bridge(), "ZAndroid");
+        ZrideWebView.holder = webView;   /* lets the ScreenService push frames back into JS */
         webView.setWebViewClient(new WebViewClient());
+
+        /* v6.6 REALTIME PERMISSIONS:
+           1. WebChromeClient.onPermissionRequest — WebView's default is a silent DENY,
+              which killed every getUserMedia (AI video calls never got the camera).
+              Now camera + mic requests from our own page are granted (Android runtime
+              permissions permitting; if they are missing we request them — the user
+              can tap the camera again).
+           2. CAMERA/RECORD_AUDIO are requested at startup whenever missing — the old
+              code only asked for them together with location, so upgraders with
+              location already granted NEVER got the camera/mic prompt.               */
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin,
@@ -183,19 +240,44 @@ public class MainActivity extends Activity {
                 // The app asks for the Android permission below; grant JS geolocation.
                 callback.invoke(origin, true, false);
             }
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        Set<String> want = new HashSet<>(Arrays.asList(request.getResources()));
+                        boolean cam = want.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                        boolean mic = want.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+                        boolean camOk = !cam || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                        boolean micOk = !mic || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                        if (camOk && micOk) {
+                            request.grant(request.getResources());
+                        } else {
+                            /* ask for the missing Android permissions now; this request is
+                               denied but the user's next tap succeeds */
+                            ArrayList<String> need = new ArrayList<>();
+                            if (!camOk) need.add(Manifest.permission.CAMERA);
+                            if (!micOk) need.add(Manifest.permission.RECORD_AUDIO);
+                            if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 2);
+                            request.deny();
+                        }
+                    } catch (Exception e) { try { request.deny(); } catch (Exception e2) {} }
+                }});
+            }
         });
 
         setContentView(webView);
 
         if (Build.VERSION.SDK_INT >= 23) {
-            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                    != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                        Manifest.permission.CAMERA,
-                        Manifest.permission.RECORD_AUDIO}, 1);
-            }
+            ArrayList<String> need = new ArrayList<>();
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.CAMERA);
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.RECORD_AUDIO);
+            if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1);
         }
 
         webView.loadUrl("file:///android_asset/index.html");
@@ -211,6 +293,20 @@ public class MainActivity extends Activity {
                 if (r != null && !r.isEmpty()) t = r.get(0);
             }
             js("ZB&&ZB._nativeSpeech&&ZB._nativeSpeech(" + JSONObject.quote(t) + ")");
+            return;
+        }
+        /* v6.6: MediaProjection consent → start the capture service */
+        if (requestCode == 100) {
+            if (resultCode == RESULT_OK && data != null) {
+                Intent svc = new Intent(this, ScreenService.class);
+                svc.putExtra("code", resultCode);
+                svc.putExtra("data", data);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+                else startService(svc);
+                js("window.ZARA&&ZARA._screenOn&&ZARA._screenOn()");
+            } else {
+                js("window.ZARA&&ZARA._screenFail&&ZARA._screenFail()");
+            }
         }
     }
 
@@ -242,7 +338,151 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (tts != null) { try { tts.stop(); tts.shutdown(); } catch (Exception e) {} }
         if (recognizer != null) { try { recognizer.destroy(); } catch (Exception e) {} }
+        try { stopService(new Intent(this, ScreenService.class)); } catch (Exception e) {}
         if (webView != null) webView.destroy();
         super.onDestroy();
     }
+}
+
+/**
+ * v6.6 ScreenService — MediaProjection screenshare bridge for the WebView.
+ * Android WebView does not implement getDisplayMedia, so the app cannot share its
+ * screen with ZARA the way the web app does. This service:
+ *   1. holds the MediaProjection (granted via the system consent dialog),
+ *   2. mirrors the screen into an ImageReader (max width 720),
+ *   3. every ~3s converts the latest frame to a 40%-quality JPEG, base64-encodes it
+ *      and pushes it to the WebView: ZARA._screenFrame(b64) — the JS side runs it
+ *      through the regular vision pipeline (AICALL live comments / ZARA live vision).
+ * Runs as a foreground service (required on API 29+ for mediaProjection type).
+ */
+class ScreenService extends Service {
+
+    private MediaProjection projection;
+    private VirtualDisplay display;
+    private ImageReader reader;
+    private HandlerThread thread;
+    private Handler handler;
+    private boolean running;
+    private int captureCount;
+
+    private static final String CH_ID = "zride_screen";
+
+    @Override
+    public IBinder onBind(Intent i) { return null; }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        startFg();
+        if (intent != null && intent.hasExtra("code") && !running) {
+            try {
+                int code = intent.getIntExtra("code", 0);
+                Intent data = (Intent) intent.getParcelableExtra("data");
+                MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                projection = mpm.getMediaProjection(code, data);
+                if (projection == null) { stopSelf(); return START_NOT_STICKY; }
+
+                DisplayMetrics dm = new DisplayMetrics();
+                WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+                try { wm.getDefaultDisplay().getRealMetrics(dm); } catch (Exception e) { dm = getResources().getDisplayMetrics(); }
+                int w = Math.min(720, dm.widthPixels);
+                int h = Math.round(w * (float) dm.heightPixels / (float) dm.widthPixels);
+                reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2);
+                projection.createVirtualDisplay("zride-share", w, h, dm.densityDpi,
+                        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, null);
+
+                thread = new HandlerThread("zride-screen");
+                thread.start();
+                handler = new Handler(thread.getLooper());
+                running = true;
+                final int fw = w, fh = h;
+                handler.postDelayed(new Runnable() {
+                    public void run() {
+                        if (!running) return;
+                        pushFrame(fw, fh);
+                        if (handler != null) handler.postDelayed(this, 3000);
+                    }
+                }, 900);
+            } catch (Exception e) {
+                notifyJs("window.ZARA&&ZARA._screenFail&&ZARA._screenFail()");
+                stopSelf();
+            }
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void startFg() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(CH_ID, "Screen share", NotificationManager.IMPORTANCE_LOW);
+                ch.setDescription("ZARA is watching your screen");
+                nm.createNotificationChannel(ch);
+            }
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, CH_ID)
+                    : new Notification.Builder(this);
+            b.setContentTitle("Zride — screen share on")
+             .setContentText("ZARA can see your screen. Tap the app to stop sharing.")
+             .setSmallIcon(android.R.drawable.ic_menu_view)
+             .setOngoing(true);
+            Notification n = b.build();
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(41, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            } else {
+                startForeground(41, n);
+            }
+        } catch (Exception e) {}
+    }
+
+    private void notifyJs(final String code) {
+        try {
+            android.webkit.WebView wv = ZrideWebView.holder;
+            if (wv != null) wv.post(new Runnable() { public void run() { wv.evaluateJavascript(code, null); } });
+        } catch (Exception e) {}
+    }
+
+    /** latest frame → scaled JPEG (40%) → base64 → ZARA._screenFrame() */
+    private void pushFrame(int w, int h) {
+        if (reader == null) return;
+        Image img = null;
+        try {
+            img = reader.acquireLatestImage();
+            if (img == null) return;   // screen unchanged / nothing new
+            Image.Plane p = img.getPlanes()[0];
+            ByteBuffer buf = p.getBuffer();
+            int pixStride = p.getPixelStride(), rowStride = p.getRowStride();
+            int rowPadding = Math.max(0, rowStride - pixStride * w);
+            Bitmap bmp = Bitmap.createBitmap(w + rowPadding / pixStride, h, Bitmap.Config.ARGB_8888);
+            bmp.copyPixelsFromBuffer(buf);
+            if (bmp.getWidth() != w) { Bitmap c = Bitmap.createBitmap(bmp, 0, 0, w, h); bmp.recycle(); bmp = c; }
+            captureCount++;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.JPEG, 40, out);
+            bmp.recycle();
+            String b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            notifyJs("window.ZARA&&ZARA._screenFrame&&ZARA._screenFrame('" + b64 + "')");
+            /* heartbeat so JS knows capture is alive (stops itself after 2 misses) */
+            notifyJs("window.ZARA&&ZARA._screenPing&&ZARA._screenPing()");
+        } catch (Exception e) {
+            /* ignore a bad frame — the next one comes in 3s */
+        } finally {
+            if (img != null) { try { img.close(); } catch (Exception e) {} }
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        running = false;
+        if (handler != null) { try { handler.removeCallbacksAndMessages(null); } catch (Exception e) {} handler = null; }
+        if (thread != null) { try { thread.quitSafely(); } catch (Exception e) {} thread = null; }
+        if (display != null) { try { display.release(); } catch (Exception e) {} display = null; }
+        if (reader != null) { try { reader.close(); } catch (Exception e) {} reader = null; }
+        if (projection != null) { try { projection.stop(); } catch (Exception e) {} projection = null; }
+        super.onDestroy();
+    }
+}
+
+/** tiny holder so ScreenService can reach the main WebView (same process). */
+class ZrideWebView {
+    static android.webkit.WebView holder;
 }

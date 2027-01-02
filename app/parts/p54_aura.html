@@ -168,7 +168,7 @@ const AURA={
   /* ---------- boot ---------- */
   init(){
     this.cfg();
-    try{this.msgs=(DB.auraMsgs||[]).slice(-16);}catch(e){}
+    try{this.msgs=(DB.auraMsgs||[]).slice(-64);}catch(e){}   /* v6.6: load the long memory (cap 80 in addMsg) */
     const av=$('auraAvatar');
     $('auraInput').addEventListener('keydown',e=>{if(e.key==='Enter')this.send();});
     $('auraSend').onclick=()=>this.send();
@@ -283,7 +283,7 @@ const AURA={
     b.innerHTML=this.msgs.map(m=>`<div class="a-msg ${m.r}">${m.r==='ai'?m.txt:esc(m.txt)}</div>`).join('');
     b.scrollTop=b.scrollHeight;
   },
-  addMsg(r,txt,cmdTxt){this.msgs.push({r,txt:cmdTxt?txt+'':txt});if(this.msgs.length>24)this.msgs.shift();
+  addMsg(r,txt,cmdTxt){this.msgs.push({r,txt:cmdTxt?txt+'':txt});if(this.msgs.length>80)this.msgs.shift();   /* v6.6: 80 (was 24) — she remembers the conversation */
     try{DB.auraMsgs=this.msgs;saveDB();}catch(e){}
     this.paintMsgs();
     if(cmdTxt){const b=$('auraMsgs');b.lastChild.insertAdjacentHTML('beforeend',`<div class="a-cmd">⚡ ${esc(cmdTxt)}</div>`);b.scrollTop=b.scrollHeight;}

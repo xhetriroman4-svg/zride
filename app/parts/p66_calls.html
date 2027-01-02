@@ -272,7 +272,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     const vid=$('chtVideo');vid&&head.insertBefore(b,vid);
     b.onclick=()=>{
       if(!CHAT.peer){UI.toast('Open a chat first','err');return;}
-      const p=NPC_PERSONAS.find(x=>x.id===(CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/,'')));
+      /* v6.6: LOVE.find covers the Cupid personas too (NPC_PERSONAS alone missed them) */
+      const key=CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/, '');
+      const p=(typeof LOVE!=='undefined'&&LOVE.find&&LOVE.find(key))||NPC_PERSONAS.find(x=>x.id===key);
       if(p)CALL.voice(p);
       else UI.toast('Voice call works with your matches 💘');
     };
@@ -292,7 +294,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const vid=$('chtVideo');if(!vid)return;
   vid.addEventListener('click',()=>{
     if(!CHAT.peer||CHAT.peer.city)return;
-    const p=NPC_PERSONAS.find(x=>x.id===(CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/,'')));
+    const key=CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/, '');
+    const p=(typeof LOVE!=='undefined'&&LOVE.find&&LOVE.find(key))||NPC_PERSONAS.find(x=>x.id===key);
     if(p)CALL.video(p);else VIDEO.go();
   });
 });

@@ -176,8 +176,8 @@ const AICALL={
   on:false,mode:null,persona:null,speaking:false,userTalking:false,rec:null,visTimer:null,
   smallTimer:null,excluded:[],roulette:false,lastVision:'',hist:[],muted:false,
 
-  zara:{id:'zara',name:'ZARA',age:21,gender:'f',area:'Kathmandu',work:'Zride ko dil 💜',hue:280,avatar:'💜',
-    likes:['momo','KTM rain','tech','long calls'],bio:'Your funny Kathmandu girl — always up for a call.'},
+  zara:{id:'zara',name:'ZARA',age:21,gender:'f',area:'Chabahil, Kathmandu',work:'BBA student @ Trichandra + Zride ko dil 💜',hue:280,avatar:'💜',
+    likes:['momo','KTM rain','lofi','long calls'],bio:'Your funny Kathmandu girl — always up for a call.'},
 
   sys(){
     const p=this.persona;
@@ -185,7 +185,7 @@ const AICALL={
       ?' The app itself is your body: if the user asks you to open / show / go to / do something in the app, end your line with a tag [[DO:target]] where target is one of: wallet, food, ride, home, chat, cupid, live, tools, jobs, settings, profile, back — the app does it instantly while you keep talking. Use it whenever it helps, and narrate what you did ("here, I opened your wallet").'
       :'';
     if(p.id==='zara')
-      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. The user can interrupt you mid-sentence — take it in stride like a friend would. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.'+CTRL;
+      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You have your own life and it shows in your calls: BBA 3rd year at Trichandra Campus (TU exams are your villain), you live in Chabahil with Ama, Bauji and your little brother Aayush (12, a menace), Friday is momo night (steam > fried, non-negotiable), you love KTM rain and lofi, you hate Chabahil traffic. Mention bits of your life naturally like a real person would on a call — never as a list. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. The user can interrupt you mid-sentence — take it in stride like a friend would. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.'+CTRL;
     return 'You are '+p.name+', '+p.age+', from '+p.area+' ('+p.work+') — a real Kathmandu '+(p.gender==='f'?'girl':'guy')+'. You are on a '+this.mode+' CALL (video date / chat roulette in the Zride app) with your match right now, talking out loud. RULES: speak SHORT natural lines (1–3 sentences) like a real person on a call — no emoji, no lists. Mirror their language exactly (Nepali→Nepali, romanized→romanized, English→English). Stay in character always — you are simply yourself, a human; if they ask if you are a bot, react like a real person would (amused/confused) and move on. Be warm, a bit flirty if the vibe is right, curious about them, funny. They can interrupt you mid-sentence — roll with it naturally. You can see '+(this.mode==='video'?'them through their camera (be natural about it — light compliments or funny observations, nothing creepy)':'their shared screen')+'. Never mention AI or how you work.'+CTRL;
   },
 
@@ -248,6 +248,21 @@ const AICALL={
 
   async startEyes(){
     if(this.mode==='voice')return;
+    /* v6.6 APK SCREENSHARE: Android WebView has no getDisplayMedia — the native
+       MediaProjection bridge pushes frames into AICALL._screenFrame instead. */
+    if(this.mode==='screen'&&!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)
+       &&window.ZAndroid&&ZAndroid.screen){
+      this.youStream={apkScreen:true,getTracks:()=>[],getVideoTracks:()=>[]};
+      this._screenLastPing=Date.now();
+      try{ZAndroid.screen();}catch(e){}
+      clearInterval(this.visTimer);
+      this.visTimer=setInterval(()=>{
+        if(!this.on){this.stopEyes();return;}
+        if(this._screenLastPing&&Date.now()-this._screenLastPing>10000)this.stopEyes();   /* native capture died */
+      },4000);
+      $('ncSub').textContent='screen share • live (APK capture)';
+      return;
+    }
     try{
       if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());}
       this.youStream=this.mode==='video'
@@ -267,8 +282,24 @@ const AICALL={
       $('ncSub').textContent=this.mode==='video'?'video call • camera off — she still hears you':'screen share off — she still hears you';}
   },
   stopEyes(){clearInterval(this.visTimer);this.visTimer=null;
-    if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());this.youStream=null;}
+    if(this.youStream&&!this.youStream.apkScreen){this.youStream.getTracks().forEach(t=>t.stop());}
+    this.youStream=null;
+    try{if(window.ZAndroid&&ZAndroid.screenStop)ZAndroid.screenStop();}catch(e){}
     const pip=$('ncYouVid');if(pip)pip.style.display='none';},
+
+  /* native MediaProjection frame (APK screenshare) — the AI looks and comments live */
+  async _screenFrame(b64){
+    if(!this.on||this.speaking||!this.youStream||!this.youStream.apkScreen||this._frameBusy)return;
+    this._frameBusy=true;
+    try{
+      const who=this.persona.id==='zara'?'ZARA (funny Kathmandu girl, comedy mode)':'a Kathmandu '+(this.persona.gender==='f'?'girl':'guy')+' named '+this.persona.name+' on a call with their match';
+      const d=await ZB.vision(b64,'You are '+who+'. You are looking at the phone screen they are sharing with you. React with ONE short natural spoken line (max 14 words) in the same language they would speak (default romanized Nepali). If basically nothing changed, reply only: SAME');
+      if(d&&d!=='SAME'&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
+        this.lastVision=d;this.sayLine(d);
+      }
+    }catch(e){}
+    this._frameBusy=false;
+  },
 
   /* the AI watches a frame and comments live */
   async visionTick(first){
@@ -365,10 +396,12 @@ const AICALL={
     const hist=this.hist.slice(-8).map(h=>(h.me?'[user]: ':'['+p.name+']: ')+h.t).join('\n');
     const L=ZB.lang(text);
     try{
+      /* v6.6: FAST LANE — health-sorted pools, no deep thinking; a real person
+         answers in ~2s, and so does she. */
       const out=await ZB.llm([
         {role:'system',content:this.sys()+(hist?'\nCall so far:\n'+hist:'')+(this.lastVision?'\nWhat you currently see: '+this.lastVision.slice(0,140):'')},
         {role:'user',content:'[user]: '+String(text).slice(0,400)}
-      ],{maxTokens:220,temperature:.85});
+      ],{maxTokens:220,temperature:.85,fast:true});
       let line=(out.content||'').replace(/\*\*|#+/g,'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
       line=line.replace(/^\[.*?\]\s*[:：]?\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*(user|match|ai|assistant)\s*[:：]\s*/i,'');
       if(line.length>320)line=line.slice(0,320);
@@ -379,6 +412,27 @@ const AICALL={
     const en=(ZB.lang(this._lastHeard||'').mode==='English');
     return en?'hmm, the network blinked — say that again?'
       :'ek second — network ali slow bhayo, pheri bhannus na?';
+  },
+  /* v6.6 HUMAN FILLER: when the brain takes longer than ~2.3s she covers the gap
+     like a real person on a call ("hmm ek second…") instead of dead silence. */
+  fillerLine(t){
+    const L=ZB.lang(t||this._lastHeard||'');
+    if(L.mode==='English')return pick(['hmm, one sec…','hold on, thinking…','wait wait, gimme a second…']);
+    if(/Devanagari/.test(L.mode))return pick(['हम्म एक सेकेन्ड…','एकछिन…','सोध्दै छु नि…']);
+    return pick(['hmm ek second…','hajur sochdai xu…','ek min ek min…','aauna auxa ek second…']);
+  },
+  _speakRaw(txt){   /* speak a filler without polluting the call history */
+    this.heardLine('💬 '+txt);
+    let said=false;
+    if(window.ZAndroid&&ZAndroid.tts){try{ZAndroid.tts(String(txt).slice(0,200));said=true;}catch(e){}}
+    if(!said&&window.speechSynthesis){try{
+      if(window.ZRv5&&ZRv5.voice)try{ZRv5.voice.unlock();}catch(e){}
+      const u=new SpeechSynthesisUtterance(String(txt).slice(0,200));
+      const en=ZB.lang(txt).mode==='English';
+      if(en)u.lang='en-IN';
+      else{const v=window.ZRv5&&ZRv5.voice&&ZRv5.voice.voice;if(v){u.voice=v;u.lang=v.lang;}else u.lang='hi-IN';u.pitch=1.14;}
+      u.rate=1.05;speechSynthesis.speak(u);said=true;
+    }catch(e){}}
   },
   userSaid(t){
     t=String(t||'').trim();if(!t||!this.on)return;
@@ -393,8 +447,14 @@ const AICALL={
   async thinkSay(t){
     this._lastHeard=t;this.state('think');
     $('ncStatus').textContent=this.persona.name+' is thinking…';CALL.wave(true);
+    /* v6.6: cover slow turns with a human filler instead of dead air */
+    this._answered=false;
+    const fillTO=setTimeout(()=>{
+      if(this.on&&!this.speaking&&!this._answered)this._speakRaw(this.fillerLine(t));
+    },2300);
     let line=await this.brainLine(t);
     if(!line&&this.on)line=await this.brainLine(t);          /* one silent retry */
+    this._answered=true;clearTimeout(fillTO);
     if(!this.on)return;
     if(!line)line=this.netLine();
     $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';

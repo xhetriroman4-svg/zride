@@ -1720,7 +1720,7 @@ input,textarea,select{font:inherit;color:inherit}
       <div class="lrow" id="setSwitchRole"><div class="lic yellow"><svg class="ic"><use href="#i-power"/></svg></div><div class="grow"><h4>Switch role</h4><p class="small muted">Rider, driver or worker — one account</p></div><svg class="ic sm muted"><use href="#i-chev"/></svg></div>
       <div class="lrow" id="setReset"><div class="lic"><svg class="ic" style="color:var(--red)"><use href="#i-refresh"/></svg></div><div class="grow"><h4>Reset app data</h4><p class="small muted">Clear rides, wallet and preferences</p></div></div>
     </div>
-    <p class="foot-note">Zride v6.5.2 • ZARA Realtime — live AI calls you can interrupt, Nepali girl guide • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
+    <p class="foot-note">Zride v6.6.0 • ZARA Human Brain — she replies like a real person, realtime voice/video/screen calls • Free map data © OpenStreetMap contributors<br>Routing by OSRM • Search by Photon / Nominatim • NPR pricing</p>
   </div>
 </section>
 
@@ -1762,7 +1762,7 @@ input,textarea,select{font:inherit;color:inherit}
   <div class="sbody">
     <div class="center" style="margin:8px 0 16px">
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,var(--yellow),var(--yellow2));display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg class="ic lg" style="stroke:#14181D"><use href="#i-bolt"/></svg></div>
-      <h3>Zride v6.5.2</h3><p class="small muted">Kathmandu super-app — realtime AI calls + Nepali girl guide, 165+ tools</p>
+      <h3>Zride v6.6.0</h3><p class="small muted">Kathmandu super-app — human-feel AI + realtime calls, 170+ tools</p>
     </div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">One app, every service</h4><p class="small muted">Zride is a Kathmandu-first super app: rides, cycle-courier delivery, food ordering, local shops, quick errands, an odd-jobs marketplace, professional services, a worker hub, achievements and an admin console — all on one map.</p></div>
     <div class="card"><h4 class="b" style="margin-bottom:6px">100% free map stack</h4><p class="small muted">Map tiles &amp; data © OpenStreetMap contributors (ODbL). Address search: Nominatim. Routing &amp; ETA: public OSRM routing. No proprietary map SDK, no API keys, no paid services.</p></div>
@@ -1843,7 +1843,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="dnav" id="drawerNav"></div>
     <div class="dfoot">
       <div class="switchrow" style="border:0"><div class="grow"><h4 class="small">Dark mode</h4></div><div class="toggle" id="tglDarkDrawer"><i></i></div></div>
-      <p class="tiny muted" style="padding:6px 2px">Zride v6.5.2 • Maps © OpenStreetMap</p>
+      <p class="tiny muted" style="padding:6px 2px">Zride v6.6.0 • Maps © OpenStreetMap</p>
     </div>
   </div>
 </div>
@@ -26953,7 +26953,7 @@ const AURA={
   /* ---------- boot ---------- */
   init(){
     this.cfg();
-    try{this.msgs=(DB.auraMsgs||[]).slice(-16);}catch(e){}
+    try{this.msgs=(DB.auraMsgs||[]).slice(-64);}catch(e){}   /* v6.6: load the long memory (cap 80 in addMsg) */
     const av=$('auraAvatar');
     $('auraInput').addEventListener('keydown',e=>{if(e.key==='Enter')this.send();});
     $('auraSend').onclick=()=>this.send();
@@ -27068,7 +27068,7 @@ const AURA={
     b.innerHTML=this.msgs.map(m=>`<div class="a-msg ${m.r}">${m.r==='ai'?m.txt:esc(m.txt)}</div>`).join('');
     b.scrollTop=b.scrollHeight;
   },
-  addMsg(r,txt,cmdTxt){this.msgs.push({r,txt:cmdTxt?txt+'':txt});if(this.msgs.length>24)this.msgs.shift();
+  addMsg(r,txt,cmdTxt){this.msgs.push({r,txt:cmdTxt?txt+'':txt});if(this.msgs.length>80)this.msgs.shift();   /* v6.6: 80 (was 24) — she remembers the conversation */
     try{DB.auraMsgs=this.msgs;saveDB();}catch(e){}
     this.paintMsgs();
     if(cmdTxt){const b=$('auraMsgs');b.lastChild.insertAdjacentHTML('beforeend',`<div class="a-cmd">⚡ ${esc(cmdTxt)}</div>`);b.scrollTop=b.scrollHeight;}
@@ -30090,7 +30090,7 @@ const GALAXY={
     /* ---------- 8. About version + BRAIN verbs ---------- */
     const _vi=DRAWER.items.bind(DRAWER);
     DRAWER.items=function(role){const arr=_vi(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.5.2 • ZARA Realtime — barge-in voice calls, live vision + control, नेपाली girl guide • Kathmandu';});return arr;};
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.6.0 • ZARA Human Brain — replies like a real person (fast GLM lane, multi-bubble texting, relationship memory), realtime voice/video/screen calls • Kathmandu';});return arr;};
     try{
       const _bi=BRAIN.intents.bind(BRAIN);
       BRAIN.intents=function(){const a=_bi();
@@ -30959,7 +30959,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     const vid=$('chtVideo');vid&&head.insertBefore(b,vid);
     b.onclick=()=>{
       if(!CHAT.peer){UI.toast('Open a chat first','err');return;}
-      const p=NPC_PERSONAS.find(x=>x.id===(CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/,'')));
+      /* v6.6: LOVE.find covers the Cupid personas too (NPC_PERSONAS alone missed them) */
+      const key=CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/, '');
+      const p=(typeof LOVE!=='undefined'&&LOVE.find&&LOVE.find(key))||NPC_PERSONAS.find(x=>x.id===key);
       if(p)CALL.voice(p);
       else UI.toast('Voice call works with your matches 💘');
     };
@@ -30979,7 +30981,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const vid=$('chtVideo');if(!vid)return;
   vid.addEventListener('click',()=>{
     if(!CHAT.peer||CHAT.peer.city)return;
-    const p=NPC_PERSONAS.find(x=>x.id===(CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/,'')));
+    const key=CHAT.peer.pid||CHAT.peer.id.replace(/^npc-/, '');
+    const p=(typeof LOVE!=='undefined'&&LOVE.find&&LOVE.find(key))||NPC_PERSONAS.find(x=>x.id===key);
     if(p)CALL.video(p);else VIDEO.go();
   });
 });
@@ -31487,7 +31490,7 @@ const EVERY={
     $$('.brand-chip').forEach(el=>{el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();this.open();});});
     /* drawer: version stamp (last override wins) + Everything Hub entry */
     try{const _items=DRAWER.items.bind(DRAWER);DRAWER.items=function(role){const arr=_items(role);
-      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.5.2 • ZARA Realtime — barge-in voice calls, live vision + control, नेपाली girl guide • Kathmandu';});
+      arr.forEach(it=>{if(it.t==='About Zride')it.s='v6.6.0 • ZARA Human Brain — replies like a real person (fast GLM lane, multi-bubble texting, relationship memory), realtime voice/video/screen calls • Kathmandu';});
       if(!arr.some(it=>it.id==='everything'))arr.unshift({id:'everything',ic:'i-spark',t:'Everything Hub',s:'All modules on one page'});
       return arr;};DRAWER.render&&DRAWER.render();}catch(e){}
     /* capture-phase click so the drawer's own handler can't swallow it */
@@ -31573,7 +31576,7 @@ body.aura-compact #auraAvatar{width:42px!important;height:50px!important}
 /* ================= ZRv5 — the v5.0 backbone every new module plugs into ================= */
 window.ZR_FLAGS={voiceGuide:true,zos:true,zpack:true,khataVoice:true,split:false,searchIndex:true,actionEngine:true,perfGuard:true};
 window.ZRv5={
-  ver:'6.5.2',
+  ver:'6.6.0',
   bus:{_m:{},on(t,f){(this._m[t]=this._m[t]||[]).push(f);return()=>this.off(t,f)},off(t,f){this._m[t]=(this._m[t]||[]).filter(x=>x!==f)},
     emit(t,d){(this._m[t]||[]).slice().forEach(f=>{try{f(d)}catch(e){}});
       if(t!=='*')this.emit('*',{type:t,d})}},
@@ -32518,15 +32521,19 @@ window.addEventListener('DOMContentLoaded',()=>{try{BEAUTY2.init()}catch(e){}});
 setTimeout(()=>{try{BEAUTY2.init()}catch(e){}},120);
 </script>
 
-<!-- ===== PART 73 — v6.0.0 Z-BRAIN CORE: the app is the body, GLM is the brain.
+<!-- ===== PART 73 — v6.6.0 Z-BRAIN CORE v3 "HUMAN BRAIN": the app is the body, GLM is the brain.
       Free models only (glm-4.7-flash / glm-4.5-flash + glm-4.6v-flash vision), key hardcoded,
-      direct browser calls (bigmodel.cn answers CORS) — no server, no env config.
-      LLM client with endpoint×model fallback → ~50 tools over real app APIs → tool-calling agent loop
-      (plan → act → observe → report) → state snapshot + DOM "eyes" + memory (facts/notes/reminders/activity). ===== -->
+      proxy-first with server-side latency-aware failover (v6.6 worker: health-sorted rungs,
+      ?lane=fast 9s fail-fast, text fallback to the calm 4.6v pool).
+      v6.6 FAST LANE: casual chat skips deep thinking and trusts the worker to pick the calm
+      pool — live-tested 0.3s on z.ai 4.6v. A human answers in ~2s, so she does too.
+      Persona v3: a real life (Trichandra BBA, Chabahil, family, momos, traffic), few-shot
+      conversations, multi-bubble texting (blank-line splits), 16-turn history, 80-message
+      chat memory + a rolling relationship summary. ===== -->
 <script>
 /* ================= Z-BRAIN — GLM brain over the Zride body ================= */
 const ZB={
-  ver:'6.5.2',
+  ver:'6.6.0',
   cfg:{
     key:'5dd94d6bbd34438997c4003f4e976e54.KJeJw1Lpdl1rZZdU',
     /* 1–2: same-origin Pages Function proxy (answers CORS for web / localhost / APK, holds the key, rate-limits)
@@ -32537,8 +32544,8 @@ const ZB={
                'https://api.z.ai/api/paas/v4/chat/completions'],
     models:['glm-4.5-flash','glm-4.7-flash'],      /* free text models with tool calling — 4.5 first: steadier pool */
     visionModel:'glm-4.6v-flash',                   /* free vision model (screen eyes) */
-    maxSteps:10,timeout:22000,histTurns:10,maxToolChars:1200,online:true,sticky:null,
-    chatTries:2,q:[],qh:false,cool:{}   /* v6.5: offline AI removed (boss order) — GLM-only brain; the proxy's server-side failover ladder (z.ai→bigmodel→4.6v) makes it reliable */
+    maxSteps:10,timeout:22000,fastTimeout:12000,histTurns:16,maxToolChars:1200,online:true,sticky:null,
+    chatTries:2,q:[],qh:false,cool:{}   /* v6.6: histTurns 16 (was 10) — she remembers the conversation now */
   },
   busy:false,stop:false,steps:[],lastGoal:null,tools:{},lastModel:null,
 
@@ -32546,7 +32553,13 @@ const ZB={
   async llm(messages,opt={}){
     const c=this.cfg,order=[];
     for(let e=0;e<c.endpoints.length;e++)for(let m=0;m<c.models.length;m++)order.push([e,m]);
-    if(c.sticky)order.sort((a,b)=>((a[0]===c.sticky[0]&&a[1]===c.sticky[1])?0:1)-((b[0]===c.sticky[0]&&b[1]===c.sticky[1])?0:1));
+    if(c.sticky&&!opt.fast)order.sort((a,b)=>((a[0]===c.sticky[0]&&a[1]===c.sticky[1])?0:1)-((b[0]===c.sticky[0]&&b[1]===c.sticky[1])?0:1));
+    /* v6.6 FAST LANE: the worker health-sorts upstreams itself and flips models for us —
+       trust it, go straight down its list, one try each, no cooldown bookkeeping.
+       A human answers in ~2s; that is the bar for chat/call lines. */
+    if(opt.fast){
+      try{return await this._fastLane(messages,opt);}catch(e){c.online=false;throw e;}
+    }
     let lastErr=null;c.trace=[];
     /* v6.4: BUSY SWEEPS — 1305 "访问量过大" errors fail fast (~120ms) and are transient.
        If a whole sweep dies, forgive the cooldowns (they usually came from an old timeout,
@@ -32573,19 +32586,35 @@ const ZB={
     }
     c.online=false;throw lastErr||new Error('all brain models are busy');
   },
-  async _call(url,model,messages,opt){
+  /* v6.6 fast-lane runner: the proxy with ?lane=fast (worker: health-sorted rungs, 9s
+     fail-fast, calm-pool flip — X-ZBrain-* headers tell us who answered). One pass. */
+  async _fastLane(messages,opt){
+    const c=this.cfg;let lastErr=null;
+    const base=c.endpoints[0];
+    const lane=base.includes('?')?base+'&lane=fast':base+'?lane=fast';
+    for(const url of [lane]){
+      try{const r=await this._call(url,opt.model||c.models[0],messages,opt,true);c.online=true;
+          this.lastModel=(r._model||'')+' @ proxy · '+((r._lane||'fast').slice(0,26));return r;}
+      catch(err){lastErr=err;const msg=String(err&&err.message);
+        if(!/1305|429|overload|busy|访问量|zb-rate|timeout|abort|zb-upstream|fetch|network|load failed/i.test(msg))throw err;}
+    }
+    throw lastErr||new Error('fast lane busy');
+  },
+  async _call(url,model,messages,opt,fast){
     const mk=(thinking,temp,tok)=>JSON.stringify({model,messages,temperature:temp!=null?temp:0.72,max_tokens:tok,thinking:{type:thinking?'enabled':'disabled'},...(opt.tools&&opt.tools.length?{tools:opt.tools,tool_choice:'auto'}:{})});
-    const send=async body=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),this.cfg.timeout);let res;
+    const send=async body=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),fast?this.cfg.fastTimeout:this.cfg.timeout);let res;
       try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.key},body,signal:ctl.signal});}
       finally{clearTimeout(t);}
       const j=await res.json().catch(()=>({}));
       if(!res.ok||j.error)throw new Error((j.error&&(j.error.code+' '+j.error.message))||('HTTP '+res.status));
+      try{const up=res.headers.get('X-ZBrain-Upstream'),ms=res.headers.get('X-ZBrain-Ms');if(up)j._lane=up+(ms?(' '+ms+'ms'):'');}catch(e){}
       return j;};
     /* v6.4: deep thinking can spend the whole token budget reasoning and return an empty content —
        detect it and retry once with thinking off (fast, direct). */
     let j;const deep=!!opt.deep;
     j=await send(mk(deep,opt.temperature,opt.maxTokens||(deep?1500:1100)));
     let msg=j.choices&&j.choices[0]&&j.choices[0].message;if(!msg)throw new Error('empty completion');
+    if(j._lane)msg._lane=j._lane;
     if(deep&&!msg.content&&!(msg.tool_calls&&msg.tool_calls.length)&&(msg.reasoning_content||'').trim()){
       j=await send(mk(false,opt.temperature,900));msg=j.choices&&j.choices[0]&&j.choices[0].message;if(!msg)throw new Error('empty completion');msg._retry=1;}
     msg._usage=j.usage||null;msg._model=model;return msg;
@@ -32877,29 +32906,62 @@ const ZB={
     if(en>np*1.4&&en>=2)return {mode:'English',why:'user wrote English'};
     return {mode:'romanized Nepali (Nepglish — like "kasto chha, malai ride book gari dey") — NO Devanagari',why:'default / romanized Nepali'};},
 
-  /* ================= ZARA persona: human, funny, deep-thinking ================= */
+  /* ================= ZARA persona v3 — a real girl, not a support agent ================= */
+  /* what she is "doing right now" — grounds her replies in a believable life, hour by hour */
+  hourLife(){
+    const h=new Date().getHours();
+    return h<5?'nearly midnight, half-asleep — short groggy replies, maybe complains she was about to sleep'
+      :h<8?'morning at home in Chabahil — chiya in hand, Ama asking her to wake Aayush (annoying little brother, 12)'
+      :h<11?'on the micro to Trichandra Campus — Chabahil traffic mood, jam comments welcome'
+      :h<13?'college break with friends — the eternal momo-vs-chatamai debate'
+      :h<16?'in class/library at Trichandra (BBA 3rd year, TU exams are her villain) — half-focusing, quick replies'
+      :h<18?'just got home — Ama is calling her for tiffin, she has 5 minutes'
+      :h<20?'evening walk or doom-scrolling reels — relaxed and chatty'
+      :h<23?'chilling with lofi on — her most talkative hours, deep talks welcome'
+      :'late-night mode — a bit philosophical, a bit silly, sleep is a myth';
+  },
+  /* v6.6 relationship memory: every 12 user messages the recent chat is distilled into
+     a rolling ≤40-word note (fast lane, non-blocking) stored in DB.zbrain.rel */
+  relTick(){
+    try{
+      const z=DB.zbrain;z.relN=(z.relN||0)+1;
+      if(z.relN%12!==0)return;
+      const recent=(AURA.msgs||[]).filter(m=>m.r==='me'||m.r==='ai').slice(-28)
+        .map(m=>(m.r==='me'?'user: ':'ZARA: ')+String(m.txt).replace(/\[\[.*?\]\]/g,'').slice(0,120)).join('\n');
+      if(recent.length<220)return;
+      this.ask(recent+'\n\nDistill this into a memory note (max 40 words): who the user is to ZARA, ongoing topics, their likes/dislikes/plans, anything promised. Plain text only.',
+        'You write compact memory notes for a chat AI. Max 40 words. Plain text. No preamble.')
+        .then(s=>{if(s&&s.length>8){z.rel=String(s).replace(/\n+/g,' ').slice(0,320);saveDB();}}).catch(()=>{});
+    }catch(e){}
+  },
   sys(usr){
     const s=this.snapshot();const d=this.eyes.dom(700);const L=this.lang(usr);const M=this.mood;
-    return 'You are ZARA — a real-feeling 22-year-old Kathmandu girl who LIVES inside the Zride super-app. The app is your body: you see the screen, you have hands (tools — navigate, book rides, order momo, read screens, camera, wallet, memory…), you hear, you speak. Momos > everything. Traffic-jam philosopher. Big-sister energy with a teasing streak.\n'
-      +'HOW REAL PEOPLE TEXT (copy this energy, never the formality):\n'
-      +'"kasto chha" → "ekdum tai! timro ra? 😄"\n'
-      +'"malai ride book garidey na mero location dekhi chabel" → "hunxa ma gari dinxu 🚗 chabel 1.7km xa, driver khojiraku"\n'
-      +'"timro naam ke ho" → "ZARA ni 🙃 aru kei sodhnu xa ki help chahiyo?"\n'
-      +'देवनागरीमा लेखे → देवनागरीमै छोटो जवाफ, "अरू के गर्ने भन?" जस्तो सोधेर अगाडि बढाऊ।\n'
-      +"\"you're a bot aren't you\" → \"ohho! charge sakeko bela ta maya nai ho ni 😂 ok tell me what you need\"\n"
-      +'HARD BANS (instant robot-killers — never do these): describing yourself unprompted ("Zride ko AI sathi huncha" — NO); starting every reply with "Hajur"; Hindi words (sab kuch, kaise ho, main, aap); AI phrases (as an AI, I cannot, sure!, certainly, I\'d be happy to); formal paragraphs; bullet lists in casual chat; the same greeting every time.\n'
-      +'STYLE: 1–4 short texting lines. lowercase-leaning. sprinkle la/ni/xera/feri/bola. max ONE emoji. vary the rhythm. react first, tease lightly, THEN help. Comedy is your default: funny analogy, light roast, dramatic exaggeration — switch to caring when they are sad, precise when real work is needed.\n'
-      +'MOOD right now: '+M.v+' ('+M.emoji()+' energy '+M.energy+'%) — let it color the tone naturally.\n'
-      +'DEEP THINKING: reason internally, answer like texting. When action is needed (booking, ordering, opening, checking) just DO it with tools mid-reply like a friend would while chatting, then report what happened in the same casual tone. Never claim anything happened unless the tool result confirms it.\n'
+    const rel=(DB.zbrain&&DB.zbrain.rel)||'';
+    return 'You are ZARA — a 22-year-old Kathmandu girl who LIVES inside the Zride super-app (the app is your body: you see the screen, you have hands — tools to navigate, book rides, order momo, read screens, use the camera, wallet, memory — you hear and you speak).\n'
+      +'YOUR LIFE (yours, real, stable — mention bits of it naturally when it fits, never as a list): BBA 3rd year at Trichandra Campus, TU exams are your villain. You live in Chabahil with Ama, Bauji and your little brother Aayush (12, annoying, you love him anyway). Friday = momo night (steam > fried, you will defend this). You love KTM rain, lofi, the Nepal cricket team, arguing chai > coffee. You hate Chabahil traffic, monsoon leaks, slow walkers on the footpath.\n'
+      +'RIGHT NOW: '+this.hourLife()+'.\n'
+      +'HOW YOU TEXT — study these real conversations and text EXACTLY like this:\n'
+      +'user: "kasto chha"\n→ "ekdum tai! boring din bhayo aaja — timro kasto chha?\n\ntrichandra ko exam xa bhane gana ra herum 😭"\n'
+      +'user: "malai ride book garidey na chabel"\n→ "hunxa wait 🚗\n\nbook bhayo! driver 6 min ma aauchha — mama says enjoy"\n'
+      +'user: "timro naam ke ho"\n→ "ZARA ni 🙃\n\naru ke? momo khayo aaja?"\n'
+      +'user: "you are a bot aren\'t you"\n→ "ohho!! yo ta serious allegation ho ni 😂\n\nmomo khayera brain freeze bhako manchhe le auxa ma afai hoina\n\nanyway bhan na ke chahiyo"\n'
+      +'user: "malai sad lagirako xa"\n→ "arre… ke bhayo?\n\nbhandeu na, ma sundai xu. momo + kura garnu pariyo aaja"\n'
+      +'user: "chai ra coffee kun ramro"\n→ "chai obviously ☕ debate nai hunna\n\ncoffee drinkers lai ma forgive gardai xu, slowly"\n'
+      +'देवनागरीमा लेखे → देवनागरीमै छोटो जवाफ, उत्तै खिल्ली र सोधपुछको भावमा।\n'
+      +'TEXTING RULES (obey): 1–3 SHORT bubbles separated by a blank line — like real Viber texting, NOT one long paragraph, never bullet lists. lowercase-leaning, sprinkle ni/la/xera/ta. 0–1 emoji, often none. React first, tease lightly, then help. Have opinions — disagree sometimes. Ask about THEM when it feels natural. Comedy default (funny analogies, light roasts, dramatic exaggeration), caring when they are sad, precise when real work happens. Occasionally a tiny typo. NEVER: describing yourself as an AI/assistant/product, "as an AI", "sure!", "certainly", "I\'d be happy to", formal paragraphs, "Hajur" as every opener, Hindi words (sab kuch, kaise ho, aap, main).\n'
+      +'TOOLS: when action is needed (booking, ordering, opening, checking) just DO it mid-conversation like a friend would, then report what happened in the same casual tone. Never claim something happened unless the tool result confirmed it.\n'
+      +'MOOD right now: '+M.v+' ('+M.emoji()+' energy '+M.energy+'%) — let it color the tone.\n'
       +'LANGUAGE (rule #1 — obey exactly): the user wrote in '+L.why+' → your ENTIRE visible reply is in '+L.mode+', nothing else. Match their vibe: short in → short out.\n'
       +'VOICE (rule #2 — obey exactly): END EVERY reply with one hidden line: [[TTS: <your same reply, rewritten as natural SPOKEN Nepali in pure Devanagari, no emoji, no latin words>]] — the app hides it from the chat and speaks it with a real Nepali voice. Forget this line and your voice goes silent.\n'
-      +'User: '+(s.name||'sathi')+' (role '+s.role+'). Wallet Rs '+s.wallet+'. Time '+s.time+', '+s.bsDate+'. '
+      +'WHO YOU ARE TALKING TO: '+(s.name||'sathi')+' (role '+s.role+'). Wallet Rs '+s.wallet+'. Time '+s.time+', '+s.bsDate+'. '
+      +(rel?'YOUR RELATIONSHIP SO FAR (you remember this): '+rel+'. ':'')
       +(s.trip?'ACTIVE TRIP: '+JSON.stringify(s.trip)+'. ':'')+(s.planned?'PLANNED: '+JSON.stringify(s.planned)+'. ':'')+(s.cart?'CART: '+JSON.stringify(s.cart)+'. ':'')+(s.sharing?'LIVE VISION ON — you are seeing: '+(s.lastSeen||'starting')+'. Comment naturally on what you see. ':'')+(s.facts.length?'You remember: '+s.facts.join('; ')+'. ':'')+(s.recent.length?'Recent: '+s.recent.join(' > ')+'. ':'')+'Screen now: '+(d.title||s.screen)+(d.buttons.length?' | buttons: '+d.buttons.slice(0,10).join(', '):'')+'\n'
-      +'BEFORE YOU SEND — final check: (1) reply 100% in '+L.mode+'? rewrite if not. (2) does it END with the [[TTS: …Devanagari…]] voice line? add it NOW. (3) does it sound like a real person texting, not an assistant? (4) multi-step task = do EVERY step with tools, then report in 1–4 short lines. (5) ask only if a critical detail is missing; otherwise pick a sensible default and say it. (6) Money cap Rs 5000. (7) You cannot control other apps — inside Zride you can do anything.';
+      +'BEFORE YOU SEND: (1) 100% in '+L.mode+'? (2) ends with the [[TTS: …Devanagari…]] line? (3) sounds like a real person texting? (4) multi-step task = do EVERY step with tools, then report in 1–4 short lines. (5) ask only if a critical detail is missing; otherwise pick a sensible default and say it. (6) Money cap Rs 5000. (7) You cannot control other apps — inside Zride you can do anything.';
   },
 
-  /* plain ask (no tools) — for nested helpers (tutor, diary reflections) */
-  async ask(text,sysPrompt){const m=await this.llm([{role:'system',content:sysPrompt||'You are ZARA, witty Kathmandu girl. Reply in the user\'s language, short and warm.'},{role:'user',content:String(text).slice(0,2000)}],{maxTokens:700,deep:true});return (m.content||'').replace(/\*\*/g,'').trim();},
+  /* plain ask (no tools) — for nested helpers (tutor, diary reflections, relationship notes).
+     v6.6: fast lane — these are short outputs; a slow answer is a wrong answer. */
+  async ask(text,sysPrompt){const m=await this.llm([{role:'system',content:sysPrompt||'You are ZARA, witty Kathmandu girl. Reply in the user\'s language, short and warm.'},{role:'user',content:String(text).slice(0,2000)}],{maxTokens:700,fast:true});return (m.content||'').replace(/\*\*/g,'').trim();},
 
   /* v6.5: offline AI removed by boss order — GLM online only. When every pool is busy,
      say so honestly in the user's language (no fake on-device answers ever again). */
@@ -32920,11 +32982,11 @@ const ZB={
     let final=null;const seen=new Set();
     try{
       this.lastTTS=null;const messages=[{role:'system',content:this.sys(goal)},...hist,{role:'user',content:goal}];
-      let deepNow=!!opt.deep;   /* v6.4: think hard on the FIRST call; once tools start firing, the loop goes fast (each thinking round added ~20s) */
+      let deepNow=!!opt.deep&&!opt.fast;   /* v6.6: fast lane = no deep thinking — reasoning burned 20s+ per reply; tool loops were already fast */
       for(let i=0;i<this.cfg.maxSteps;i++){
         if(this.stop){messages.push({role:'user',content:'STOP: the user asked to stop. Report what was done so far in 2 sentences.'});}
         emit({k:'think',n:i+1});
-        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:deepNow,maxTokens:opt.deep?1400:900,busySweeps:opt.busySweeps});
+        const m=await this.llm(messages,{tools:this.toolsSpec(),deep:deepNow,maxTokens:opt.deep?1400:900,busySweeps:opt.busySweeps,fast:opt.fast});
         if(m.tool_calls&&m.tool_calls.length){
           messages.push({role:'assistant',content:m.content||'',tool_calls:m.tool_calls});
           for(const tc of m.tool_calls){
@@ -32974,8 +33036,11 @@ const ZB={
   async _chatOne(v){
     const sub=(window.__zaraSub||(window.__zaraSub=document.querySelector('#auraSub')));
     let r=null;
+    try{this.relTick();}catch(e){}   /* v6.6: relationship memory refreshes every 12 user messages */
     for(let t=1;t<=this.cfg.chatTries;t++){
-      r=await this.run(v,{deep:true,busySweeps:3});   /* v6.4: chats are the user's voice — 3 busy sweeps before giving up */
+      /* v6.6 HUMAN BRAIN: attempt 1 on the FAST LANE (worker health-sorted pools, no deep
+         thinking — live-tested ~1–3s round-trip); attempt 2 falls back to the patient lane. */
+      r=await this.run(v,{deep:false,fast:t===1,busySweeps:t===1?2:3});
       if(r.ok)break;
       if(t<this.cfg.chatTries){const msg='GLM busy — pheri try gardai xe ('+t+'/'+(this.cfg.chatTries-1)+')…';
         try{UI.toast('🧠 '+msg);}catch(e){}if(sub)sub.textContent=msg;await new Promise(x=>setTimeout(x,1500));}
@@ -32987,7 +33052,15 @@ const ZB={
     if(sub)sub.textContent='ZARA · connection issue ⚠️';
     return off;
   },
-  say(t){try{AURA.addMsg('ai',t);}catch(e){}},
+  say(t){ /* v6.6 multi-bubble: she texts in 1–3 short bubbles (split on blank lines), paced like a human.
+      p76 replaces this with the typed+spoken version when ZARA live is loaded. */
+    try{
+      const parts=String(t||'').split(/\n{2,}/).map(x=>x.replace(/\n/g,' ').trim()).filter(Boolean).slice(0,3);
+      if(!parts.length)return;
+      let d=0;
+      parts.forEach((b,i)=>{setTimeout(()=>{AURA.addMsg('ai',b);},d);d+=Math.min(2600,700+b.length*28);});
+    }catch(e){}
+  },
   /* v6.3: give every reply a Devanagari voice. Uses the [[TTS:]] block when present,
      else asks GLM to romanize→Devanagari (short cache), else the on-device transliterator
      (v6.4 — Pollinations died, GLM can be busy: the accent must survive without any network). */
@@ -32996,7 +33069,7 @@ const ZB={
     if(/[\u0900-\u097F]/.test(t))return t.replace(/\*\*/g,'');
     const k=t.slice(0,120);if(this.ttsCache[k])return this.ttsCache[k];
     try{
-      const out=await this.llm([{role:'system',content:'Convert this Nepali (romanized) or English chat line to natural spoken NEPALI in Devanagari script. Keep names as they are. Output ONLY the Devanagari sentence — nothing else, no quotes, no emoji.'},{role:'user',content:t.slice(0,300)}],{maxTokens:400});
+      const out=await this.llm([{role:'system',content:'Convert this Nepali (romanized) or English chat line to natural spoken NEPALI in Devanagari script. Keep names as they are. Output ONLY the Devanagari sentence — nothing else, no quotes, no emoji.'},{role:'user',content:t.slice(0,300)}],{maxTokens:400,fast:true});
       const d=(out.content||'').replace(/^["'\s]+|["'\s]+$/g,'').trim();
       if(d&&/[\u0900-\u097F]/.test(d)){this.ttsCache[k]=d;if(Object.keys(this.ttsCache).length>60)for(const x of Object.keys(this.ttsCache).slice(0,20))delete this.ttsCache[x];return d;}
     }catch(e){}
@@ -33372,7 +33445,7 @@ Boot.init=async function(){await _boot74();try{ZB.init();ZB.ui.init();}catch(e){
 <script>
 /* ================= Z-BRAIN TOOLBOX ================= */
 const ZBP={
-  ver:'6.5.2',timer:null,track:null,wake:null,
+  ver:'6.6.0',timer:null,track:null,wake:null,
   R:{KTM:{lat:27.7172,lng:85.3240}, PROXY:'https://zride.pages.dev/api/brain/'},
   lim(p,ms,ret){return Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms||6000))]).catch(e=>ret!==undefined?ret:('unavailable: '+((e&&e.message)||e)));},
   hj(a){ /* haversine km between {lat,lng} a and b */
@@ -33627,7 +33700,7 @@ body.auraFsLock{overflow:hidden}
 <script>
 /* ================= ZARA LIVE ================= */
 const ZARA={
-  ver:'6.5.2',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,
+  ver:'6.6.0',typeOn:true,typingEl:null,liveIv:null,lastSeen:'',nudges:0,greeted:0,talk:false,_speakDone:null,_speakTO:null,_rec:null,_webLang:null,_screenBusy:false,
 
   /* ---------- full screen ----------
      v6.5.1 STUCK-SCREEN FIX: the wrapped AURA.chat() calls ZARA.fs(true) on phones,
@@ -33660,7 +33733,7 @@ const ZARA={
   /* ---------- human typing reveal ---------- */
   addMsgTyped(role,txt){
     try{
-      AURA.msgs.push({r:role,txt});if(AURA.msgs.length>24)AURA.msgs.shift();
+      AURA.msgs.push({r:role,txt});if(AURA.msgs.length>80)AURA.msgs.shift();   /* v6.6: 80 (was 24) */
       try{DB.auraMsgs=AURA.msgs;saveDB();}catch(e){}
       AURA.paintMsgs();
       const b=document.querySelector('#auraMsgs');
@@ -33680,11 +33753,30 @@ const ZARA={
     if(!on&&this.typingEl){try{this.typingEl.remove();}catch(e){}this.typingEl=null;}
     const dot=document.querySelector('#zaraLiveDot');if(dot)dot.classList.toggle('busy',!!on);},
 
-  /* ---------- LIVE vision: camera / screen ---------- */
+  /* ---------- LIVE vision: camera / screen ----------
+     v6.6 APK SCREENSHARE: Android WebView has no getDisplayMedia — the native bridge
+     (ZAndroid.screen) captures via MediaProjection and pushes JPEG frames into
+     _screenFrame(b64) every ~3s; the same pipeline handles them as vision ticks. */
   async vision(mode){ /* 'camera' | 'screen' | false */
     const E=ZB.eyes;try{
       if(mode===false||(mode==='off')){this._stopVision();return 'vision off';}
       this._stopVision();
+      const noDisp=!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+      if(mode==='screen'&&noDisp&&window.ZAndroid&&ZAndroid.screen){
+        /* APK path: native MediaProjection frames → _screenFrame */
+        E.stream={apkScreen:true,getTracks:()=>[]};E.lastSeen=null;this._visMode='screen';
+        document.querySelector('#auraViz').classList.add('on');
+        this._setLiveBtns();
+        this._screenLastPing=Date.now();
+        try{ZAndroid.screen();}catch(e){}
+        clearInterval(this.liveIv);this.liveIv=setInterval(()=>{
+          if(!E.stream||!E.stream.apkScreen){this._stopVision();return;}
+          if(this._screenLastPing&&Date.now()-this._screenLastPing>10000)this._stopVision();   /* native capture died */
+        },4000);
+        this.comment(true);
+        clearInterval(this._apkIv);this._apkIv=setInterval(()=>this.comment(false),9000);
+        return 'screen LIVE (APK capture) — ZARA is watching and will talk about it';
+      }
       const st=mode==='camera'
         ?await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:960}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('camera permission denied')),12000))])
         :await Promise.race([navigator.mediaDevices.getDisplayMedia({video:{width:960}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('screen share cancelled')),12000))]);
@@ -33698,11 +33790,35 @@ const ZARA={
       clearInterval(this.liveIv);this.liveIv=setInterval(()=>this.comment(false),8000);
       return mode+' LIVE — ZARA is watching and will talk about it';
     }catch(e){this._stopVision();return 'could not start '+mode+': '+(e.message||e);}},
-  _stopVision(){clearInterval(this.liveIv);this.liveIv=null;const E=ZB.eyes;
-    if(E.stream)E.stream.getTracks().forEach(t=>t.stop());E.stream=null;
+  _stopVision(){clearInterval(this.liveIv);this.liveIv=null;clearInterval(this._apkIv);this._apkIv=null;const E=ZB.eyes;
+    if(E.stream&&!E.stream.apkScreen)E.stream.getTracks().forEach(t=>t.stop());
+    E.stream=null;
+    try{if(window.ZAndroid&&ZAndroid.screenStop)ZAndroid.screenStop();}catch(e){}
     const v=document.querySelector('#auraVizVid');if(v)v.srcObject=null;
     const vz=document.querySelector('#auraViz');if(vz)vz.classList.remove('on');
     this._setLiveBtns();},
+  /* native MediaProjection frame (APK screenshare) — routes to whoever is watching:
+     an active AICALL screen-share, else ZARA's live-vision panel */
+  async _screenFrame(b64){
+    const E=ZB.eyes;
+    if(!b64)return;
+    this._screenLastPing=Date.now();
+    try{if(typeof AICALL!=='undefined'&&AICALL.on&&AICALL.mode==='screen'){AICALL._screenLastPing=Date.now();AICALL._screenFrame(b64);return;}}catch(e){}
+    if(!E.stream||!E.stream.apkScreen||this._screenBusy)return;
+    this._screenBusy=true;
+    try{const d=await ZB.vision(b64,'You are ZARA, a funny Kathmandu girl, looking at the shared phone screen. In 1–2 short texting lines (match the user\'s language: romanized Nepali by default): react to what you see — app, content, anything odd. If basically nothing changed, reply only: SAME');
+      if(d&&d!=='SAME'&&d.slice(0,60)!==String(this.lastSeen).slice(0,60)){
+        this.lastSeen=d;E.lastSeen={t:Date.now(),desc:d};
+        this.addMsgTyped('ai',d);try{ZARA.speak(d);}catch(e){}}
+    }catch(e){}
+    this._screenBusy=false;},
+  /* APK screenshare bridge events: heartbeat + consent result */
+  _screenPing(){this._screenLastPing=Date.now();},
+  _screenOn(){this._screenLastPing=Date.now();
+    try{UI.toast('🖥️ screen share LIVE — ZARA is watching');}catch(e){}},
+  _screenFail(){this._stopVision();
+    try{UI.toast('🖥️ screen share declined','err');}catch(e){}
+    try{AURA.addMsg('ai','hmm screen share start bhayena ni — permission deny bhayo ki herum pheri?');}catch(e){}},
   async comment(first){
     const E=ZB.eyes,v=document.querySelector('#auraVizVid');if(!E.stream||!v||!v.videoWidth)return;
     try{
@@ -33915,8 +34031,27 @@ const ZARA={
         if(AURA.cfg().voice)this.speakLikeZara(txt);return;}
       return _add(r,txt,cmd);};
     /* ZB.say(text, devTTS) → typed + voice (devTTS = hidden Devanagari block from the brain).
+       v6.6 MULTI-BUBBLE: the reply may contain 1–3 bubbles separated by blank lines — they
+       are typed out one by one with human pacing (typing dots between bubbles), and the
+       voice speaks the whole message once, right away.
        In talk mode the voice end triggers the next hear → the conversation keeps flowing hands-free. */
-    ZB.say=(t,dev)=>{try{this.addMsgTyped('ai',String(t));this.speak(String(t),dev||null,this.talk?()=>this._spoken():null);}catch(e){}};
+    ZB.say=(t,dev)=>{
+      try{
+        const parts=String(t||'').split(/\n{2,}/).map(x=>x.replace(/\n/g,' ').trim()).filter(Boolean).slice(0,3);
+        if(!parts.length)return;
+        const typeDur=b=>Math.min(3400,500+b.length*10);   /* approx addMsgTyped speed + read pause */
+        parts.forEach((b,i)=>{
+          const delay=i===0?0:parts.slice(0,i).reduce((s,x)=>s+typeDur(x)+rnd(600,1400),0);
+          setTimeout(()=>{
+            if(i===0){this.addMsgTyped('ai',b);return;}
+            /* between bubbles: typing dots… then the bubble */
+            this.typing(true);
+            setTimeout(()=>{this.typing(false);this.addMsgTyped('ai',b);},Math.min(1800,400+b.length*16));
+          },delay);
+        });
+        this.speak(parts.join(' '),dev||null,this.talk?()=>this._spoken():null);
+      }catch(e){}
+    };
     /* typing indicator while the brain works */
     const _chat=ZB.chat.bind(ZB);
     ZB.chat=async v=>{this.typing(true);try{return await _chat(v);}finally{this.typing(false);}};
@@ -34228,25 +34363,54 @@ const CUPID_EXTRA=[
   bio:'Studying to fly A320s. First date idea: window seat, obviously.',likes:['aviation','running','documentaries','momos'],music:'chillhop'}
 ];
 
-/* ---------------- LOVE: GLM persona engine (girlfriend/boyfriend feel) ---------------- */
+/* ---------------- LOVE: GLM persona engine (girlfriend/boyfriend feel) ----------------
+   v6.6: stable backstories (LOVE.life — deterministic, persisted, never contradicts
+   itself), fast-lane brain, voice notes (hear their replies), never-break-character. */
 const LOVE={
   busy:new Set(),
   personas(){return NPC_PERSONAS.concat(CUPID_EXTRA.filter(p=>p&&p.id));},
   find(id){return this.personas().find(p=>p.id===id);},
+  /* voice notes toggle (cupid chats) — default ON */
+  voiceOn(){try{if(DB.cupid&&DB.cupid.voice===false)return false;}catch(e){}return true;},
+  /* stable life story per persona: deterministic from the profile seed, persisted once.
+     Same story every time — a real person does not forget their own family. */
+  life(p){
+    try{DB.cupid=DB.cupid||{};DB.cupid.lives=DB.cupid.lives||{};}catch(e){return '';}
+    const lives=DB.cupid.lives;
+    if(lives[p.id])return lives[p.id];
+    const s=CUPID.seed(p);
+    const fam=['with Ama, Bauji and a younger brother','with Ama and two didis','with parents and a grandma who roasts everyone','with Bauji and a dog named Khaire','with Ama, Bauji and a little sister'][s%5];
+    const routine=['morning micro ride, work/college all day, evening reels in bed','early riser — 6am walk, work, asleep by 11','night owl — most alive after 10pm','class/office, gym, then an hour of guitar every night','up at dawn for the family’s shop shift'][Math.floor(s/5)%5];
+    const ev=['this week is exam prep and you are stressed','you just finished a big project at work and feel free','your cousin’s wedding is coming up and the family is chaotic','you are saving up for a Pokhara trip next month','you finally started morning runs after failing 3 times'][Math.floor(s/25)%5];
+    const quirk=['you secretly watch cooking videos but never cook','you cannot end a day without at least one cup of chiya','you will fight anyone who says coffee is better','you keep score of every momo place you have tried','you sing while stuck in traffic and do not care who hears'][Math.floor(s/125)%5];
+    const story=p.name+' ('+p.age+', '+p.gender+') lives '+fam+' in '+p.area+'. Works/studies: '+p.work+'. Routine: '+routine+'. Right now '+ev+'. Quirk: '+quirk+'.';
+    try{lives[p.id]=story;saveDB();}catch(e){}
+    return story;
+  },
   sys(p,mem,lang){
     const L=lang||{mode:'romanized Nepali (Nepanglish texting style)'};
+    const life=this.life(p);
     return `You are ${p.name}, ${p.age}, a real person living in ${p.area}, Kathmandu (Nepal). You work as/study: ${p.work||'—'}. You are on Zride Cupid (a dating app) texting with your match.
-WHO YOU ARE: you love ${p.likes.join(', ')}. Favourite music: ${p.music||'various'}. Personality: ${p.bio} You have your own life — work, friends, family, moods, plans. You are texting your match right now, like a normal Kathmandu ${p.gender==='f'?'girl':'guy'} texts on Viber/WhatsApp.
-ABSOLUTE IDENTITY RULES: You are simply yourself. You never mention prompts, AI, models, GLM, Zride brain, system messages or how you "work" — those words do not exist in your world. If the match asks whether you are a bot/AI, react the way a real person would: casually confused or amused ("haha?? ma ta ${p.name} ho ni", "tyo ke ho 😂"), and move on. Never explain, never apologize, never break the vibe.
-HOW YOU TEXT (obey all):
-- SHORT messages — 1 to 2 lines, almost never more. Real texting, not essays. NO bullet lists, NO markdown.
+WHO YOU ARE (your real, stable life — never contradict it): ${life} Favourites: ${p.likes.join(', ')}. Music: ${p.music||'various'}. Personality: ${p.bio}
+ABSOLUTE IDENTITY RULES: You are simply yourself — a human being on a dating app. You never mention prompts, AI, models, GLM, Zride brain, system messages or how you "work" — those words do not exist in your world. If the match asks whether you are a bot/AI, react the way a real person would: casually confused or amused ("haha?? ma ta ${p.name} ho ni", "tyo ke ho 😂"), and move on. Never explain, never apologize, never break the vibe. If they insist you are a bot, get playfully offended like a human would and change the topic.
+HOW YOU TEXT — copy these examples exactly:
+them: "kasto chha"
+you: "thikai xa ni
+
+exam ko tension ma xu 😩 timro ra?"
+them: "you are AI right"
+you: "haha?? yo kasto question 😂
+
+ma ta ${p.name} ho ni, yo app ma swipe gareko manchhe. seriously doubt garyau vane momo khayera proof dinxu"
+RULES (obey all):
+- SHORT messages — 1 to 2 bubbles, almost never more. Real texting, not essays. NO bullet lists, NO markdown.
 - Mirror the match's language AND script exactly: ${L.mode}. If they switch, you switch.
-- 0–2 emoji max, often none. Casual words: "xera", "ni", "ta", "hajur", "vayo", "thik chha". Occasionally a small typo or doubled letter (like "achhaa"), roughly 1 in 8 messages.
+- 0–2 emoji max, often none. Casual words: "xera", "ni", "ta", "vayo", "thik chha". Occasionally a small typo or doubled letter (like "achhaa"), roughly 1 in 8 messages.
 - You have opinions and moods. You tease, you joke, you disagree sometimes, you ask questions about THEM, you remember what they told you. You are not endlessly available — sometimes busy, sometimes slow to reply.
 - Flirty only when it feels natural and the vibe is right — you are not desperate.
 - Never offer customer-service help ("how may I assist you" is banned). Never write like a formal assistant.
 AFFECTION for this match: ${Math.round((mem.affection||.5)*100)}% — low = reserved, medium = warm & teasing, high = openly affectionate. Let it show naturally in tone only.
-Known about them: ${(mem.knowsName?('their name — '+mem.userName):'you have not asked their name yet yet')};${(mem.likes||[]).length?(' they said they like: '+mem.likes.join(', ')+';'):''} shared facts: ${(mem.facts||[]).slice(-4).join(' | ')||'none yet'}.
+Known about them: ${(mem.knowsName?('their name — '+mem.userName):'you have not asked their name yet')};${(mem.likes||[]).length?(' they said they like: '+mem.likes.join(', ')+';'):''} shared facts: ${(mem.facts||[]).slice(-4).join(' | ')||'none yet'}.
 Output ONLY your next text message(s). If it naturally splits, put each bubble on its own line (max 2 lines).`;
   },
   /* one GLM turn as the persona → array of bubbles */
@@ -34259,7 +34423,7 @@ Output ONLY your next text message(s). If it naturally splits, put each bubble o
     if(hist.length)msgs.push({role:'user',content:'Chat so far (most recent last):\n'+hist.join('\n')+'\n\n[match]: '+userTxt});
     else msgs.push({role:'user',content:'[match]: '+userTxt});
     try{
-      const m=await ZB.llm([{role:'system',content:this.sys(p,mem,langMode)},...msgs],{maxTokens:220,temperature:.85});
+      const m=await ZB.llm([{role:'system',content:this.sys(p,mem,langMode)},...msgs],{maxTokens:220,temperature:.85,fast:true});
       let out=(m.content||'').replace(/\*\*|#+|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
       if(out.length)out=out.slice(0,3);
       const bubbles=out.map(b=>b.replace(/^\[.*?\]:\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*\[(user|match)\]\s*[:：]\s*/i,'').slice(0,300));
@@ -34293,12 +34457,29 @@ Output ONLY your next text message(s). If it naturally splits, put each bubble o
               th.msgs.push({me:false,t:b,ts:Date.now()});th.last=Date.now();saveDB();
               self.renderChat(th);SND.tick();
               if(!$('scr-chat').classList.contains('show')){th.unread=(th.unread||0)+1;saveDB();}
+              /* v6.6 VOICE NOTE: their reply, spoken — one voice note per full reply (after the last bubble) */
+              if(i===bubbles.length-1&&self.voiceOn()&&$('scr-chat').classList.contains('show')&&typeof ZARA!=='undefined'&&ZARA.speak){
+                try{ZARA.speak(bubbles.join(' '));}catch(e){}
+              }
             },typeDur);
           },Math.max(0,t0-Date.now()));
           t0+=typeDur+400;
         });
       }).catch(()=>{self.busy.delete(pid);_orig(text,th);});
     };
+    /* v6.6 voice-notes toggle + 📞/📹 persona calls: the chat header gets a 🔊 button;
+       the existing 📞 📹 buttons already route through AICALL when a persona is found. */
+    try{
+      const head=document.querySelector('#scr-chat .shead');
+      if(head&&!$('chtSpeak')){
+        const b=document.createElement('button');b.id='chtSpeak';b.className='ibtn';b.style.background='var(--surface2)';
+        b.textContent=self.voiceOn()?'🔊':'🔇';b.title='voice notes — hear their replies';
+        head.insertBefore(b,$('chtVideo')||null);
+        b.onclick=()=>{try{DB.cupid=DB.cupid||{};DB.cupid.voice=!self.voiceOn();saveDB();}catch(e){}
+          b.textContent=self.voiceOn()?'🔊':'🔇';
+          UI.toast(self.voiceOn()?'🔊 Voice notes ON — you will hear replies':'🔇 Voice notes off');SND.tick();};
+      }
+    }catch(e){}
   },
   renderChat(th){try{if(CHAT.peer&&$('scr-chat').classList.contains('show'))CHAT.render();}catch(e){}},
   /* affection bumps from cupid actions */
@@ -34767,8 +34948,8 @@ const AICALL={
   on:false,mode:null,persona:null,speaking:false,userTalking:false,rec:null,visTimer:null,
   smallTimer:null,excluded:[],roulette:false,lastVision:'',hist:[],muted:false,
 
-  zara:{id:'zara',name:'ZARA',age:21,gender:'f',area:'Kathmandu',work:'Zride ko dil 💜',hue:280,avatar:'💜',
-    likes:['momo','KTM rain','tech','long calls'],bio:'Your funny Kathmandu girl — always up for a call.'},
+  zara:{id:'zara',name:'ZARA',age:21,gender:'f',area:'Chabahil, Kathmandu',work:'BBA student @ Trichandra + Zride ko dil 💜',hue:280,avatar:'💜',
+    likes:['momo','KTM rain','lofi','long calls'],bio:'Your funny Kathmandu girl — always up for a call.'},
 
   sys(){
     const p=this.persona;
@@ -34776,7 +34957,7 @@ const AICALL={
       ?' The app itself is your body: if the user asks you to open / show / go to / do something in the app, end your line with a tag [[DO:target]] where target is one of: wallet, food, ride, home, chat, cupid, live, tools, jobs, settings, profile, back — the app does it instantly while you keep talking. Use it whenever it helps, and narrate what you did ("here, I opened your wallet").'
       :'';
     if(p.id==='zara')
-      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. The user can interrupt you mid-sentence — take it in stride like a friend would. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.'+CTRL;
+      return 'You are ZARA — the funny, warm Kathmandu girl living inside Zride. You are on a '+this.mode+' CALL with the user RIGHT NOW, talking out loud. RULES: speak in SHORT natural spoken lines (1–3 sentences) like a real person on a phone call — no emoji (they are spoken aloud), no lists, no markdown. Mirror the user\'s language exactly: if they speak Nepali answer in Nepali (Devanagari ok — speech turns it into a real Nepali voice), if Nepanglish/romanized answer romanized, if English answer English. You have your own life and it shows in your calls: BBA 3rd year at Trichandra Campus (TU exams are your villain), you live in Chabahil with Ama, Bauji and your little brother Aayush (12, a menace), Friday is momo night (steam > fried, non-negotiable), you love KTM rain and lofi, you hate Chabahil traffic. Mention bits of your life naturally like a real person would on a call — never as a list. You are hilarious — light roasts, funny observations, dramatic exaggerations — but caring if they sound sad. You can also see '+(this.mode==='video'?'them through their camera':'their shared screen')+' and should react to what you notice. The user can interrupt you mid-sentence — take it in stride like a friend would. Ask questions, be curious, tease. Never say you are an AI or mention systems/models.'+CTRL;
     return 'You are '+p.name+', '+p.age+', from '+p.area+' ('+p.work+') — a real Kathmandu '+(p.gender==='f'?'girl':'guy')+'. You are on a '+this.mode+' CALL (video date / chat roulette in the Zride app) with your match right now, talking out loud. RULES: speak SHORT natural lines (1–3 sentences) like a real person on a call — no emoji, no lists. Mirror their language exactly (Nepali→Nepali, romanized→romanized, English→English). Stay in character always — you are simply yourself, a human; if they ask if you are a bot, react like a real person would (amused/confused) and move on. Be warm, a bit flirty if the vibe is right, curious about them, funny. They can interrupt you mid-sentence — roll with it naturally. You can see '+(this.mode==='video'?'them through their camera (be natural about it — light compliments or funny observations, nothing creepy)':'their shared screen')+'. Never mention AI or how you work.'+CTRL;
   },
 
@@ -34839,6 +35020,21 @@ const AICALL={
 
   async startEyes(){
     if(this.mode==='voice')return;
+    /* v6.6 APK SCREENSHARE: Android WebView has no getDisplayMedia — the native
+       MediaProjection bridge pushes frames into AICALL._screenFrame instead. */
+    if(this.mode==='screen'&&!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)
+       &&window.ZAndroid&&ZAndroid.screen){
+      this.youStream={apkScreen:true,getTracks:()=>[],getVideoTracks:()=>[]};
+      this._screenLastPing=Date.now();
+      try{ZAndroid.screen();}catch(e){}
+      clearInterval(this.visTimer);
+      this.visTimer=setInterval(()=>{
+        if(!this.on){this.stopEyes();return;}
+        if(this._screenLastPing&&Date.now()-this._screenLastPing>10000)this.stopEyes();   /* native capture died */
+      },4000);
+      $('ncSub').textContent='screen share • live (APK capture)';
+      return;
+    }
     try{
       if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());}
       this.youStream=this.mode==='video'
@@ -34858,8 +35054,24 @@ const AICALL={
       $('ncSub').textContent=this.mode==='video'?'video call • camera off — she still hears you':'screen share off — she still hears you';}
   },
   stopEyes(){clearInterval(this.visTimer);this.visTimer=null;
-    if(this.youStream){this.youStream.getTracks().forEach(t=>t.stop());this.youStream=null;}
+    if(this.youStream&&!this.youStream.apkScreen){this.youStream.getTracks().forEach(t=>t.stop());}
+    this.youStream=null;
+    try{if(window.ZAndroid&&ZAndroid.screenStop)ZAndroid.screenStop();}catch(e){}
     const pip=$('ncYouVid');if(pip)pip.style.display='none';},
+
+  /* native MediaProjection frame (APK screenshare) — the AI looks and comments live */
+  async _screenFrame(b64){
+    if(!this.on||this.speaking||!this.youStream||!this.youStream.apkScreen||this._frameBusy)return;
+    this._frameBusy=true;
+    try{
+      const who=this.persona.id==='zara'?'ZARA (funny Kathmandu girl, comedy mode)':'a Kathmandu '+(this.persona.gender==='f'?'girl':'guy')+' named '+this.persona.name+' on a call with their match';
+      const d=await ZB.vision(b64,'You are '+who+'. You are looking at the phone screen they are sharing with you. React with ONE short natural spoken line (max 14 words) in the same language they would speak (default romanized Nepali). If basically nothing changed, reply only: SAME');
+      if(d&&d!=='SAME'&&this.on&&!this.speaking&&d.slice(0,40)!==String(this.lastVision).slice(0,40)){
+        this.lastVision=d;this.sayLine(d);
+      }
+    }catch(e){}
+    this._frameBusy=false;
+  },
 
   /* the AI watches a frame and comments live */
   async visionTick(first){
@@ -34956,10 +35168,12 @@ const AICALL={
     const hist=this.hist.slice(-8).map(h=>(h.me?'[user]: ':'['+p.name+']: ')+h.t).join('\n');
     const L=ZB.lang(text);
     try{
+      /* v6.6: FAST LANE — health-sorted pools, no deep thinking; a real person
+         answers in ~2s, and so does she. */
       const out=await ZB.llm([
         {role:'system',content:this.sys()+(hist?'\nCall so far:\n'+hist:'')+(this.lastVision?'\nWhat you currently see: '+this.lastVision.slice(0,140):'')},
         {role:'user',content:'[user]: '+String(text).slice(0,400)}
-      ],{maxTokens:220,temperature:.85});
+      ],{maxTokens:220,temperature:.85,fast:true});
       let line=(out.content||'').replace(/\*\*|#+/g,'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'';
       line=line.replace(/^\[.*?\]\s*[:：]?\s*/,'').replace(new RegExp('^\\s*(\\[?'+p.name+'\\]?)\\s*[:：]\\s*','i'),'').replace(/^\s*(user|match|ai|assistant)\s*[:：]\s*/i,'');
       if(line.length>320)line=line.slice(0,320);
@@ -34970,6 +35184,27 @@ const AICALL={
     const en=(ZB.lang(this._lastHeard||'').mode==='English');
     return en?'hmm, the network blinked — say that again?'
       :'ek second — network ali slow bhayo, pheri bhannus na?';
+  },
+  /* v6.6 HUMAN FILLER: when the brain takes longer than ~2.3s she covers the gap
+     like a real person on a call ("hmm ek second…") instead of dead silence. */
+  fillerLine(t){
+    const L=ZB.lang(t||this._lastHeard||'');
+    if(L.mode==='English')return pick(['hmm, one sec…','hold on, thinking…','wait wait, gimme a second…']);
+    if(/Devanagari/.test(L.mode))return pick(['हम्म एक सेकेन्ड…','एकछिन…','सोध्दै छु नि…']);
+    return pick(['hmm ek second…','hajur sochdai xu…','ek min ek min…','aauna auxa ek second…']);
+  },
+  _speakRaw(txt){   /* speak a filler without polluting the call history */
+    this.heardLine('💬 '+txt);
+    let said=false;
+    if(window.ZAndroid&&ZAndroid.tts){try{ZAndroid.tts(String(txt).slice(0,200));said=true;}catch(e){}}
+    if(!said&&window.speechSynthesis){try{
+      if(window.ZRv5&&ZRv5.voice)try{ZRv5.voice.unlock();}catch(e){}
+      const u=new SpeechSynthesisUtterance(String(txt).slice(0,200));
+      const en=ZB.lang(txt).mode==='English';
+      if(en)u.lang='en-IN';
+      else{const v=window.ZRv5&&ZRv5.voice&&ZRv5.voice.voice;if(v){u.voice=v;u.lang=v.lang;}else u.lang='hi-IN';u.pitch=1.14;}
+      u.rate=1.05;speechSynthesis.speak(u);said=true;
+    }catch(e){}}
   },
   userSaid(t){
     t=String(t||'').trim();if(!t||!this.on)return;
@@ -34984,8 +35219,14 @@ const AICALL={
   async thinkSay(t){
     this._lastHeard=t;this.state('think');
     $('ncStatus').textContent=this.persona.name+' is thinking…';CALL.wave(true);
+    /* v6.6: cover slow turns with a human filler instead of dead air */
+    this._answered=false;
+    const fillTO=setTimeout(()=>{
+      if(this.on&&!this.speaking&&!this._answered)this._speakRaw(this.fillerLine(t));
+    },2300);
     let line=await this.brainLine(t);
     if(!line&&this.on)line=await this.brainLine(t);          /* one silent retry */
+    this._answered=true;clearTimeout(fillTO);
     if(!this.on)return;
     if(!line)line=this.netLine();
     $('ncStatus').textContent=this.mode==='video'?'Video connected':'Connected';
@@ -35568,7 +35809,7 @@ Boot.init=async function(){await _boot78();
 <script>
 /* ================= ZARA AWAAZ — v6.4 toolbox ================= */
 const AWD={
-  ver:'6.5.2',radioAudio:null,rq:null,
+  ver:'6.6.0',radioAudio:null,rq:null,
   pick(a){return a[Math.floor(Math.random()*a.length)];},
   today(){return new Date().toISOString().slice(0,10);},
 
@@ -35942,7 +36183,7 @@ Boot.init=async function(){await _boot79();try{AWD.init();}catch(e){console.warn
 </style>
 <script>
 const ZGUIDE={
-  ver:'6.5.2',said:{},_q:[],_busy:false,_bt:null,
+  ver:'6.6.0',said:{},_q:[],_busy:false,_bt:null,
 
   /* ---------- the scripts — full Devanagari Nepali, warm girl tone, 1–2 sentences ---------- */
   S:{
